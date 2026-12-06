@@ -1,13 +1,13 @@
 /* VOICE: a clean retail stocking app, simple and readable, nothing decorative.
-   IDEA: the handheld scanner screen a stocker uses in the backroom, one case at a time.
-   FOCUS: the big two-block pixel code (or rare animal) is the screen. Price and Sell/Keep under it.
-   Everything else (label print, shelf, market, book) opens in a bottom panel when asked for.
-   COLOUR and TYPE: white and pale blue-grey ground, bright blue header, small yellow accent;
+   IDEA: a store associate app: top panel with your shift and cash, the case in hand, its info, tab bar.
+   FOCUS: the big two-block pixel code (or rare animal). Price and Sell/Keep in the card under it.
+   The full printed label and its facts open in a panel when you tap the label.
+   COLOUR and TYPE: white and pale blue-grey ground, true blue (#0053e2) top panel, small yellow accent;
    rarity colours only on labels. Inter for UI, Roboto Condensed for label print.
    Light only: no dark mode (Vlad's call). */
-:root{color-scheme:light;--blue:#0071dc;--navy:#004f9a;--yellow:#ffc220;
+:root{color-scheme:light;--blue:#0053e2;--navy:#002d8a;--yellow:#ffc220;
  --bg:#f2f5fa;--bg2:#fff;--card:#e6effa;--line:#d5dfec;
- --ink:#0f1b2d;--muted:#5b6b80;--accent:#0071dc;
+ --ink:#0f1b2d;--muted:#5b6b80;--accent:#0053e2;
  --paper:#fff;--print:#1b1b1b;--up:#2a8703;--down:#c8102e}
 :root,:root[data-theme]{color-scheme:light !important}
 *{box-sizing:border-box;min-width:0}
@@ -15,30 +15,24 @@ html,body{height:100%;overflow:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .app{height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
 
-/* header: cash and shift on the left, panel buttons on the right */
-header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px 16px}
-.hl{flex:1;display:flex;flex-direction:column;line-height:1.15}
-.hl b{font:800 22px/1.1 Inter,sans-serif;letter-spacing:-.01em;white-space:nowrap}
-.hl small{font-size:12px;font-weight:600;opacity:.85;white-space:nowrap}
-.hl .devtag{font:10px/1.2 ui-monospace,monospace;opacity:.65}
-nav{display:flex;gap:4px}
-nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:44px;border-radius:12px;color:#fff}
-nav button[aria-pressed=true]{background:rgba(255,255,255,.18)}
-nav button:focus-visible{outline:2px solid var(--yellow)}
-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-nav em{font-style:normal;font-size:10px;font-weight:700;opacity:.85;line-height:1;margin-top:2px}
-nav .dot{position:absolute;top:7px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 2px var(--blue)}
-nav .dot[hidden]{display:none}
-.prog{flex:none;height:3px;background:#cfe0f5}.prog i{display:block;height:100%;background:var(--yellow);width:0;transition:width .25s}
+/* top panel: player info (shift, cash), then the task bar with progress */
+header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:max(10px,env(safe-area-inset-top)) 14px 10px}
+.hl{background:#fff;color:var(--ink);border-radius:12px;padding:4px 12px;display:flex;flex-direction:column;align-items:center;line-height:1.1;white-space:nowrap}
+.hl small{font-size:11px;font-weight:600;color:var(--muted)}
+.hl b{font:800 18px/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.devtag{font:10px/1.2 ui-monospace,monospace;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task{flex:none;background:var(--navy);color:#fff;display:flex;justify-content:space-between;gap:8px;padding:6px 14px;font-size:14px;font-weight:600}
+.task b{font-weight:800;white-space:nowrap}
+.prog{flex:none;height:4px;background:#cfe0f5}.prog i{display:block;height:100%;background:var(--yellow);width:0;transition:width .25s}
 
-/* the Shift screen */
-main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 14px max(14px,env(safe-area-inset-bottom))}
-.phase{flex:none;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--muted)}
-.phase b{font-weight:700;font-variant-numeric:tabular-nums}
-/* the card and its price sit together in the middle; the buttons stay at the bottom */
-.stage{flex:1;min-height:0;container-type:size;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px}
+/* tabs: the Shift tab is label, then its info. the others scroll */
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column;gap:8px;overflow:auto;padding:12px 14px}
+.view.on{display:flex}
+#play{overflow:hidden;gap:12px}
+.stage{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
 #cur{display:grid;place-items:center;touch-action:pan-y;width:100%}
-.card{width:min(100cqw - 8px,(100cqh - 120px)*1.55,480px);aspect-ratio:1.55;background:var(--paper);color:var(--print);border-radius:14px;padding:4.5% 4.5% 5%;
+.card{width:min(100cqw - 8px,(100cqh - 8px)*1.55,480px);aspect-ratio:1.55;background:var(--paper);color:var(--print);border-radius:14px;padding:4.5% 4.5% 5%;
  display:flex;flex-direction:column;gap:4%;box-shadow:0 0 0 4px var(--r),0 10px 24px rgba(15,27,45,.12);position:relative;container-type:inline-size;cursor:pointer;
  transition:transform .15s;user-select:none;-webkit-user-select:none}
 .card:focus-visible{outline:3px solid var(--yellow);outline-offset:6px}
@@ -54,15 +48,18 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10p
 @keyframes slide{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.enter,.card.anim::after,.label.anim::after{animation:none}}
 
-#deal{display:flex;flex-direction:column;gap:8px}
-.pr{display:flex;align-items:baseline;justify-content:center;gap:10px}
+.deal{flex:none;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.deal[hidden]{display:none}
+#dealInfo{display:flex;flex-direction:column;gap:8px}
+.pr{display:flex;align-items:baseline;gap:10px}
+.vs{color:var(--muted);font-size:15px;white-space:nowrap}
 .price{font:800 clamp(30px,10vw,42px)/1 Inter,sans-serif;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .delta{font-weight:700;font-size:15px;white-space:nowrap}
 .delta.up{color:var(--up)}.delta.down{color:var(--down)}
-.meta{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);min-height:24px}
-.meta .hot,.meta .warn{border-radius:99px;padding:3px 10px;font-weight:700;white-space:nowrap}
-.meta .hot{background:#fff4d1;color:#7a5400}
-.meta .warn{background:#fde7ea;color:var(--down)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--card);color:var(--accent);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.chips .hot{background:#fff4d1;color:#7a5400}
+.chips .warn{background:#fde7ea;color:var(--down)}
 .btns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btns.three{grid-template-columns:1fr 1fr 1fr}
 button{font:700 17px Inter,sans-serif;min-height:52px;border-radius:99px;border:2px solid var(--accent);background:var(--bg2);color:var(--accent);cursor:pointer;padding:6px 12px}
@@ -72,8 +69,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 
 /* end of shift: order tomorrow's delivery and buy upgrades, compact rows */
-.order{display:none;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:auto;margin:0 -14px;padding:0 14px 6px}
-#play.ordering .order{display:flex}#play.ordering .stage,#play.ordering #panel,#play.ordering .phase{display:none}
+.order{display:none;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:auto;margin:-12px -14px;padding:12px 14px}
+#play.ordering .order{display:flex}#play.ordering .stage,#play.ordering .deal{display:none}
 .rows{display:grid;gap:6px}
 .pack,.upg{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px}
 .pack .sw{flex:none;width:30px;height:22px;border-radius:4px;background:linear-gradient(var(--r),var(--r)) 4px 4px/9px 14px no-repeat,linear-gradient(var(--r),var(--r)) 17px 4px/9px 14px no-repeat,var(--paper);box-shadow:0 0 0 2.5px var(--r)}
@@ -88,13 +85,24 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .deptpick button{flex:none;min-height:34px;font-size:13px;padding:4px 12px;border-width:1px;border-color:var(--line);color:var(--ink)}
 .deptpick button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 
-/* bottom panels: label details, shelf, market, book */
+/* bottom tab bar */
+nav{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg2);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom))}
+nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:50px;justify-content:center;color:var(--muted);font:600 13px/1.1 Inter,sans-serif;border-radius:12px}
+nav button:focus-visible{outline:3px solid var(--yellow)}
+nav svg{width:40px;height:26px;padding:2px 9px;border-radius:99px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+nav button[aria-current=page]{color:var(--accent)}
+nav button[aria-current=page] svg{background:var(--card)}
+nav em{font-style:normal;font-size:11px;font-weight:500;opacity:.85;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .dot{position:absolute;top:4px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 2px var(--bg2)}
+nav .dot[hidden]{display:none}
+
+/* label details: slides up over the Shift tab */
 .scrim{position:fixed;inset:0;background:rgba(12,23,38,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
 .scrim.on{opacity:1;pointer-events:auto}
-.view{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:86dvh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:86dvh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;
  padding:0 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:4;
  transform:translateY(105%);visibility:hidden;transition:transform .22s ease-out,visibility 0s .22s}
-.view.on{transform:none;visibility:visible;transition:transform .22s ease-out}
+.sheet.on{transform:none;visibility:visible;transition:transform .22s ease-out}
 .phead{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px;margin-bottom:-2px}
 .phead::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
 .phead h2{margin:0}.phead h2 span{color:var(--muted);font-weight:600;font-size:15px;margin-left:4px}
@@ -119,9 +127,10 @@ button.x{min-height:36px;width:36px;padding:0;border:0;background:var(--card);co
 .label .ft{grid-column:1;display:flex;justify-content:space-between;font-size:5cqw;line-height:1.25}
 .label .tag{position:absolute;right:-6px;top:-14px;background:var(--r);color:#fff;font:700 13px/1 Inter,sans-serif;padding:6px 11px;border-radius:99px;white-space:nowrap}
 
-h2{font:800 18px/1.2 Inter,sans-serif;margin:6px 0 0}
+h2{font:800 18px/1.2 Inter,sans-serif;margin:4px 0 0}
+h2 span{color:var(--muted);font-weight:600;font-size:15px;margin-left:4px}
 .sub{font-size:13px;color:var(--muted);margin:0}
-.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:88px;gap:12px;padding:6px 4px}
+.shelf{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr);gap:12px;padding:6px 4px}
 .slot{position:relative;min-height:0;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .mini{position:absolute;inset:0;background:var(--paper);color:var(--print);border-radius:6px;padding:6% 7%;box-shadow:0 0 0 3px var(--r);font:700 12px/1.15 "Roboto Condensed",sans-serif;display:flex;flex-direction:column;justify-content:space-between}
 .mini svg{flex:1 1 0;min-height:0;height:0;width:100%;object-fit:contain;margin:3px 0}.mini.cur{outline:3px solid var(--blue);outline-offset:4px}
@@ -156,4 +165,4 @@ h2{font:800 18px/1.2 Inter,sans-serif;margin:6px 0 0}
 .over.on{display:grid}
 .dlg{background:var(--bg2);color:var(--ink);border-radius:20px;padding:20px;max-width:420px;width:100%}
 .dlg p{margin:.4em 0}
-@media(max-height:640px){.price{font-size:28px}button{min-height:46px}}
+@media(max-height:680px){.price{font-size:28px}button{min-height:44px}.chips span{font-size:12px}.deal{padding:10px 12px;gap:8px}}

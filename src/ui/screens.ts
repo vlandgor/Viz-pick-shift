@@ -1,22 +1,27 @@
-// The Shift screen is always there; the shelf, market, book and label details open over it
-// as bottom panels. Plus the dialog.
+// The four tabs (Shift, Shelf, Market, Book), the label details panel that slides up over the
+// Shift tab, and the dialog.
 import { DONE_EXTRA_X, DONE_X, SET_BONUS, ANIMALS } from "../config/data";
 import type { Dept } from "../core/types";
 import { $, money } from "../core/util";
 import { S, newGame } from "../game/game";
 
 export type View = "play" | "shelfV" | "marketV" | "codesV" | "infoV";
-let curView: View = "play";
-export const view = () => curView;
-/** called when a panel opens, so it can draw what only it shows */
+let tab: Exclude<View, "infoV"> = "play", details = false;
+/** the open tab, or "infoV" while the details panel is up */
+export const view = (): View => details ? "infoV" : tab;
+/** called when a tab or panel opens, so it can redraw what only it shows */
 export const panelHooks = { opened: (_v: View) => {} };
 
 export function show(v: View) {
-  curView = v;
-  document.querySelectorAll<HTMLElement>(".view").forEach(e => e.classList.toggle("on", e.id === v));
-  $("scrim").classList.toggle("on", v !== "play");
-  document.querySelectorAll<HTMLElement>("#nav button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-  if (v !== "play") { document.getElementById(v)!.scrollTop = 0; panelHooks.opened(v); }
+  details = v === "infoV";
+  if (v !== "infoV") tab = v;
+  document.querySelectorAll<HTMLElement>(".view").forEach(e => e.classList.toggle("on", e.id === tab));
+  $("infoV").classList.toggle("on", details); $("scrim").classList.toggle("on", details);
+  document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
+    if (b.dataset.v === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  if (v !== "play") document.getElementById(v)!.scrollTop = 0;
+  panelHooks.opened(v);
 }
 
 export const dialogOpen = () => $("over").classList.contains("on");

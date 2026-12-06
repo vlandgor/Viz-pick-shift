@@ -33,11 +33,11 @@ function checkForUpdate() {
 
 export function initDev() {
   if (!IS_DEV) return;
-  // which commit is running: small in the header, with the branch at the bottom of the Book
+  // which commit is running: small in the middle of the header, with the branch at the bottom of the Book
   const tag = document.createElement("small");
   tag.className = "devtag";
   tag.textContent = "DEV " + COMMIT;
-  document.querySelector("header .hl")?.appendChild(tag);
+  document.querySelector("header .hl")?.after(tag);
   document.getElementById("devtag")!.textContent = " · DEV " + (BRANCH ? BRANCH + " · " : "") + COMMIT;
 
   const App = appPlugin();

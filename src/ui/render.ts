@@ -10,7 +10,7 @@ const arrow = (d: number) => (d >= 0 ? "▲" : "▼") + " " + Math.abs(d) + "%";
 const updn = (d: number) => d >= 0 ? "up" : "down";
 const expires = (left: number) => left <= 1 ? "tonight" : "in " + left + " shifts";
 
-// the market button gets a dot when a demand spike or slump hasn't been looked at yet
+// the Market tab gets a dot when a demand spike or slump hasn't been looked at yet
 let seenNews = "";
 panelHooks.opened = v => { if (v === "marketV") seenNews = S.news; render(); };
 
@@ -18,33 +18,36 @@ export function render() {
   const l = current();
   if (l && l.animal >= 0) S.found[l.animal] = 1;
 
-  // header and progress
+  // top panel: shift and cash, task bar, progress
+  $("sShift").textContent = `${S.shift}/${SHIFTS}`;
   $("sCash").textContent = money(S.cash);
-  $("sShift").textContent = `Shift ${S.shift} of ${SHIFTS}`;
   const qn = S.phase === "review" ? S.queue.length : S.phase === "truck" ? S.truck.length : 0;
   $("prog").style.width = qn ? (S.i / qn * 100) + "%" : "100%";
   $("play").classList.toggle("ordering", S.phase === "order");
-  $("phase").textContent = l && l.src && !S.shelf.includes(l) ? l.src
-    : S.phase === "review" ? "Shelf check" : S.phase === "truck" ? "Truck" : "";
-  $("phaseR").textContent = qn ? `${S.i + 1} / ${qn}` : "";
+  $("phase").textContent = S.phase === "order" ? "End of shift " + S.shift
+    : l && l.src && !S.shelf.includes(l) ? "Delivery: " + l.src
+    : S.phase === "review" ? "Shelf check" : S.phase === "truck" ? "Truck unload" : "Shift over";
+  $("phaseR").textContent = qn ? `Case ${S.i + 1} of ${qn}` : S.phase === "order" ? "Order delivery" : "";
 
-  // the case in hand: the code, the price, one line of what matters, the buttons
+  // the label: name, rarity and the big code. tap it for the rest
   const prev = $("cur").dataset.id;
   if (!l) { $("cur").innerHTML = ""; $("cur").dataset.id = ""; }
   else if (prev !== String(l.id)) { $("cur").innerHTML = cardHTML(l); $("cur").dataset.id = String(l.id); }
   else { const c = $("cur").querySelector<HTMLElement>(".card"); if (c) c.style.transform = ""; }
 
+  // its info: price, a few chips, the buttons
   if (l) {
     const d = pct(l.dept.id), isNew = !S.shelf.includes(l), full = !canKeep(l), exp = !isNew && l.left <= 1;
     const col = canCollect(l), extra = colX(l) > 1 && !col;
     const flag = exp ? `<span class="warn">Expires tonight</span>` : full ? `<span class="warn">Shelf full</span>`
       : col ? `<span class="hot">${S.book[l.name] ? "Better copy for set" : "New for " + l.dept.n + " set"}</span>`
       : extra ? `<span class="hot">Collector ${colX(l)}×</span>` : "";
-    $("deal").innerHTML = `<div class="pr"><span class="price">${money(priceOf(l))}</span><span class="delta ${updn(d)}">${arrow(d)}</span></div>
-   <div class="meta">${flag}<span>${l.dept.n} · ${exp ? "last shift" : "exp " + expires(l.left)}</span></div>`;
+    $("dealInfo").innerHTML = `<div class="pr"><span class="price">${money(priceOf(l))}</span><span class="delta ${updn(d)}">${arrow(d)}</span><span class="vs">vs ${money(regOf(l))}</span></div>
+   <div class="chips">${flag}${exp ? "" : `<span>Expires ${expires(l.left)}</span>`}<span>Shelf ${S.shelf.length}/${SLOTS()}</span></div>`;
     $("panel").className = "btns" + (col ? " three" : "");
     $("panel").innerHTML = `<button class="sell" data-act="sell">Sell</button>${col ? `<button class="collect" data-act="collect">${S.book[l.name] ? "Upgrade" : "Collect"}</button>` : ""}<button data-act="keep" ${full ? "disabled" : ""}>Keep</button>`;
-  } else $("panel").innerHTML = $("deal").innerHTML = "";
+  } else $("panel").innerHTML = $("dealInfo").innerHTML = "";
+  $("deal").hidden = !l;
 
   // label details panel
   if (l) {
@@ -87,7 +90,7 @@ export function render() {
   $("best").textContent = "$" + S.best;
 
   // end of shift: delivery order and upgrades
-  $("orderT").textContent = `Shift ${S.shift} done · order tomorrow's delivery`;
+  $("orderT").textContent = "Order tomorrow's delivery";
   $("earned").textContent = money(S.earned);
   $("truckInfo").textContent = `${TRUCK()} random labels`;
   $("deptpick").innerHTML = [{ n: "Any dept" }, ...DEPTS].map((d, k) => `<button data-dept="${k - 1}" aria-pressed="${S.packDept === k - 1}">${d.n}</button>`).join("");
@@ -103,8 +106,11 @@ export function render() {
   <button data-up="${k}" ${c === undefined || S.cash < c || S.phase === "done" ? "disabled" : ""}>${c === undefined ? "Max" : dollars(c)}</button></div>`;
   }).join("");
 
-  // header badges
+  // tab bar hints
+  const hot = DEPTS.reduce((a, d) => S.idx[d.id] > S.idx[a.id] ? d : a);
+  $("nPlay").textContent = S.phase === "truck" ? "truck" : S.phase === "review" ? "shelf check" : S.phase === "order" ? "order" : "done";
   $("nShelf").textContent = `${S.shelf.length}/${SLOTS()}`;
+  $("nMkt").textContent = `${hot.n} ▲`;
   $("nCodes").textContent = `${Object.keys(S.book).length}/${PROD.length}`;
-  $("nMkt").hidden = !(/spike|slump/i.test(S.news) && S.news !== seenNews);
+  $("nDot").hidden = !(/spike|slump/i.test(S.news) && S.news !== seenNews);
 }

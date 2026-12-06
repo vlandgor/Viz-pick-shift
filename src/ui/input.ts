@@ -42,17 +42,16 @@ export function initInput() {
   cur.addEventListener("pointercancel", () => { x0 = null; const c = card(); if (c) c.style.transform = ""; });
   cur.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && current()) { e.preventDefault(); show("infoV"); } });
 
-  // header buttons open their panel, or close it if it's already open
   $("nav").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
-    if (b) show(view() === b.dataset.v ? "play" : b.dataset.v as View);
+    if (b) show(b.dataset.v as View);
   });
   $("scrim").addEventListener("click", () => show("play"));
   document.addEventListener("click", e => { if ((e.target as HTMLElement).closest("[data-close]")) show("play"); });
 
-  // desktop: S sells, K keeps, C collects, Esc closes a panel
+  // desktop: S sells, K keeps, C collects, Esc closes the details panel
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { show("play"); return; }
+    if (e.key === "Escape") { if (view() === "infoV") show("play"); return; }
     if (view() !== "play" || S.phase === "order") return;
     const k = e.key.toLowerCase(), l = current();
     if (k === "s") sell(); else if (k === "k" && l && canKeep(l)) keep(); else if (k === "c") collect();
