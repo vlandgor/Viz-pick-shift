@@ -1,0 +1,177 @@
+// ---------------------------------------------------------------------------
+// The rules: a run of shifts. Each shift you check the backroom shelf (soonest to expire
+// first), then unload the truck; every case is sold, kept on the shelf or collected into
+// the book. At the end of a shift you order tomorrow's delivery and buy upgrades.
+// No DOM here: the UI sets `hooks` and redraws when told.
+// ---------------------------------------------------------------------------
+import {
+  ANIMALS, BASE_SLOTS, BASE_TRUCK, CATALOG, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, DONE_X, EXTRA_X,
+  PACKS, PROD, RAR, SET_BONUS, SHIFTS, START_CASH, UPG,
+} from "../config/data";
+import type { Dept, GameState, Label, Pack, PackDef } from "../core/types";
+import { money, pick } from "../core/util";
+import { loadBest, saveBest } from "../storage/save";
+
+export let S: GameState;
+
+/** what the UI does when the game needs it */
+export const hooks = {
+  render: () => {},
+  setComplete: (_d: Dept) => {},
+  finished: (_newBest: boolean) => {},
+  showPlay: () => {},
+};
+
+export const SLOTS = () => BASE_SLOTS + 2 * S.up.slots;
+export const TRUCK = () => BASE_TRUCK + S.up.truck;
+export const packCost = (pk: PackDef) => pk.c * (S.packDept >= 0 ? DEPT_SHEET_X : 1);
+
+export function newGame() {
+  S = {
+    shift: 1, cash: START_CASH, book: {}, packDept: -1, up: { slots: 0, truck: 0, fresh: 0, luck: 0 },
+    earned: 0, packs: 0, shelf: [], queue: [], phase: "review", i: 0, truck: [], next: null, idx: {}, last: {},
+    found: {}, log: [], news: "Shift 1. The truck is in. Check the backroom first, then work the truck.",
+    soldN: 0, lost: 0, best: loadBest(),
+  };
+  DEPTS.forEach(d => { S.idx[d.id] = 0.9 + Math.random() * 0.2; S.last[d.id] = S.idx[d.id]; });
+  for (let k = 0; k < 3; k++) { const l = make(); l.left = 1 + Math.floor(Math.random() * 3); S.shelf.push(l); }
+  startShift(true);
+}
+
+let uid = 20100;
+/** roll a new case, from the standard truck or from a sheet */
+export function make(pk?: Pack | null): Label {
+  let r = Math.random() * 100, ri = 0;
+  while (r > RAR[ri].w) { r -= RAR[ri].w; ri++; }
+  const L = S ? S.up.luck : 0;
+  if (pk) ri = Math.max(ri, pk.min);
+  if (ri < 4 && Math.random() < L * 0.25 + (pk ? pk.bump : 0)) ri++;
+  const pool = pk && pk.dept >= 0 ? PROD.filter(x => x[1] === pk.dept) : PROD, p = pick(pool), dept = DEPTS[p[1]];
+  const animal = Math.random() < 0.04 + ri * 0.03 + L * 0.02 + (pk ? pk.ab : 0) ? Math.floor(Math.random() * ANIMALS.length) : -1;
+  const base = p[2] * (0.85 + Math.random() * 0.3);
+  return {
+    id: ++uid, name: p[0], dept, ri, animal, seed: Math.floor(Math.random() * 1e9),
+    reg: base * RAR[ri].m * (animal >= 0 ? 5 : 1) * (pk ? pk.m : 1), src: pk ? pk.n : "",
+    left: 3 + Math.floor(Math.random() * 4) + (S ? S.up.fresh : 0),
+    pack: pick([1, 2, 4, 6, 8, 12]), upc: String(1000 + Math.floor(Math.random() * 9000)),
+    loc: "B" + (10 + Math.floor(Math.random() * 40)) + "_" + (1 + Math.floor(Math.random() * 4)) + "_" + (1 + Math.floor(Math.random() * 6)),
+  };
+}
+
+// ---- collections and prices ----
+export const setDone = (d: Dept) => CATALOG[DEPTS.indexOf(d)].every(([n]) => S.book[n]);
+/** new to the book, or a better copy (higher rarity, or an animal code) of one already there */
+export const canCollect = (l: Label) => { const b = S.book[l.name]; return !b || l.ri > b.ri || (l.animal >= 0 && b.animal < 0); };
+export const isExtra = (l: Label) => !!S.book[l.name] && !canCollect(l);
+export const colX = (l: Label) => isExtra(l) ? (setDone(l.dept) ? DONE_EXTRA_X : EXTRA_X) : (setDone(l.dept) ? DONE_X : 1);
+export const regOf = (l: Label) => l.reg * colX(l);
+export const priceOf = (l: Label) => regOf(l) * S.idx[l.dept.id];
+
+export function current(): Label | null {
+  return (S.phase === "review" ? S.queue[S.i] : S.phase === "truck" ? S.truck[S.i] : null) ?? null;
+}
+
+function startShift(first: boolean) {
+  if (!first) {
+    // market drifts back toward normal, plus noise and a random event
+    DEPTS.forEach(d => {
+      S.last[d.id] = S.idx[d.id]; let v = S.idx[d.id];
+      v += (1 - v) * 0.3 + (Math.random() - 0.5) * 0.16; S.idx[d.id] = Math.min(2.2, Math.max(0.4, v));
+    });
+    if (Math.random() < 0.35) {
+      const d = pick(DEPTS), up = Math.random() < 0.55;
+      S.idx[d.id] = Math.min(2.2, Math.max(0.4, S.idx[d.id] * (up ? 1.4 : 0.7)));
+      S.news = `Shift ${S.shift}. ${up ? "Demand spike" : "Price slump"} in ${d.n}: ${up ? "buyers want it now." : "everyone is dumping stock."}`;
+    } else S.news = `Shift ${S.shift}. Quiet market. Prices drift back toward regular.`;
+  }
+  S.queue = [...S.shelf].sort((a, b) => a.left - b.left || a.id - b.id);
+  const nx = S.next;
+  S.truck = nx ? Array.from({ length: nx.k }, () => make(nx)) : Array.from({ length: TRUCK() }, () => make());
+  S.next = null;
+  S.i = 0; S.phase = S.queue.length ? "review" : "truck";
+  hooks.render();
+}
+
+export function sell() {
+  const l = current(); if (!l) return;
+  const p = priceOf(l); S.cash += p; S.earned += p; S.soldN++;
+  S.shelf = S.shelf.filter(x => x !== l);
+  S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.05 * (1 + l.ri * 0.25) * (l.animal >= 0 ? 2 : 1));
+  addLog(`Sold ${RAR[l.ri].n.toLowerCase()} ${l.name} for ${money(p)}. ${l.dept.n} price dips.`);
+  next();
+}
+
+export function collect() {
+  const l = current(); if (!l || !canCollect(l)) return;
+  const old = S.book[l.name]; S.book[l.name] = l; S.shelf = S.shelf.filter(x => x !== l);
+  addLog(old ? `Upgraded ${l.name} in the ${l.dept.n} set to ${RAR[l.ri].n}.` : `Added ${l.name} to the ${l.dept.n} set.`);
+  if (!old && setDone(l.dept)) {
+    S.cash += SET_BONUS; addLog(`${l.dept.n} set complete! +${money(SET_BONUS)}.`);
+    hooks.setComplete(l.dept);
+  }
+  next();
+}
+
+export function canKeep(l: Label) { return S.shelf.includes(l) || S.shelf.length < SLOTS(); }
+
+export function keep() {
+  const l = current(); if (!l) return;
+  if (!S.shelf.includes(l)) { if (S.shelf.length >= SLOTS()) return; S.shelf.push(l); addLog(`Shelved ${l.name}.`); }
+  else if (l.left <= 1) addLog(`Kept ${l.name}, but it expires tonight.`);
+  next();
+}
+
+function next() {
+  S.i++;
+  if (S.phase === "review" && S.i >= S.queue.length) { S.phase = "truck"; S.i = 0; }
+  else if (S.phase === "truck" && S.i >= S.truck.length) {
+    if (S.shift >= SHIFTS) { endShift(); return; }
+    S.phase = "order"; hooks.showPlay();
+  }
+  hooks.render();
+}
+
+function endShift() {
+  const gone = S.shelf.filter(l => l.left <= 1);
+  gone.forEach(l => { S.lost++; addLog(`${l.name} expired and was tossed.`); });
+  S.shelf = S.shelf.filter(l => l.left > 1); S.shelf.forEach(l => l.left--);
+  if (S.shift >= SHIFTS) { finish(); return; }
+  S.shift++; startShift(false);
+}
+
+function finish() {
+  S.phase = "done";
+  const sc = Math.round(S.cash), nb = sc > S.best;
+  if (nb) saveBest(sc);
+  hooks.finished(nb);
+  hooks.render();
+}
+
+export function addLog(t: string) { S.log.unshift(t); S.log = S.log.slice(0, 30); }
+
+/** order tomorrow's delivery: k = sheet index, or -1 for the free standard truck. ends the shift */
+export function buy(k: number) {
+  if (S.phase !== "order") return;
+  let pk: Pack | null = null;
+  if (k >= 0) {
+    const pk0 = PACKS[k]; pk = { ...pk0, dept: S.packDept, c: packCost(pk0) };
+    if (S.cash < pk.c || S.earned < pk.un) return;
+    S.cash -= pk.c; S.packs++;
+    addLog(`Ordered a ${pk.n}${pk.dept >= 0 ? " (" + DEPTS[pk.dept].n + ")" : ""} for tomorrow, ${money(pk.c)}.`);
+  } else addLog("Ordered the standard truck for tomorrow.");
+  S.next = pk; endShift();
+}
+
+export function upgrade(k: number) {
+  const u = UPG[k], c = u.c[S.up[u.k]];
+  if (c === undefined || S.cash < c) return;
+  S.cash -= c; S.up[u.k]++; addLog(`Bought ${u.n} (level ${S.up[u.k]}) for ${money(c)}.`);
+  hooks.render();
+}
+
+export function setPackDept(d: number) { S.packDept = d; hooks.render(); }
+
+/** nothing done yet this run, so reloading loses nothing (the dev build's update check uses it) */
+export function untouched() {
+  return S.phase === "done" || (S.shift === 1 && S.i === 0 && S.log.length === 0 && S.phase !== "order");
+}
