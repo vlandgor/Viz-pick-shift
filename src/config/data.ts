@@ -27,14 +27,16 @@ export const UPG: UpgradeDef[] = [
   { k: "luck", n: "Lucky scanner", d: "Better rarity and animal odds on new cases.", c: [90, 180, 320] },
 ];
 
-/** w = weight out of 100, m = value multiplier */
+/** w = weight out of 100, m = rarity multiplier on the price */
 export const RAR: Rarity[] = [
   { n: "Common", c: "#6b6f76", w: 55, m: 1 },
-  { n: "Uncommon", c: "#2f9e44", w: 25, m: 1.8 },
-  { n: "Rare", c: "#1c7ed6", w: 12, m: 3.2 },
-  { n: "Epic", c: "#8e44ec", w: 6, m: 6 },
-  { n: "Legendary", c: "#f08c00", w: 2, m: 12 },
+  { n: "Uncommon", c: "#2f9e44", w: 25, m: 2 },
+  { n: "Rare", c: "#1c7ed6", w: 12, m: 3 },
+  { n: "Epic", c: "#8e44ec", w: 6, m: 5 },
+  { n: "Legendary", c: "#f08c00", w: 2, m: 10 },
 ];
+/** a rare animal code multiplies the price by this */
+export const ANIMAL_X = 5;
 
 export const DEPTS: Dept[] = [
   { id: 1, n: "Dairy" }, { id: 2, n: "Meat" }, { id: 3, n: "Produce" },

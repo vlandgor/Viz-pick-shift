@@ -1,13 +1,22 @@
 // Redraws the game from its state. Cheap enough to run after every action.
 import { ANIMALS, CATALOG, DEPTS, DONE_EXTRA_X, DONE_X, PACKS, PROD, RAR, SET_BONUS, SHIFTS, UPG } from "../config/data";
+import type { Label } from "../core/types";
 import { $, dollars, money } from "../core/util";
-import { S, SLOTS, TRUCK, canCollect, canKeep, colX, current, packCost, priceOf, regOf } from "../game/game";
+import { S, SLOTS, TRUCK, canCollect, bonuses, canKeep, colX, current, marketX, packCost, priceOf, rarityX } from "../game/game";
 import { cardHTML, codeSVG, labelHTML, miniHTML } from "../render/label";
 import { panelHooks, show, view } from "./screens";
 
 const pct = (d: number) => Math.round((S.idx[d] - 1) * 100);
-const arrow = (d: number) => (d >= 0 ? "▲" : "▼") + " " + Math.abs(d) + "%";
 const updn = (d: number) => d >= 0 ? "up" : "down";
+const pctTxt = (d: number) => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d) + "%";
+const xTxt = (x: number) => "×" + (Number.isInteger(x) ? x : x.toFixed(2).replace(/0$/, ""));
+
+/** the price, step by step: regular, market change, rarity, then any bonuses */
+function calcSteps(l: Label): [string, string, string][] {
+  const d = Math.round((marketX(l) - 1) * 100);
+  return [[money(l.base), "Regular", ""], [pctTxt(d), "Market", updn(d)], [xTxt(rarityX(l)), RAR[l.ri].n, ""],
+    ...bonuses(l).map(([n, x]) => [xTxt(x), n, "bonus"] as [string, string, string])];
+}
 const expires = (left: number) => left <= 1 ? "tonight" : "in " + left + " shifts";
 
 // the Market tab gets a dot when a demand spike or slump hasn't been looked at yet
@@ -37,12 +46,13 @@ export function render() {
 
   // its info: price, a few chips, the buttons
   if (l) {
-    const d = pct(l.dept.id), isNew = !S.shelf.includes(l), full = !canKeep(l), exp = !isNew && l.left <= 1;
-    const col = canCollect(l), extra = colX(l) > 1 && !col;
+    const isNew = !S.shelf.includes(l), full = !canKeep(l), exp = !isNew && l.left <= 1;
+    const col = canCollect(l);
     const flag = exp && !col ? `<span class="warn">Expires tonight</span>` : full && !col ? `<span class="warn">Shelf full</span>`
       : col ? `<span class="hot">${S.book[l.name] ? "Better copy for set" : "New for " + l.dept.n + " set"}</span>`
-      : extra ? `<span class="hot">Collector ${colX(l)}×</span>` : "";
-    $("dealInfo").innerHTML = `<div class="pr"><div><small>Sell price</small><span class="price">${money(priceOf(l))}</span></div><span class="pill ${updn(d)}">${arrow(d)}</span><div class="reg"><small>Regular</small><span>${money(regOf(l))}</span></div></div>
+      : "";
+    $("dealInfo").innerHTML = `<div class="pr"><small>Sell price</small><span class="price">${money(priceOf(l))}</span></div>
+   <div class="calc">${calcSteps(l).map(([v, k, c]) => `<span${c ? ` class="${c}"` : ""}><b>${v}</b>${k}</span>`).join("")}</div>
    <div class="chips">${flag}${exp ? "" : `<span>${l.left} shifts left</span>`}<span>Shelf ${S.shelf.length}/${SLOTS()}</span></div>`;
     // two choices: Sell, and Keep, which becomes Collect when the label is new (or better) for the book
     $("panel").innerHTML = `<button class="sell" data-act="sell">Sell</button>${col
@@ -56,8 +66,10 @@ export function render() {
     const p = priceOf(l), d = pct(l.dept.id), trend = S.idx[l.dept.id] - S.last[l.dept.id];
     const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     $("info").innerHTML = `<div class="full">${labelHTML(l)}</div><dl class="facts">
-  ${row("Price now", `<b>${money(p)}</b>`)}${row("Regular", money(regOf(l)))}
-  ${row("Market", `<span class="delta ${updn(d)}">${arrow(d)}</span> vs regular, ${trend >= 0 ? "rising" : "falling"}`)}${row("Department", l.dept.id + " · " + l.dept.n)}
+  ${row("Regular price", money(l.base))}
+  ${row("Market", `<span class="delta ${updn(d)}">${pctTxt(d)}</span>, ${trend >= 0 ? "rising" : "falling"}`)}
+  ${row("Rarity", `${RAR[l.ri].n} ×${rarityX(l)}`)}${bonuses(l).map(([n, x]) => row(n, "×" + x)).join("")}
+  ${row("Sell price", `<b>${money(p)}</b>`)}${row("Department", l.dept.id + " · " + l.dept.n)}
   ${row("Expires", expires(l.left))}${row("Shelf", `${S.shelf.length} of ${SLOTS()} used${S.shelf.includes(l) ? ", this one is on it" : ""}`)}
   ${row("Collection", canCollect(l) ? (S.book[l.name] ? "Better than your copy" : "New for the " + l.dept.n + " set") : `Extra copy, sells ${colX(l)}×`)}
   ${l.src ? row("From", l.src) : ""}</dl>`;
