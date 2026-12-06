@@ -2,8 +2,9 @@
 
 A retail backroom game by Playcebo Games. Each shift you work through cases with viz-pick
 labels: check the backroom shelf (soonest to expire first), then unload the truck. Sell each
-case at today's market price, or keep it: on the shelf, or, when it's new (or better) for your book, collected into your book of
-department sets. Labels come in rarities, and some carry rare animal codes. At the end of a
+case at today's market price or keep it on the shelf. Labels come in rarities, and some are
+collectables: a multi-colour picture instead of the two-block code, which you collect into
+one book with a page per set (Flowers, Animals, Fruit, Space). At the end of a
 shift you order tomorrow's delivery and buy upgrades.
 
 Written in TypeScript and built with Vite, the same stack as Cube Climb. No framework: the
@@ -32,7 +33,7 @@ On a desktop, S sells and K keeps.
 | `src/config/data.ts` | Every tunable: shifts, sheets, upgrades, rarities, departments, products, animals. |
 | `src/core/` | Data types and small helpers. |
 | `src/game/game.ts` | The rules: rolling cases, selling, keeping, collecting, the market, shifts, orders. No DOM. |
-| `src/render/label.ts` | Drawing labels: the pixel code, animal codes, the Shift screen card, the full printed label and the mini one. |
+| `src/render/label.ts` | Drawing labels: the two-block pixel code, collectable pictures, the Shift screen card, the full printed label and the mini one. |
 | `src/ui/` | Redrawing, taps and swipes (tap the label for details, swipe left to sell, right to keep), tabs, the details panel and dialogs. |
 | `src/storage/` | The save (best score) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, and the dev channel. |

@@ -1,9 +1,9 @@
 // Redraws the game from its state. Cheap enough to run after every action.
-import { ANIMALS, CATALOG, DEPTS, DONE_EXTRA_X, DONE_X, PACKS, PROD, RAR, SET_BONUS, SHIFTS, UPG } from "../config/data";
+import { ART, DEPTS, DONE_EXTRA_X, PACKS, RAR, SETS, SET_BONUS, SHIFTS, UPG } from "../config/data";
 import type { Label } from "../core/types";
 import { $, dollars, money } from "../core/util";
-import { S, SLOTS, TRUCK, canCollect, bonuses, canKeep, colX, current, marketX, packCost, priceOf, rarityX } from "../game/game";
-import { cardHTML, codeSVG, labelHTML, miniHTML } from "../render/label";
+import { S, SLOTS, TRUCK, canCollect, bonuses, canKeep, colX, current, setDone, setOf, marketX, packCost, priceOf, rarityX } from "../game/game";
+import { artSVG, cardHTML, labelHTML, miniHTML } from "../render/label";
 import { panelHooks, show, view } from "./screens";
 
 const pct = (d: number) => Math.round((S.idx[d] - 1) * 100);
@@ -21,11 +21,13 @@ const expires = (left: number) => left <= 1 ? "tonight" : "in " + left + " shift
 
 // the Market tab gets a dot when a demand spike or slump hasn't been looked at yet
 let seenNews = "";
+/** which page of the book is open */
+let bookPage = 0;
+export function openBookPage(p: number) { bookPage = p; render(); }
 panelHooks.opened = v => { if (v === "marketV") seenNews = S.news; render(); };
 
 export function render() {
   const l = current();
-  if (l && l.animal >= 0) S.found[l.animal] = 1;
 
   // top panel: shift and cash, task bar, progress
   $("sShift").textContent = `${S.shift}/${SHIFTS}`;
@@ -49,7 +51,7 @@ export function render() {
     const isNew = !S.shelf.includes(l), full = !canKeep(l), exp = !isNew && l.left <= 1;
     const col = canCollect(l);
     const flag = exp && !col ? `<span class="warn">Expires tonight</span>` : full && !col ? `<span class="warn">Shelf full</span>`
-      : col ? `<span class="hot">${S.book[l.name] ? "Better copy for set" : "New for " + l.dept.n + " set"}</span>`
+      : col ? `<span class="hot">${S.book[l.art] ? "Better copy for " + setOf(l.art).n : "New for " + setOf(l.art).n + " page"}</span>`
       : "";
     $("dealInfo").innerHTML = `<div class="pr"><small>Sell price</small><span class="price">${money(priceOf(l))}</span></div>
    <div class="calc">${calcSteps(l).map(([v, k, c]) => `<span${c ? ` class="${c}"` : ""}><b>${v}</b>${k}</span>`).join("")}</div>
@@ -71,7 +73,7 @@ export function render() {
   ${row("Rarity", `${RAR[l.ri].n} ×${rarityX(l)}`)}${bonuses(l).map(([n, x]) => row(n, "×" + x)).join("")}
   ${row("Sell price", `<b>${money(p)}</b>`)}${row("Department", l.dept.id + " · " + l.dept.n)}
   ${row("Expires", expires(l.left))}${row("Shelf", `${S.shelf.length} of ${SLOTS()} used${S.shelf.includes(l) ? ", this one is on it" : ""}`)}
-  ${row("Collection", canCollect(l) ? (S.book[l.name] ? "Better than your copy" : "New for the " + l.dept.n + " set") : `Extra copy, sells ${colX(l)}×`)}
+  ${l.art >= 0 ? row("Collection", `${ART[l.art].n} · ${setOf(l.art).n} page · ${canCollect(l) ? (S.book[l.art] ? "better than your copy" : "new") : `extra, sells ${colX(l)}×`}`) : ""}
   ${l.src ? row("From", l.src) : ""}</dl>`;
   } else {
     $("info").innerHTML = `<p class="sub">No case in hand.</p>`;
@@ -92,14 +94,22 @@ export function render() {
   $("news").textContent = S.news;
   $("log").innerHTML = S.log.map(t => `<li>${t}</li>`).join("") || "<li>Nothing yet.</li>";
 
-  // book
-  $("sets").innerHTML = DEPTS.map((d, di) => {
-    const ps = CATALOG[di], got = ps.filter(([n]) => S.book[n]).length, done = got === ps.length;
-    return `<div class="box set${done ? " done" : ""}"><div class="sethead"><b>${d.n}</b><span>${done ? "Complete · sells " + DONE_X + "×, extras " + DONE_EXTRA_X + "×" : got + " of " + ps.length + " · bonus " + dollars(SET_BONUS)}</span></div>
-  <span class="bar"><i style="width:${got / ps.length * 100}%"></i></span>
-  <div class="cards">${ps.map(([n]) => { const b = S.book[n]; return `<div class="bk">${b ? miniHTML(b) : `<div class="miss">${n}</div>`}</div>`; }).join("")}</div></div>`;
+  // book: page tabs, then the open page's cards (silhouettes for the ones still missing)
+  if (bookPage >= SETS.length) bookPage = 0;
+  $("pagetabs").innerHTML = SETS.map((st, si) => {
+    const got = ART.filter((a, k) => a.set === si && S.book[k]).length;
+    return `<button role="tab" data-page="${si}" aria-selected="${si === bookPage}">${st.n}<em>${got}/${st.items.length}</em></button>`;
   }).join("");
-  $("dex").innerHTML = ANIMALS.map((a, k) => `<figure class="${S.found[k] ? "" : "no"}"><div>${codeSVG({ animal: k, ri: 4, seed: 1 })}</div>${S.found[k] ? a.n : "???"}</figure>`).join("");
+  {
+    const st = SETS[bookPage], cards = ART.map((a, k) => [a, k] as const).filter(([a]) => a.set === bookPage);
+    const got = cards.filter(([, k]) => S.book[k]).length, done = setDone(st);
+    $("page").className = "box page" + (done ? " done" : "");
+    $("page").innerHTML = `<div class="sethead"><b>${st.n}</b><span>${done ? `Complete · extras sell ${DONE_EXTRA_X}×` : `${got} of ${cards.length} · bonus ${dollars(SET_BONUS)}`}</span></div>
+  <span class="bar"><i style="width:${got / cards.length * 100}%"></i></span>
+  <div class="cards">${cards.map(([a, k]) => { const b = S.book[k];
+    return `<figure class="bk${b ? "" : " no"}" style="--r:${b ? RAR[b.ri].c : "transparent"}"><div>${artSVG(k, b ? b.ri : 0, "", !b)}</div><figcaption><b>${a.n}</b><span>${b ? RAR[b.ri].n : "Not found"}</span></figcaption></figure>`;
+  }).join("")}</div>`;
+  }
   $("odds").innerHTML = RAR.map(r => `<div><i style="background:${r.c}"></i>${r.n}<span>${r.w}% · ×${r.m}</span></div>`).join("");
   $("best").textContent = "$" + S.best;
 
@@ -125,6 +135,7 @@ export function render() {
   $("nPlay").textContent = S.phase === "truck" ? "truck" : S.phase === "review" ? "shelf check" : S.phase === "order" ? "order" : "done";
   $("nShelf").textContent = `${S.shelf.length}/${SLOTS()}`;
   $("nMkt").textContent = `${hot.n} ▲`;
-  $("nCodes").textContent = `${Object.keys(S.book).length}/${PROD.length}`;
+  $("nCodes").textContent = `${Object.keys(S.book).length}/${ART.length}`;
+  $("bookN").textContent = `${Object.keys(S.book).length}/${ART.length}`;
   $("nDot").hidden = !(/spike|slump/i.test(S.news) && S.news !== seenNews);
 }

@@ -1,20 +1,29 @@
 // Drawing a label: the card on the Shift screen (the code, big), the full printed label in the
 // details panel, and the mini one on the shelf and in the book.
-import { ANIMALS, RAR } from "../config/data";
+import { ART, PALETTE, RAR } from "../config/data";
 import type { Label } from "../core/types";
 import { money, rng } from "../core/util";
 import { S, priceOf } from "../game/game";
 
-/** the two-block pixel code, or one wide block holding an animal */
-export function codeSVG(l: Pick<Label, "animal" | "ri" | "seed">, attrs = "") {
+/** a collectable picture on its own: one wide block, same square size as the two-block code.
+ *  ghost = the grey silhouette shown in the book for a card you don't have yet */
+export function artSVG(art: number, ri: number, attrs = "", ghost = false) {
+  const rows = ART[art].p, h = rows.length, w = Math.max(...rows.map(r => r.length));
+  const ox = 1 + Math.floor((19 - w) / 2), oy = 1 + Math.floor((8 - h) / 2);
+  let px = "";
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === "." || !PALETTE[ch]) return;
+    px += `<rect x="${ox + x}" y="${oy + y}" width="1.02" height="1.02" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
+  }));
+  // the block is tinted with the rarity colour, so the picture's own colours stay readable
+  const bg = ghost ? "#eef1f5" : RAR[ri].c + "2e";
+  return `<svg viewBox="0 0 21 10" ${attrs}><rect width="21" height="10" fill="#fff"/><rect width="21" height="10" fill="${bg}"/>${px}</svg>`;
+}
+
+/** the two-block pixel code, or the picture of a collectable */
+export function codeSVG(l: Pick<Label, "art" | "ri" | "seed">, attrs = "") {
+  if (l.art >= 0) return artSVG(l.art, l.ri, attrs);
   const ink = RAR[l.ri].c, paper = "#fbfaf6";
-  if (l.animal >= 0) {
-    const a = ANIMALS[l.animal].p; let px = "";
-    a.forEach((row, y) => [...row.padEnd(16, ".")].slice(0, 16).forEach((ch, x) => {
-      if (ch === "#") px += `<rect x="${2.5 + x}" y="${1 + y}" width="1.02" height="1.02"/>`;
-    }));
-    return `<svg viewBox="0 0 21 10" ${attrs}><rect x="1.5" width="18" height="10" fill="${ink}"/><g fill="${paper}">${px}</g></svg>`;
-  }
   const R = rng(l.seed); let out = "";
   [0, 11].forEach(ox => {
     const on = new Set<string>(); let x = Math.floor(R() * 8), y = Math.floor(R() * 8);
@@ -38,10 +47,10 @@ function bars(l: Label) {
   return s;
 }
 
-const rarName = (l: Label) => RAR[l.ri].n + (l.animal >= 0 ? " · " + ANIMALS[l.animal].n : "");
+export const rarName = (l: Label) => RAR[l.ri].n + (l.art >= 0 ? " · " + ART[l.art].n : "");
 
 export function labelHTML(l: Label) {
-  return `<div class="label${l.animal >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}">
+  return `<div class="label${l.art >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}">
   <span class="tag">${rarName(l)}</span>
   <div class="nm">${l.name}</div>
   <div class="row"><span>Label ID: ${l.id}</span><span>Dept ${l.dept.id}</span></div>
@@ -52,7 +61,7 @@ export function labelHTML(l: Label) {
 }
 
 export function miniHTML(l: Label, cur = false) {
-  const inBook = S.book[l.name] === l;
+  const inBook = l.art >= 0 && S.book[l.art] === l;
   return `<div class="mini${cur ? " cur" : ""}" style="--r:${RAR[l.ri].c}" title="${l.name}"><div>${l.name}</div>${codeSVG(l, 'preserveAspectRatio="xMinYMid meet"')}<div class="d">${inBook
     ? `<span>${rarName(l)}</span>`
     : `<span>D${l.dept.id} · ${money(priceOf(l))}</span><span>${l.left <= 1 ? "exp now" : l.left + " sh"}</span>`}</div></div>`;
@@ -60,7 +69,7 @@ export function miniHTML(l: Label, cur = false) {
 
 /** the Shift screen card: product name, rarity and the big code. everything else is in details */
 export function cardHTML(l: Label) {
-  return `<div class="card enter${l.animal >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}" role="button" tabindex="0" aria-label="${l.name}, ${rarName(l)}. Show details">
+  return `<div class="card enter${l.art >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}" role="button" tabindex="0" aria-label="${l.name}, ${rarName(l)}. Show details">
   <div class="ct"><span class="nm">${l.name}</span><span class="tag">${rarName(l)}</span></div>
   <div class="code">${codeSVG(l)}</div></div>`;
 }

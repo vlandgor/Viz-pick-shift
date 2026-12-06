@@ -1,9 +1,11 @@
 export interface Rarity { n: string; c: string; w: number; m: number }
 export interface Dept { id: number; n: string }
-export interface Animal { n: string; p: string[] }
+/** a collectable picture: rows of palette letters, '.' = empty. set = index into SETS */
+export interface ArtDef { n: string; p: string[]; set?: number }
+export interface SetDef { n: string; items: ArtDef[] }
 
 /** a sheet on the order screen. c cost, k labels, m value multiplier, min lowest rarity,
- *  bump chance of +1 rarity, ab extra animal chance, un lifetime sales to unlock */
+ *  bump chance of +1 rarity, ab extra collectable chance, un lifetime sales to unlock */
 export interface PackDef { n: string; c: number; k: number; m: number; min: number; bump: number; ab: number; un: number; col: string }
 /** an ordered sheet: the price paid and the department it targets (-1 = any) */
 export interface Pack extends PackDef { dept: number }
@@ -18,8 +20,8 @@ export interface Label {
   dept: Dept;
   /** rarity index into RAR */
   ri: number;
-  /** index into ANIMALS, or -1 for the normal two-block code */
-  animal: number;
+  /** collectable picture: index into ART, or -1 for the regular two-block code */
+  art: number;
   /** seeds the code pattern and bars, so a label always looks the same */
   seed: number;
   /** regular price of this product as a plain label: before market, rarity and bonuses */
@@ -40,8 +42,8 @@ export type Phase = "review" | "truck" | "order" | "done";
 export interface GameState {
   shift: number;
   cash: number;
-  /** collection book: product name -> the label in its slot */
-  book: Record<string, Label>;
+  /** collection book: ART index -> the label in that card's slot */
+  book: Record<number, Label>;
   /** department picked for the next sheet, -1 = any */
   packDept: number;
   up: Record<UpgradeKey, number>;
@@ -59,8 +61,6 @@ export interface GameState {
   /** market price index per department id, 1 = regular */
   idx: Record<number, number>;
   last: Record<number, number>;
-  /** animal codes seen */
-  found: Record<number, 1>;
   log: string[];
   news: string;
   soldN: number;

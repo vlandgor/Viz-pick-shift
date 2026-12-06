@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Every number and list the game is built from. All of these are first guesses to tune.
 // ---------------------------------------------------------------------------
-import type { Dept, PackDef, Rarity, UpgradeDef, Animal } from "../core/types";
+import type { ArtDef, Dept, PackDef, Rarity, SetDef, UpgradeDef } from "../core/types";
 
 /** shifts in one run */
 export const SHIFTS = 15;
@@ -35,8 +35,8 @@ export const RAR: Rarity[] = [
   { n: "Epic", c: "#8e44ec", w: 6, m: 5 },
   { n: "Legendary", c: "#f08c00", w: 2, m: 10 },
 ];
-/** a rare animal code multiplies the price by this */
-export const ANIMAL_X = 5;
+/** a collectable label (a picture instead of the two-block code) multiplies the price by this */
+export const ART_X = 5;
 
 export const DEPTS: Dept[] = [
   { id: 1, n: "Dairy" }, { id: 2, n: "Meat" }, { id: 3, n: "Produce" },
@@ -55,14 +55,47 @@ export const CATALOG: [string, number][][] = [
 /** every product: [name, department index, base price] */
 export const PROD: [string, number, number][] = CATALOG.flatMap((ps, di) => ps.map(([n, b]) => [n, di, b] as [string, number, number]));
 
-/** collections: cash for finishing a set, and sale multipliers */
-export const SET_BONUS = 200, EXTRA_X = 2, DONE_X = 1.25, DONE_EXTRA_X = 3;
+/** collections: cash for finishing a set; extra copies of a card you own sell for EXTRA_X,
+ *  or DONE_EXTRA_X once its set is complete */
+export const SET_BONUS = 200, EXTRA_X = 2, DONE_EXTRA_X = 3;
 
-/** rare animal codes: 16x8 pixel art, '#' = lit */
-export const ANIMALS: Animal[] = [
-  { n: "Fish", p: ["................", "....###.........", "..#######....##.", ".##.######..###.", ".###########.##..", ".#########..###..", "..#######....##.", "....###........."] },
-  { n: "Cat", p: [".#...#..........", ".##.##..........", ".#####......#...", ".#.#.#.......#..", ".#############..", "..###########...", "..##.##..##.##..", "..#..#...#..#..."] },
-  { n: "Snail", p: ["..........#..#..", "...####....#.#..", "..##..##...###..", ".##.##.##..####.", ".##.#..##.#####.", ".##.####.######.", "################", "................"] },
-  { n: "Whale", p: [".........#.#....", "..........#.....", "...#########....", ".###########...#", "###.#########.##", "#############.#.", ".############...", "...#######......"] },
-  { n: "Turtle", p: [".....######.....", "....########....", "...##########.##", "..###########.##", ".##############.", "..############..", "...##.....##....", "...##.....##...."] },
+/** colours used in collectable pictures, one letter each ('.' = empty) */
+export const PALETTE: Record<string, string> = {
+  r: "#e03131", m: "#a61e4d", p: "#f783ac", y: "#f5b700", o: "#f76707", g: "#2f9e44", l: "#8ce99a",
+  b: "#7c4a1e", w: "#ffffff", v: "#7048e8", k: "#343a40", s: "#868e96", c: "#22b8cf", u: "#1c7ed6",
+};
+
+/** the collection book: one page per set. each card is a picture of up to 19x8 squares,
+ *  the same square size as the regular two-block code */
+export const SETS: SetDef[] = [
+  { n: "Flowers", items: [
+    { n: "Tulip", p: ["....r.r.r....", "....rrrrr....", "....rrprr....", ".....rrr.....", "......g......", "...gg.g.gg...", "....ggggg....", "......g......"] },
+    { n: "Sunflower", p: ["....yyy....", "...yybyy...", "..yybbbyy..", "...yybyy...", "....yyy....", ".....g.gg..", "..gg.gg....", ".....g....."] },
+    { n: "Rose", p: ["....rrr....", "...rrmrr...", "...rmrmr...", "....rrr....", "..g..g.....", "...gggg....", ".....g.gg..", ".....g....."] },
+    { n: "Daisy", p: ["...w.w.w...", "....www....", "..wwyyyww..", "....www....", "...w.w.w...", ".....g.....", "...gggg....", ".....g....."] },
+    { n: "Violets", p: ["..v...v...v..", ".vvv.vvv.vvv.", "..y...y...y..", "..g...g...g..", "...g..g..g...", "....g.g.g....", ".....ggg.....", "......g......"] },
+  ] },
+  { n: "Animals", items: [
+    { n: "Fish", p: ["................", "....ooo.........", "..ooooooo....oo.", ".oo.oooooo..ooo.", ".ooooooooooo.oo..", ".ooooooooo..ooo..", "..ooooooo....oo.", "....ooo........."] },
+    { n: "Cat", p: [".k...k..........", ".kk.kk..........", ".kkkkk......k...", ".k.k.k.......k..", ".kkkkkkkkkkkkk..", "..kkkkkkkkkkk...", "..kk.kk..kk.kk..", "..k..k...k..k..."] },
+    { n: "Snail", p: ["..........b..b..", "...bbbb....b.b..", "..bb..bb...bbb..", ".bb.bb.bb..bbbb.", ".bb.b..bb.bbbbb.", ".bb.bbbb.bbbbbb.", "bbbbbbbbbbbbbbbb", "................"] },
+    { n: "Whale", p: [".........u.u....", "..........u.....", "...uuuuuuuuu....", ".uuuuuuuuuuu...u", "uuu.uuuuuuuuu.uu", "uuuuuuuuuuuuu.u.", ".uuuuuuuuuuuu...", "...uuuuuuu......"] },
+    { n: "Turtle", p: [".....gggggg.....", "....gggggggg....", "...gggggggggg.gg", "..ggggggggggg.gg", ".gggggggggggggg.", "..gggggggggggg..", "...gg.....gg....", "...gg.....gg...."] },
+  ] },
+  { n: "Fruit", items: [
+    { n: "Apple", p: [".....b.....", "....bg.....", "..rrr.rrr..", ".rwrrrrrrr.", ".rrrrrrrrr.", ".rrrrrrrrr.", "..rrrrrrr..", "...rr.rr..."] },
+    { n: "Cherries", p: ["......gg.....", ".....g..g....", "....g....g...", "...g......g..", "..rrr....rrr.", ".rrrrr..rrrrr", ".rwrrr..rwrrr", "..rrr....rrr."] },
+    { n: "Banana", p: ["..........b", ".........yy", "........yyy", ".......yyy.", "b....yyyy..", ".yyyyyyy...", "..yyyyy...."] },
+    { n: "Watermelon", p: ["rrrrrrrrrrrrrrr", ".rrrkrrrrrkrrr.", "..rrrrrkrrrrr..", "...lllllllll...", "....ggggggg...."] },
+    { n: "Strawberry", p: ["...g.g.g...", "....ggg....", "..rrrrrrr..", ".rrwrrrwrr.", ".rrrrrwrrr.", "..rwrrrrr..", "...rrrrr...", "....rrr...."] },
+  ] },
+  { n: "Space", items: [
+    { n: "Rocket", p: ["....r...........", "....rr..........", "yo..rsssssssss..", "yoossssccsssssrr", "yoossssccsssssrr", "yo..rsssssssss..", "....rr..........", "....r..........."] },
+    { n: "Planet", p: [".......ooooo.......", ".....ooooooooo..yy.", "...yyyyyyyyyyyyy...", ".yy..ooooooooo.....", ".......ooooo......."] },
+    { n: "Star", p: ["....y....", "....y....", "...yyy...", "yyyyyyyyy", ".yyyyyyy.", "..yyyyy..", ".yyy.yyy.", ".y.....y."] },
+    { n: "Moon", p: ["...yyy.......", "..yy.........", ".yy.......y..", ".yy......yyy.", ".yy.......y..", "..yy.........", "...yyy......."] },
+    { n: "UFO", p: [".....ccc.....", "....ccccc....", "..sssssssss..", ".sysssysssys.", "..sssssssss..", "....g...g....", "...g.....g..."] },
+  ] },
 ];
+/** every collectable card, with the index of its set */
+export const ART: ArtDef[] = SETS.flatMap((st, si) => st.items.map(a => ({ ...a, set: si })));
