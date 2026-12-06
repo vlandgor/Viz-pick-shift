@@ -197,6 +197,12 @@ button.x{min-height:32px;width:32px;padding:0;border:0;background:var(--line);co
 .odds i{width:12px;height:12px;border-radius:3px;flex:none}
 .odds span{margin-left:auto;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 
+/* ---- toast ---- */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:min(480px,calc(100% - 32px));
+ background:var(--ink);color:#fff;font-size:13px;font-weight:500;padding:10px 16px;border-radius:var(--r-md);box-shadow:0 8px 20px rgba(10,20,36,.25);
+ opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
 /* ---- dialog ---- */
 .over{position:fixed;inset:0;background:rgba(10,20,36,.5);display:none;place-items:center;padding:var(--m);z-index:5}
 .over.on{display:grid}

@@ -15,12 +15,13 @@ import { initDev } from "./platform/dev";
 import { initNative } from "./platform/native";
 import { initInput } from "./ui/input";
 import { render } from "./ui/render";
-import { show, showFinished, showSetComplete } from "./ui/screens";
+import { show, showFinished, showSetComplete, showToast } from "./ui/screens";
 
 hooks.render = render;
 hooks.setComplete = showSetComplete;
 hooks.finished = showFinished;
 hooks.showPlay = () => show("play");
+hooks.toast = showToast;
 
 $("ver").textContent = __APP_VERSION__;
 initInput(); initNative();

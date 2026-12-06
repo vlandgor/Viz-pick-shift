@@ -20,6 +20,7 @@ export const hooks = {
   setComplete: (_s: SetDef) => {},
   finished: (_newBest: boolean) => {},
   showPlay: () => {},
+  toast: (_msg: string) => {},
 };
 
 export const SLOTS = () => BASE_SLOTS + 2 * S.up.slots;
@@ -109,20 +110,38 @@ function startShift(first: boolean) {
   hooks.render();
 }
 
-export function sell() {
-  const l = current(); if (!l) return;
+/** sell a label at its current price: cash, lifetime sales, and its department's price dips */
+function sellLabel(l: Label) {
   const p = priceOf(l); S.cash += p; S.earned += p; S.soldN++;
   S.shelf = S.shelf.filter(x => x !== l);
   S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.05 * (1 + l.ri * 0.25) * (l.art >= 0 ? 2 : 1));
+  return p;
+}
+
+export function sell() {
+  const l = current(); if (!l) return;
+  const p = sellLabel(l);
   addLog(`Sold ${RAR[l.ri].n.toLowerCase()} ${l.name} for ${money(p)}. ${l.dept.n} price dips.`);
   next();
+}
+
+/** what the copy in the book would sell for if l replaced it (it becomes an extra), or 0 */
+export function replacedValue(l: Label) {
+  const old = S.book[l.art]; if (l.art < 0 || !old || !canCollect(l)) return 0;
+  S.book[l.art] = l; const p = priceOf(old); S.book[l.art] = old;
+  return p;
 }
 
 export function collect() {
   const l = current(); if (!l || !canCollect(l)) return;
   const old = S.book[l.art], st = setOf(l.art), card = ART[l.art].n;
   S.book[l.art] = l; S.shelf = S.shelf.filter(x => x !== l);
-  addLog(old ? `Upgraded ${card} in ${st.n} to ${RAR[l.ri].n}.` : `Collected ${card} for the ${st.n} page.`);
+  if (old) {
+    // a better copy replaces the one in the book, and the old one is sold to collectors
+    const p = sellLabel(old);
+    addLog(`Upgraded ${card} in ${st.n} to ${RAR[l.ri].n}; sold the ${RAR[old.ri].n.toLowerCase()} copy for ${money(p)}.`);
+    hooks.toast(`Sold your ${RAR[old.ri].n} ${card} for ${money(p)}`);
+  } else addLog(`Collected ${card} for the ${st.n} page.`);
   if (!old && setDone(st)) {
     S.cash += SET_BONUS; addLog(`${st.n} set complete! +${money(SET_BONUS)}.`);
     hooks.setComplete(st);
