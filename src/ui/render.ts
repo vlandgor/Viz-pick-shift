@@ -1,8 +1,11 @@
 // Redraws the game from its state. Cheap enough to run after every action.
-import { ART, DEPTS, DONE_EXTRA_X, PACKS, RAR, SETS, SET_BONUS, SHIFTS, UPG } from "../config/data";
-import type { Label } from "../core/types";
+import { ART, DEPTS, DONE_EXTRA_X, PACKS, RAR, SETS, SET_BONUS, TIERS, UPG } from "../config/data";
+import type { Label, TierDef } from "../core/types";
 import { $, dollars, money } from "../core/util";
-import { S, SLOTS, TRUCK, canCollect, bonuses, canKeep, colX, current, replacedValue, setDone, setOf, marketX, packCost, priceOf, rarityX } from "../game/game";
+import {
+  S, SLOTS, TRUCK, canCollect, bonuses, canExpand, canKeep, colX, current, goalMet, goalText, goalValue, goalsMet,
+  nextTier, packCost, packOpen, replacedValue, setDone, setOf, marketX, priceOf, rarityX, tier, upCap,
+} from "../game/game";
 import { artSVG, cardHTML, labelHTML, miniHTML } from "../render/label";
 import { panelHooks, show, view } from "./screens";
 
@@ -18,6 +21,22 @@ function calcSteps(l: Label): [string, string, string][] {
     ...bonuses(l).map(([n, x]) => [xTxt(x), n, "bonus"] as [string, string, string])];
 }
 const expires = (left: number) => left <= 1 ? "tonight" : "in " + left + " shifts";
+/** the first tier that opens a thing, for "Unlocks at Grocery" */
+const tierWhere = (f: (t: TierDef) => boolean) => TIERS.find(f)?.n ?? "a later store";
+const lockSVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+
+/** the goals toward the next tier, with progress bars and the Expand button */
+function goalsHTML(t: TierDef) {
+  const rows = t.req.map(g => {
+    const v = goalValue(g), done = goalMet(g), f = Math.min(1, v / g.n);
+    const num = g.k === "earned" ? `${dollars(Math.min(v, g.n))} / ${dollars(g.n)}` : `${Math.min(v, g.n)} / ${g.n}`;
+    return `<li class="${done ? "done" : ""}"><div><span>${goalText(g)}</span><em>${done ? "Done" : num}</em></div><span class="bar"><i style="width:${f * 100}%"></i></span></li>`;
+  }).join("");
+  const met = goalsMet();
+  const btn = !t.ready ? `<button disabled>Coming soon</button>`
+    : `<button class="sell" data-expand ${canExpand() ? "" : "disabled"}>${met && S.cash < t.cost ? `Save ${dollars(t.cost)}` : `Expand · ${dollars(t.cost)}`}</button>`;
+  return `<ul class="goals">${rows}</ul><div class="expand"><span>${met ? (t.ready ? (S.cash >= t.cost ? "All goals done!" : `Need ${dollars(t.cost - S.cash)} more cash`) : "All goals done. This store comes in the next update.") : `Then pay ${dollars(t.cost)} to expand`}</span>${btn}</div>`;
+}
 
 // the Market tab gets a dot when a demand spike or slump hasn't been looked at yet
 let seenNews = "";
@@ -30,14 +49,16 @@ export function render() {
   const l = current();
 
   // top panel: shift and cash, task bar, progress
-  $("sShift").textContent = `${S.shift}/${SHIFTS}`;
+  $("sStore").textContent = tier().n;
+  $("sShift").textContent = `Shift ${S.shift}`;
+  $("storeBtn").classList.toggle("ready", canExpand());
   $("sCash").textContent = money(S.cash);
   const qn = S.phase === "review" ? S.queue.length : S.phase === "truck" ? S.truck.length : 0;
   $("prog").style.width = qn ? (S.i / qn * 100) + "%" : "100%";
   $("play").classList.toggle("ordering", S.phase === "order");
   $("phase").textContent = S.phase === "order" ? "End of shift " + S.shift
     : l && l.src && !S.shelf.includes(l) ? "Delivery: " + l.src
-    : S.phase === "review" ? "Shelf check" : S.phase === "truck" ? "Truck unload" : "Shift over";
+    : S.phase === "review" ? "Shelf check" : "Truck unload";
   $("phaseR").textContent = qn ? `Case ${S.i + 1} of ${qn}` : S.phase === "order" ? "Order delivery" : "";
 
   // the label: name, rarity and the big code. tap it for the rest
@@ -87,7 +108,11 @@ export function render() {
   $("shelf").innerHTML = slots.join("");
   $("shelfN").textContent = `${S.shelf.length}/${SLOTS()}`;
 
-  // market
+  // market: the tab opens at Grocery
+  const mOpen = tier().market;
+  $("mktLock").hidden = mOpen;
+  $("mktLock").querySelector("b")!.textContent = "Opens at " + tierWhere(t => t.market);
+  document.querySelectorAll<HTMLElement>("[data-mkt]").forEach(e => e.hidden = !mOpen);
   $("mkt").innerHTML = DEPTS.map(d => {
     const pc = pct(d.id), w = Math.min(50, Math.abs(pc) / 2.4);
     return `<div class="mrow"><span>${d.id} · ${d.n}</span><div class="track"><b style="${pc >= 0 ? "left:50%" : "right:50%"};width:${w}%;background:var(${pc >= 0 ? "--up" : "--down"})"></b></div><span class="delta ${updn(pc)}">${pc >= 0 ? "+" : ""}${pc}%</span></div>`;
@@ -112,31 +137,45 @@ export function render() {
   }).join("")}</div>`;
   }
   $("odds").innerHTML = RAR.map(r => `<div><i style="background:${r.c}"></i>${r.n}<span>${r.w}% · ×${r.m}</span></div>`).join("");
-  $("best").textContent = "$" + S.best;
 
-  // end of shift: delivery order and upgrades
+  // end of shift: next store goals, delivery order and upgrades
   $("orderT").textContent = "Plan tomorrow";
+  const nt = nextTier();
+  $("goals").innerHTML = nt ? `<h3>Next store: ${nt.n}</h3><div class="box gbox${goalsMet() && nt.ready ? " ready" : ""}">${goalsHTML(nt)}</div>` : "";
   $("earned").textContent = money(S.earned);
   $("truckInfo").textContent = `${TRUCK()} random labels`;
+  $("deptpick").hidden = !tier().deptSheets;
   $("deptpick").innerHTML = [{ n: "Any dept" }, ...DEPTS].map((d, k) => `<button data-dept="${k - 1}" aria-pressed="${S.packDept === k - 1}">${d.n}</button>`).join("");
   $("offers").innerHTML = PACKS.map((pk, k) => {
-    const lock = S.earned < pk.un;
+    const lock = !packOpen(k), dept = tier().deptSheets && S.packDept >= 0;
     return `<div class="pack${lock ? " locked" : ""}" style="--r:${pk.col}"><i class="sw"></i><div class="oinfo"><b>${pk.n}</b>
-  <span>${lock ? `Unlocks at ${dollars(pk.un)} sales` : `${pk.k} labels · ×${pk.m}${pk.min ? " · " + RAR[pk.min].n + "+" : ""}${S.packDept >= 0 ? " · " + DEPTS[S.packDept].n + " only" : ""}`}</span></div>
-  ${lock ? `<span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>` : `<button class="sell" data-buy="${k}" ${S.cash < packCost(pk) || S.phase !== "order" ? "disabled" : ""}>${dollars(packCost(pk))}</button>`}</div>`;
+  <span>${lock ? `Unlocks at ${tierWhere(t => t.packs > k)}` : `${TRUCK()} labels · ×${pk.m}${pk.min ? " · " + RAR[pk.min].n + "+" : ""}${dept ? " · " + DEPTS[S.packDept].n + " only" : ""}`}</span></div>
+  ${lock ? `<span class="lock" aria-label="Locked">${lockSVG}</span>` : `<button class="sell" data-buy="${k}" ${S.cash < packCost(pk) || S.phase !== "order" ? "disabled" : ""}>${dollars(packCost(pk))}</button>`}</div>`;
   }).join("");
   $("upgs").innerHTML = UPG.map((u, k) => {
-    const lv = S.up[u.k], c = u.c[lv];
-    return `<div class="upg"><div class="oinfo"><b>${u.n} <span class="lv">${"●".repeat(lv)}${"○".repeat(u.c.length - lv)}</span></b><span>${u.d}</span></div>
-  <button data-up="${k}" ${c === undefined || S.cash < c || S.phase === "done" ? "disabled" : ""}>${c === undefined ? "Max" : dollars(c)}</button></div>`;
+    const lv = S.up[u.k], c = u.c[lv], cap = upCap(k), maxed = lv >= u.c.length;
+    // capped by the store: the next level opens at a bigger store
+    const capped = !maxed && lv >= cap, where = tierWhere(t => u.cap[TIERS.indexOf(t)] > lv);
+    const d = u.d.replace("{step}", String(tier().truckStep));
+    return `<div class="upg${capped ? " locked" : ""}"><div class="oinfo"><b>${u.n} <span class="lv">${"●".repeat(lv)}${"○".repeat(Math.max(0, cap - lv))}</span></b><span>${capped ? (lv ? "Next level" : "Unlocks") + " at " + where : d}</span></div>
+  ${capped ? `<span class="lock" aria-label="Locked">${lockSVG}</span>` : `<button data-up="${k}" ${maxed || S.cash < c ? "disabled" : ""}>${maxed ? "Max" : dollars(c)}</button>`}</div>`;
+  }).join("");
+
+  // store panel: every tier, the one you're in, and the goals toward the next
+  $("tiers").innerHTML = TIERS.map((t, k) => {
+    const st = k < S.tier ? "past" : k === S.tier ? "now" : k === S.tier + 1 ? "next" : "later";
+    const tagTxt = st === "past" ? "Done" : st === "now" ? "You are here" : !t.ready ? "Coming soon" : st === "next" ? "Next" : "Locked";
+    return `<div class="tier ${st}"><div class="th"><span class="num">${k + 1}</span><b>${t.n}</b><em>${tagTxt}</em></div>
+  <p>${t.perks.join(" · ")}</p>${st === "next" ? goalsHTML(t)
+    : st === "later" ? `<ul class="goals later">${t.req.map(g => `<li><div><span>${goalText(g)}</span></div></li>`).join("")}<li><div><span>Expand for ${dollars(t.cost)}</span></div></li></ul>` : ""}</div>`;
   }).join("");
 
   // tab bar hints
   const hot = DEPTS.reduce((a, d) => S.idx[d.id] > S.idx[a.id] ? d : a);
-  $("nPlay").textContent = S.phase === "truck" ? "truck" : S.phase === "review" ? "shelf check" : S.phase === "order" ? "order" : "done";
+  $("nPlay").textContent = S.phase === "truck" ? "truck" : S.phase === "review" ? "shelf check" : "order";
   $("nShelf").textContent = `${S.shelf.length}/${SLOTS()}`;
-  $("nMkt").textContent = `${hot.n} ▲`;
+  $("nMkt").textContent = mOpen ? `${hot.n} ▲` : "locked";
   $("nCodes").textContent = `${Object.keys(S.book).length}/${ART.length}`;
   $("bookN").textContent = `${Object.keys(S.book).length}/${ART.length}`;
-  $("nDot").hidden = !(/spike|slump/i.test(S.news) && S.news !== seenNews);
+  $("nDot").hidden = !(mOpen && /spike|slump/i.test(S.news) && S.news !== seenNews);
 }

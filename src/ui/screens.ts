@@ -1,22 +1,25 @@
 // The four tabs (Shift, Shelf, Market, Book), the label details panel that slides up over the
 // Shift tab, and the dialog.
 import { ART, DONE_EXTRA_X, RAR, SET_BONUS } from "../config/data";
-import type { Label, SetDef } from "../core/types";
+import type { Label, SetDef, TierDef } from "../core/types";
 import { $, money } from "../core/util";
-import { S, newGame } from "../game/game";
+import { S, restart } from "../game/game";
 
-export type View = "play" | "shelfV" | "marketV" | "codesV" | "infoV";
-let tab: Exclude<View, "infoV"> = "play", details = false;
-/** the open tab, or "infoV" while the details panel is up */
-export const view = (): View => details ? "infoV" : tab;
+export type View = "play" | "shelfV" | "marketV" | "codesV" | "infoV" | "storeV";
+type Sheet = "infoV" | "storeV";
+const isSheet = (v: View): v is Sheet => v === "infoV" || v === "storeV";
+let tab: Exclude<View, Sheet> = "play", sheet: Sheet | null = null;
+/** the open tab, or the panel (label details, store) that is up over it */
+export const view = (): View => sheet ?? tab;
 /** called when a tab or panel opens, so it can redraw what only it shows */
 export const panelHooks = { opened: (_v: View) => {} };
 
 export function show(v: View) {
-  details = v === "infoV";
-  if (v !== "infoV") tab = v;
+  sheet = isSheet(v) ? v : null;
+  if (!isSheet(v)) tab = v;
   document.querySelectorAll<HTMLElement>(".view").forEach(e => e.classList.toggle("on", e.id === tab));
-  $("infoV").classList.toggle("on", details); $("scrim").classList.toggle("on", details);
+  $("infoV").classList.toggle("on", sheet === "infoV"); $("storeV").classList.toggle("on", sheet === "storeV");
+  $("scrim").classList.toggle("on", !!sheet);
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
     if (b.dataset.v === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
@@ -49,13 +52,19 @@ export function showSetComplete(st: SetDef) {
     "Nice", () => {});
 }
 
-export function showFinished(newBest: boolean) {
-  const again = () => { closeDialog(); show("play"); newGame(); };
-  dialogBack = again;
-  const fc = Object.keys(S.book).length;
-  openDialog(`<h2>Last shift done</h2><p class="price">${money(S.cash)}</p><p>${newBest ? "New best!" : "Best so far: $" + S.best}</p>
- <p>Sold ${S.soldN} cases, ${S.lost} expired, ${fc} of ${ART.length} collectables in the book. Opened ${S.packs} sheets, earned ${money(S.earned)} in sales. Unsold stock left on the shelf counts for nothing.</p>`,
-    "New game", again);
+/** the celebration when the store moves up a tier: what just opened */
+export function showTierUp(t: TierDef) {
+  dialogBack = closeDialog;
+  openDialog(`<div class="celebrate"><div class="burst" aria-hidden="true">${"<i></i>".repeat(12)}</div>
+ <small>Store upgraded</small><h2>Welcome to ${t.n}!</h2></div>
+ <ul class="perks">${t.perks.map(p => `<li>${p}</li>`).join("")}</ul>`, "Let's go", () => {});
+}
+
+/** start a new store: asks first, since the old one is gone for good */
+export function confirmRestart() {
+  dialogBack = closeDialog;
+  openDialog(`<h2>Start over?</h2><p>Your store, cash, upgrades and book are wiped and you start again as a corner store. Sold ${S.soldN} cases, ${Object.keys(S.book).length} of ${ART.length} cards so far.</p>`,
+    "Start over", () => { show("play"); restart(); }, "Cancel");
 }
 
 /** a short message above the tab bar, e.g. when a replaced collectable is sold */

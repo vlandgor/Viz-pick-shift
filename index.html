@@ -21,7 +21,7 @@
 <body>
 <div class="app">
 <header>
- <div class="hl"><small>Shift</small><b id="sShift"></b></div>
+ <button class="hl store" id="storeBtn" aria-label="Store and goals"><small id="sStore"></small><b id="sShift"></b></button>
  <div class="hl r"><small>Cash</small><b id="sCash"></b></div>
 </header>
 <div class="task"><span id="phase"></span><b id="phaseR"></b></div>
@@ -32,6 +32,7 @@
   <div class="deal" id="deal"><div id="dealInfo"></div><div class="btns" id="panel"></div></div>
   <div class="order" id="order">
    <h2 id="orderT"></h2>
+   <div id="goals"></div>
    <h3>Delivery</h3>
    <div class="list">
     <div class="pack" style="--r:#0053e2"><i class="sw"></i><div class="oinfo"><b>Standard truck</b><span id="truckInfo"></span></div><button class="sell" data-buy="-1">Free</button></div>
@@ -49,9 +50,10 @@
  </section>
  <section class="view" id="marketV">
   <h2>Market</h2>
-  <p class="sub">Price vs regular, by department. Your sales push a department down; it recovers over a few shifts.</p>
-  <div class="news" id="news"></div>
-  <div class="box"><div class="mkt" id="mkt"></div></div>
+  <div class="box locked-tab" id="mktLock"><b>Opens at Grocery</b><p class="sub">For now just sell what comes in. Prices still move: each sale pushes its department down a little, and it recovers over a few shifts.</p></div>
+  <p class="sub" data-mkt>Price vs regular, by department. Your sales push a department down; it recovers over a few shifts.</p>
+  <div class="news" id="news" data-mkt></div>
+  <div class="box" data-mkt><div class="mkt" id="mkt"></div></div>
   <h3>Shift log</h3><ol class="log box" id="log" reversed></ol>
  </section>
  <section class="view" id="codesV">
@@ -60,7 +62,8 @@
   <div class="pagetabs" id="pagetabs" role="tablist" aria-label="Book pages"></div>
   <div class="box page" id="page"></div>
   <h3>Rarity</h3><div class="box odds" id="odds"></div>
-  <p class="sub foot">First prototype: products, prices, odds and market rules are placeholders to tune. Best score: <b id="best"></b>. Version <span id="ver"></span><span id="devtag"></span>.</p>
+  <p class="sub foot">First prototype: products, prices, odds and market rules are placeholders to tune. Your game saves after every case. Version <span id="ver"></span><span id="devtag"></span>.</p>
+  <button class="restart" id="restart">Start over</button>
  </section>
 </main>
 <nav id="nav">
@@ -74,6 +77,10 @@
 <section class="sheet" id="infoV" aria-label="Label details">
  <div class="phead"><h2>Label details</h2><button class="x" data-close aria-label="Close">✕</button></div>
  <div id="info"></div>
+</section>
+<section class="sheet" id="storeV" aria-label="Your store">
+ <div class="phead"><h2>Your store</h2><button class="x" data-close aria-label="Close">✕</button></div>
+ <div id="tiers"></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="over" id="over"><div class="dlg" id="dlg"></div></div>

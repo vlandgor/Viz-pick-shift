@@ -1,8 +1,8 @@
 // Taps, swipes and keys.
 import { $ } from "../core/util";
-import { S, buy, canCollect, canKeep, collect, current, keep, priceOf, sell, setPackDept, upgrade } from "../game/game";
+import { S, buy, canCollect, canKeep, collect, current, expand, keep, priceOf, sell, setPackDept, upgrade } from "../game/game";
 import { openBookPage } from "./render";
-import { type View, backFromDialog, confirmSellCollectable, dialogOpen, show, view } from "./screens";
+import { type View, backFromDialog, confirmRestart, confirmSellCollectable, dialogOpen, show, view } from "./screens";
 
 /** Sell, but a label that could go in the book asks for confirmation first */
 function trySell() {
@@ -22,7 +22,8 @@ export function initInput() {
   $("order").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
     if (!b || b.disabled) return;
-    if (b.dataset.dept) setPackDept(+b.dataset.dept);
+    if (b.dataset.expand !== undefined) expand();
+    else if (b.dataset.dept) setPackDept(+b.dataset.dept);
     else if (b.dataset.buy) buy(+b.dataset.buy);
     else if (b.dataset.up) upgrade(+b.dataset.up);
   });
@@ -58,12 +59,15 @@ export function initInput() {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
     if (b) show(b.dataset.v as View);
   });
+  $("storeBtn").addEventListener("click", () => show("storeV"));
+  $("tiers").addEventListener("click", e => { if ((e.target as HTMLElement).closest("button[data-expand]:not(:disabled)")) { show("play"); expand(); } });
+  $("restart").addEventListener("click", confirmRestart);
   $("scrim").addEventListener("click", () => show("play"));
   document.addEventListener("click", e => { if ((e.target as HTMLElement).closest("[data-close]")) show("play"); });
 
   // desktop: S sells, K keeps (or collects, when that's the second button), Esc closes the details panel
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { if (dialogOpen()) backFromDialog(); else if (view() === "infoV") show("play"); return; }
+    if (e.key === "Escape") { if (dialogOpen()) backFromDialog(); else if (view() === "infoV" || view() === "storeV") show("play"); return; }
     if (view() !== "play" || S.phase === "order" || dialogOpen()) return;
     const k = e.key.toLowerCase(), l = current();
     if (k === "s") trySell();
