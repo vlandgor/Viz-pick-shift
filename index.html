@@ -32,13 +32,14 @@
   <div class="deal" id="deal"><div id="dealInfo"></div><div class="btns" id="panel"></div></div>
   <div class="order" id="order">
    <h2 id="orderT"></h2>
-   <div class="rows">
+   <h3>Delivery</h3>
+   <div class="list">
     <div class="pack" style="--r:#0053e2"><i class="sw"></i><div class="oinfo"><b>Standard truck</b><span id="truckInfo"></span></div><button class="sell" data-buy="-1">Free</button></div>
-    <div class="deptpick" id="deptpick" role="group" aria-label="Sheet department"></div>
-    <div id="offers" class="rows"></div>
    </div>
-   <h2>Upgrades</h2><div id="upgs" class="rows"></div>
-   <p class="sub">Total sales <b id="earned"></b> unlock bigger sheets.</p>
+   <h3>Sheets <span>Total sales <b id="earned"></b></span></h3>
+   <div class="deptpick" id="deptpick" role="group" aria-label="Sheet department"></div>
+   <div id="offers" class="list"></div>
+   <h3>Upgrades</h3><div id="upgs" class="list"></div>
   </div>
  </section>
  <section class="view" id="shelfV">
@@ -48,19 +49,19 @@
  </section>
  <section class="view" id="marketV">
   <h2>Market</h2>
-  <div class="news" id="news"></div>
   <p class="sub">Price vs regular, by department. Your sales push a department down; it recovers over a few shifts.</p>
+  <div class="news" id="news"></div>
   <div class="box"><div class="mkt" id="mkt"></div></div>
-  <h2>Shift log</h2><ol class="log" id="log" reversed></ol>
+  <h3>Shift log</h3><ol class="log box" id="log" reversed></ol>
  </section>
  <section class="view" id="codesV">
   <h2>Collection book</h2>
   <p class="sub">Collect one of each product to finish a department set. Collected labels never expire. Once you own a product, extra copies sell for 2× to collectors.</p>
   <div id="sets" class="sets"></div>
-  <h2>Rare animal codes</h2><p class="sub">Animal codes replace the two-block pattern and sell for 5×. Higher rarity, better odds.</p>
+  <h3>Rare animal codes</h3><p class="sub">Animal codes replace the two-block pattern and sell for 5×. Higher rarity, better odds.</p>
   <div class="dex" id="dex"></div>
-  <h2>Rarity</h2><div class="box odds" id="odds"></div>
-  <p class="sub">First prototype: products, prices, odds and market rules are placeholders to tune. Best score: <b id="best"></b>. Version <span id="ver"></span><span id="devtag"></span>.</p>
+  <h3>Rarity</h3><div class="box odds" id="odds"></div>
+  <p class="sub foot">First prototype: products, prices, odds and market rules are placeholders to tune. Best score: <b id="best"></b>. Version <span id="ver"></span><span id="devtag"></span>.</p>
  </section>
 </main>
 <nav id="nav">

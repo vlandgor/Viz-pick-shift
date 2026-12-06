@@ -42,8 +42,8 @@ export function render() {
     const flag = exp ? `<span class="warn">Expires tonight</span>` : full ? `<span class="warn">Shelf full</span>`
       : col ? `<span class="hot">${S.book[l.name] ? "Better copy for set" : "New for " + l.dept.n + " set"}</span>`
       : extra ? `<span class="hot">Collector ${colX(l)}×</span>` : "";
-    $("dealInfo").innerHTML = `<div class="pr"><span class="price">${money(priceOf(l))}</span><span class="delta ${updn(d)}">${arrow(d)}</span><span class="vs">vs ${money(regOf(l))}</span></div>
-   <div class="chips">${flag}${exp ? "" : `<span>Expires ${expires(l.left)}</span>`}<span>Shelf ${S.shelf.length}/${SLOTS()}</span></div>`;
+    $("dealInfo").innerHTML = `<div class="pr"><div><small>Sell price</small><span class="price">${money(priceOf(l))}</span></div><span class="pill ${updn(d)}">${arrow(d)}</span><div class="reg"><small>Regular</small><span>${money(regOf(l))}</span></div></div>
+   <div class="chips">${flag}${exp ? "" : `<span>${l.left} shifts left</span>`}<span>Shelf ${S.shelf.length}/${SLOTS()}</span></div>`;
     $("panel").className = "btns" + (col ? " three" : "");
     $("panel").innerHTML = `<button class="sell" data-act="sell">Sell</button>${col ? `<button class="collect" data-act="collect">${S.book[l.name] ? "Upgrade" : "Collect"}</button>` : ""}<button data-act="keep" ${full ? "disabled" : ""}>Keep</button>`;
   } else $("panel").innerHTML = $("dealInfo").innerHTML = "";
@@ -55,7 +55,7 @@ export function render() {
     const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     $("info").innerHTML = `<div class="full">${labelHTML(l)}</div><dl class="facts">
   ${row("Price now", `<b>${money(p)}</b>`)}${row("Regular", money(regOf(l)))}
-  ${row("Market", `<span class="delta ${updn(d)}">${arrow(d)}</span> ${l.dept.n} ${trend >= 0 ? "rising" : "falling"}`)}
+  ${row("Market", `<span class="delta ${updn(d)}">${arrow(d)}</span> vs regular, ${trend >= 0 ? "rising" : "falling"}`)}${row("Department", l.dept.id + " · " + l.dept.n)}
   ${row("Expires", expires(l.left))}${row("Shelf", `${S.shelf.length} of ${SLOTS()} used${S.shelf.includes(l) ? ", this one is on it" : ""}`)}
   ${row("Collection", canCollect(l) ? (S.book[l.name] ? "Better than your copy" : "New for the " + l.dept.n + " set") : `Extra copy, sells ${colX(l)}×`)}
   ${l.src ? row("From", l.src) : ""}</dl>`;
@@ -81,7 +81,7 @@ export function render() {
   // book
   $("sets").innerHTML = DEPTS.map((d, di) => {
     const ps = CATALOG[di], got = ps.filter(([n]) => S.book[n]).length, done = got === ps.length;
-    return `<div class="box set${done ? " done" : ""}"><div class="sethead"><b>${d.n}</b><span>${done ? "Complete · sells " + DONE_X + "×, extras " + DONE_EXTRA_X + "×" : got + " of " + ps.length + " · bonus " + money(SET_BONUS)}</span></div>
+    return `<div class="box set${done ? " done" : ""}"><div class="sethead"><b>${d.n}</b><span>${done ? "Complete · sells " + DONE_X + "×, extras " + DONE_EXTRA_X + "×" : got + " of " + ps.length + " · bonus " + dollars(SET_BONUS)}</span></div>
   <span class="bar"><i style="width:${got / ps.length * 100}%"></i></span>
   <div class="cards">${ps.map(([n]) => { const b = S.book[n]; return `<div class="bk">${b ? miniHTML(b) : `<div class="miss">${n}</div>`}</div>`; }).join("")}</div></div>`;
   }).join("");
@@ -90,7 +90,7 @@ export function render() {
   $("best").textContent = "$" + S.best;
 
   // end of shift: delivery order and upgrades
-  $("orderT").textContent = "Order tomorrow's delivery";
+  $("orderT").textContent = "Plan tomorrow";
   $("earned").textContent = money(S.earned);
   $("truckInfo").textContent = `${TRUCK()} random labels`;
   $("deptpick").innerHTML = [{ n: "Any dept" }, ...DEPTS].map((d, k) => `<button data-dept="${k - 1}" aria-pressed="${S.packDept === k - 1}">${d.n}</button>`).join("");
@@ -98,7 +98,7 @@ export function render() {
     const lock = S.earned < pk.un;
     return `<div class="pack${lock ? " locked" : ""}" style="--r:${pk.col}"><i class="sw"></i><div class="oinfo"><b>${pk.n}</b>
   <span>${lock ? `Unlocks at ${dollars(pk.un)} sales` : `${pk.k} labels · ×${pk.m}${pk.min ? " · " + RAR[pk.min].n + "+" : ""}${S.packDept >= 0 ? " · " + DEPTS[S.packDept].n + " only" : ""}`}</span></div>
-  ${lock ? `<span class="lock">🔒</span>` : `<button class="sell" data-buy="${k}" ${S.cash < packCost(pk) || S.phase !== "order" ? "disabled" : ""}>${dollars(packCost(pk))}</button>`}</div>`;
+  ${lock ? `<span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>` : `<button class="sell" data-buy="${k}" ${S.cash < packCost(pk) || S.phase !== "order" ? "disabled" : ""}>${dollars(packCost(pk))}</button>`}</div>`;
   }).join("");
   $("upgs").innerHTML = UPG.map((u, k) => {
     const lv = S.up[u.k], c = u.c[lv];
