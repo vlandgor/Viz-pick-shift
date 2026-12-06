@@ -22,8 +22,10 @@ export interface Label {
   animal: number;
   /** seeds the code pattern and bars, so a label always looks the same */
   seed: number;
-  /** regular price before market and collection multipliers */
-  reg: number;
+  /** regular price of this product as a plain label: before market, rarity and bonuses */
+  base: number;
+  /** value multiplier of the sheet it came from (1 for the standard truck) */
+  sheetX: number;
   /** the sheet it came from, "" for the standard truck */
   src: string;
   /** shifts until it expires; 1 = tonight */

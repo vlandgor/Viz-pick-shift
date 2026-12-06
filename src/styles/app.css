@@ -68,12 +68,15 @@ h3 span{text-transform:none;letter-spacing:0;font-weight:500}h3 span b{color:var
 .deal{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:var(--m);display:flex;flex-direction:column;gap:14px}
 .deal[hidden]{display:none}
 #dealInfo{display:flex;flex-direction:column;gap:12px}
-.pr{display:flex;align-items:flex-end;gap:10px}
+.pr{display:flex;flex-direction:column}
 .pr small{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .price{display:block;font:700 34px/1 Inter,sans-serif;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pill{font-size:13px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;margin-bottom:3px}
-.pill.up{color:var(--up);background:var(--up-bg)}.pill.down{color:var(--down);background:var(--down-bg)}
-.reg{margin-left:auto;text-align:right;color:var(--ink-2);font-size:15px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* price breakdown: regular, market, rarity, bonuses, each a value over its name */
+.calc{display:flex;flex-wrap:wrap;row-gap:8px}
+.calc span{display:flex;flex-direction:column;padding:0 12px;border-left:1px solid var(--line);font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+.calc span:first-child{padding-left:0;border-left:0}
+.calc b{font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.calc .up b{color:var(--up)}.calc .down b{color:var(--down)}.calc .bonus b{color:#8a5a00}
 .delta{font-weight:600;white-space:nowrap}.delta.up{color:var(--up)}.delta.down{color:var(--down)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
 .chips span{background:var(--tint);color:var(--blue-d);border-radius:6px;padding:4px 8px;font-size:12px;font-weight:600;white-space:nowrap}

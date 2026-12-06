@@ -5,7 +5,7 @@
 // No DOM here: the UI sets `hooks` and redraws when told.
 // ---------------------------------------------------------------------------
 import {
-  ANIMALS, BASE_SLOTS, BASE_TRUCK, CATALOG, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, DONE_X, EXTRA_X,
+  ANIMALS, ANIMAL_X, BASE_SLOTS, BASE_TRUCK, CATALOG, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, DONE_X, EXTRA_X,
   PACKS, PROD, RAR, SET_BONUS, SHIFTS, START_CASH, UPG,
 } from "../config/data";
 import type { Dept, GameState, Label, Pack, PackDef } from "../core/types";
@@ -51,7 +51,7 @@ export function make(pk?: Pack | null): Label {
   const base = p[2] * (0.85 + Math.random() * 0.3);
   return {
     id: ++uid, name: p[0], dept, ri, animal, seed: Math.floor(Math.random() * 1e9),
-    reg: base * RAR[ri].m * (animal >= 0 ? 5 : 1) * (pk ? pk.m : 1), src: pk ? pk.n : "",
+    base, sheetX: pk ? pk.m : 1, src: pk ? pk.n : "",
     left: 3 + Math.floor(Math.random() * 4) + (S ? S.up.fresh : 0),
     pack: pick([1, 2, 4, 6, 8, 12]), upc: String(1000 + Math.floor(Math.random() * 9000)),
     loc: "B" + (10 + Math.floor(Math.random() * 40)) + "_" + (1 + Math.floor(Math.random() * 4)) + "_" + (1 + Math.floor(Math.random() * 6)),
@@ -64,8 +64,22 @@ export const setDone = (d: Dept) => CATALOG[DEPTS.indexOf(d)].every(([n]) => S.b
 export const canCollect = (l: Label) => { const b = S.book[l.name]; return !b || l.ri > b.ri || (l.animal >= 0 && b.animal < 0); };
 export const isExtra = (l: Label) => !!S.book[l.name] && !canCollect(l);
 export const colX = (l: Label) => isExtra(l) ? (setDone(l.dept) ? DONE_EXTRA_X : EXTRA_X) : (setDone(l.dept) ? DONE_X : 1);
-export const regOf = (l: Label) => l.reg * colX(l);
-export const priceOf = (l: Label) => regOf(l) * S.idx[l.dept.id];
+
+// ---- the price: regular x market x rarity, then any bonuses ----
+// e.g. regular $100, market -20% -> $80, Epic x5 -> $400.
+/** the market change for the label's department, 1 = regular */
+export const marketX = (l: Label) => S.idx[l.dept.id];
+export const rarityX = (l: Label) => RAR[l.ri].m;
+/** extra multipliers on top of rarity, each with a short name for the UI */
+export function bonuses(l: Label): [string, number][] {
+  const b: [string, number][] = [];
+  if (l.animal >= 0) b.push([ANIMALS[l.animal].n + " code", ANIMAL_X]);
+  if (l.sheetX > 1) b.push([l.src, l.sheetX]);
+  const c = colX(l);
+  if (c > 1) b.push([isExtra(l) ? "Collector" : "Set bonus", c]);
+  return b;
+}
+export const priceOf = (l: Label) => l.base * marketX(l) * rarityX(l) * bonuses(l).reduce((a, [, x]) => a * x, 1);
 
 export function current(): Label | null {
   return (S.phase === "review" ? S.queue[S.i] : S.phase === "truck" ? S.truck[S.i] : null) ?? null;
