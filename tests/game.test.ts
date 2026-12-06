@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH, UPG } from "../src/config/data";
-import { S, SLOTS, buy, canCollect, colX, collect, current, isExtra, keep, make, newGame, replacedValue, sell, setDone, upgrade } from "../src/game/game";
+import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, START_CASH, START_SHELF, TIERS, UPG } from "../src/config/data";
+import {
+  S, SLOTS, TRUCK, buy, canCollect, canExpand, colX, collect, current, expand, goalsMet, isExtra, keep, loadState, make,
+  newGame, packCost, replacedValue, sell, setDone, upCap, upgrade,
+} from "../src/game/game";
 
 /** play the current shift to its end, always selling */
 function sellAll() { while (S.phase === "review" || S.phase === "truck") sell(); }
@@ -16,17 +19,17 @@ describe("data", () => {
 });
 
 describe("a run", () => {
-  it("a shift brings 20 to 30 cases", () => {
+  it("a corner store gets a small truck on 2 shelves", () => {
     newGame();
-    expect(S.truck.length).toBeGreaterThanOrEqual(20);
-    expect(S.truck.length).toBeLessThanOrEqual(30);
-    for (const pk of PACKS) { expect(pk.k).toBeGreaterThanOrEqual(20); expect(pk.k).toBeLessThanOrEqual(30); }
+    expect(S.tier).toBe(0);
+    expect(S.truck.length).toBe(TIERS[0].truck);
+    expect(SLOTS()).toBe(2 * TIERS[0].shelves);
   });
 
   it("starts with cash, a stocked shelf and a truck", () => {
     newGame();
     expect(S.cash).toBe(START_CASH);
-    expect(S.shelf.length).toBe(3);
+    expect(S.shelf.length).toBe(START_SHELF);
     expect(S.phase).toBe("review");
     // the shelf check goes soonest-to-expire first
     const lefts = S.queue.map(l => l.left);
@@ -59,11 +62,23 @@ describe("a run", () => {
     expect(S.shelf.length).toBeLessThanOrEqual(SLOTS());
   });
 
-  it("finishes after the last shift", () => {
+  it("has no last shift", () => {
     newGame();
-    for (let s = 1; s < SHIFTS; s++) { sellAll(); buy(-1); }
-    sellAll();
-    expect(S.phase).toBe("done");
+    for (let s = 1; s < 40; s++) { sellAll(); buy(-1); }
+    expect(S.shift).toBe(40);
+  });
+
+  it("saves and loads: labels are re-linked to their departments", () => {
+    newGame();
+    sell();
+    const saved = JSON.parse(JSON.stringify(S)), cash = S.cash;
+    newGame();
+    expect(loadState(saved)).toBe(true);
+    expect(S.cash).toBe(cash);
+    expect(S.truck.every(l => DEPTS.includes(l.dept))).toBe(true);
+    // a shelf label in the check queue is the same object as on the shelf
+    expect(S.queue.every(q => !S.shelf.some(x => x.id === q.id) || S.shelf.includes(q))).toBe(true);
+    expect(loadState({ ...saved, v: 0 })).toBe(false);
   });
 
   it("expires cases left on the shelf", () => {
@@ -77,39 +92,44 @@ describe("a run", () => {
 });
 
 describe("sheets and upgrades", () => {
-  it("a sheet needs enough lifetime sales and cash", () => {
+  it("a sheet needs the right store and cash, and brings as many cases as the truck", () => {
     newGame();
     sellAll();
-    S.cash = 10000; S.earned = 0;
-    buy(1);                                   // Stock sheet is locked at $0 earned
+    S.cash = 10000;
+    buy(1);                                   // Stock sheet is locked at the corner store
     expect(S.phase).toBe("order");
-    S.earned = PACKS[1].un;
+    S.tier = 1;
+    const size = TRUCK(), cost = packCost(PACKS[1]);
     buy(1);
     expect(S.packs).toBe(1);
-    expect(S.truck.length).toBe(PACKS[1].k);
+    expect(S.cash).toBe(10000 - cost);
+    expect(S.truck.length).toBe(size);
     expect(S.truck.every(l => l.src === PACKS[1].n)).toBe(true);
   });
 
-  it("a department sheet only holds that department", () => {
+  it("a department sheet only holds that department (from Grocery on)", () => {
     newGame();
     sellAll();
-    S.cash = 10000; S.packDept = 2;
+    S.tier = 1; S.cash = 10000; S.packDept = 2;
     buy(0);
     expect(S.truck.every(l => l.dept === DEPTS[2])).toBe(true);
   });
 
-  it("upgrades cost cash and add shelf slots", () => {
+  it("upgrades cost cash and add shelf slots, up to the store's cap", () => {
     newGame();
     S.cash = 10000;
     const slots = SLOTS();
     upgrade(0);
     expect(SLOTS()).toBe(slots + 2);
     expect(S.cash).toBe(10000 - UPG[0].c[0]);
+    for (let k = 0; k < 5; k++) upgrade(0);
+    expect(S.up.slots).toBe(upCap(0));
+    expect(upCap(3)).toBe(0);                 // no Lucky scanner at the corner store
   });
 
   it("premium sheets roll at least their minimum rarity", () => {
     newGame();
-    for (let k = 0; k < 200; k++) expect(make({ ...PACKS[3], dept: -1 }).ri).toBeGreaterThanOrEqual(PACKS[3].min);
+    for (let k = 0; k < 200; k++) expect(make({ ...PACKS[3], dept: -1, k: 20 }).ri).toBeGreaterThanOrEqual(PACKS[3].min);
   });
 });
 
@@ -171,5 +191,46 @@ describe("collections", () => {
     const cash = S.cash;
     collect();
     expect(S.cash).toBe(cash + SET_BONUS);
+  });
+});
+
+describe("store tiers", () => {
+  it("every tier past the first has goals and a cost, and grows the store", () => {
+    TIERS.forEach((t, k) => {
+      if (k === 0) return;
+      expect(t.req.length).toBeGreaterThan(0);
+      expect(t.cost).toBeGreaterThan(TIERS[k - 1].cost);
+      expect(t.truck).toBeGreaterThanOrEqual(TIERS[k - 1].truck);
+      expect(t.shelves).toBeGreaterThan(TIERS[k - 1].shelves);
+    });
+    for (const u of UPG) expect(u.cap.length).toBe(TIERS.length);
+  });
+
+  it("expanding needs every goal and the cash, then opens a bigger store", () => {
+    newGame();
+    S.cash = 100000;
+    expand();
+    expect(S.tier).toBe(0);                   // no goals met yet
+    S.soldN = 30; S.earned = 500;
+    expect(goalsMet()).toBe(true);
+    S.cash = TIERS[1].cost - 1;
+    expect(canExpand()).toBe(false);
+    S.cash = TIERS[1].cost + 10;
+    expand();
+    expect(S.tier).toBe(1);
+    expect(S.cash).toBe(10);
+    expect(SLOTS()).toBe(2 * TIERS[1].shelves);
+    sellAll(); buy(-1);
+    expect(S.truck.length).toBe(TIERS[1].truck);
+  });
+
+  it("tiers that aren't built yet can't be entered", () => {
+    newGame();
+    S.tier = 1; S.cash = 1e9; S.earned = 1e9;
+    ART.forEach((_, k) => { S.book[k] = { ...make(), art: k }; });
+    expect(goalsMet()).toBe(true);
+    expect(TIERS[2].ready).toBe(false);
+    expand();
+    expect(S.tier).toBe(1);
   });
 });

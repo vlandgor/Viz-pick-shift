@@ -10,20 +10,22 @@ import "./styles/app.css";
 try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 
 import { $ } from "./core/util";
-import { hooks, newGame } from "./game/game";
+import { S, hooks, loadState, newGame } from "./game/game";
+import { loadGame, saveGame } from "./storage/save";
 import { initDev } from "./platform/dev";
 import { initNative } from "./platform/native";
 import { initInput } from "./ui/input";
 import { render } from "./ui/render";
-import { show, showFinished, showSetComplete, showToast } from "./ui/screens";
+import { show, showSetComplete, showTierUp, showToast } from "./ui/screens";
 
-hooks.render = render;
+// redraw and save after every action
+hooks.render = () => { render(); saveGame(S); };
 hooks.setComplete = showSetComplete;
-hooks.finished = showFinished;
+hooks.tierUp = showTierUp;
 hooks.showPlay = () => show("play");
 hooks.toast = showToast;
 
 $("ver").textContent = __APP_VERSION__;
 initInput(); initNative();
-newGame();
+if (!loadGame() || !loadState(loadGame())) newGame();
 initDev();

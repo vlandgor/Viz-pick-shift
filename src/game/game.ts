@@ -1,16 +1,19 @@
 // ---------------------------------------------------------------------------
-// The rules: a run of shifts. Each shift you check the backroom shelf (soonest to expire
-// first), then unload the truck; every case is sold, kept on the shelf or collected into
-// the book. At the end of a shift you order tomorrow's delivery and buy upgrades.
+// The rules. Shift after shift you check the backroom shelf (soonest to expire first), then
+// unload the truck; every case is sold, kept on the shelf or collected into the book. At the
+// end of a shift you order tomorrow's delivery and buy upgrades. There is no last shift: you
+// grow from a corner store toward an enterprise by meeting each tier's goals.
 // No DOM here: the UI sets `hooks` and redraws when told.
 // ---------------------------------------------------------------------------
 import {
-  ART, ART_X, BASE_SLOTS, BASE_TRUCK, TRUCK_STEP, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, EXTRA_X,
-  PACKS, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH, UPG,
+  ART, ART_X, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, EXTRA_X,
+  PACKS, PROD, RAR, SETS, SET_BONUS, START_CASH, START_SHELF, TIERS, UPG,
 } from "../config/data";
-import type { GameState, Label, Pack, PackDef, SetDef } from "../core/types";
-import { money, pick } from "../core/util";
-import { loadBest, saveBest } from "../storage/save";
+import type { GameState, Goal, Label, Pack, PackDef, SetDef, TierDef } from "../core/types";
+import { dollars, money, pick } from "../core/util";
+
+/** save format version: a save with another version is thrown away */
+export const SAVE_V = 2;
 
 export let S: GameState;
 
@@ -18,28 +21,50 @@ export let S: GameState;
 export const hooks = {
   render: () => {},
   setComplete: (_s: SetDef) => {},
-  finished: (_newBest: boolean) => {},
+  tierUp: (_t: TierDef) => {},
   showPlay: () => {},
   toast: (_msg: string) => {},
 };
 
-export const SLOTS = () => BASE_SLOTS + 2 * S.up.slots;
-export const TRUCK = () => BASE_TRUCK + TRUCK_STEP * S.up.truck;
-export const packCost = (pk: PackDef) => pk.c * (S.packDept >= 0 ? DEPT_SHEET_X : 1);
+export const tier = () => TIERS[S.tier];
+export const SLOTS = () => 2 * (tier().shelves + S.up.slots);
+export const TRUCK = () => tier().truck + tier().truckStep * S.up.truck;
+/** a sheet brings as many cases as the truck, so its price grows with the store */
+export const packCost = (pk: PackDef) => Math.round(pk.c * TRUCK() * (S.packDept >= 0 && tier().deptSheets ? DEPT_SHEET_X : 1));
+/** sheets you can order at this tier */
+export const packOpen = (k: number) => k < tier().packs;
+/** the highest level of an upgrade you can buy at this tier */
+export const upCap = (k: number) => Math.min(UPG[k].c.length, UPG[k].cap[S.tier]);
 
 export function newGame() {
   S = {
+    v: SAVE_V, tier: 0,
     shift: 1, cash: START_CASH, book: {}, packDept: -1, up: { slots: 0, truck: 0, fresh: 0, luck: 0 },
     earned: 0, packs: 0, shelf: [], queue: [], phase: "review", i: 0, truck: [], next: null, idx: {}, last: {},
-    log: [], news: "Shift 1. The truck is in. Check the backroom first, then work the truck.",
-    soldN: 0, lost: 0, best: loadBest(),
+    log: [], news: "Shift 1. Your corner store is open. Check the backroom first, then work the truck.",
+    soldN: 0, lost: 0, bestSale: 0, met: [],
   };
   DEPTS.forEach(d => { S.idx[d.id] = 0.9 + Math.random() * 0.2; S.last[d.id] = S.idx[d.id]; });
-  for (let k = 0; k < 3; k++) { const l = make(); l.left = 1 + Math.floor(Math.random() * 3); S.shelf.push(l); }
+  for (let k = 0; k < START_SHELF; k++) { const l = make(); l.left = 1 + Math.floor(Math.random() * 3); S.shelf.push(l); }
   startShift(true);
 }
 
+/** pick up a saved game. labels point at their department by id, so they are re-linked */
+export function loadState(saved: unknown): boolean {
+  const g = saved as GameState | null;
+  if (!g || g.v !== SAVE_V || !TIERS[g.tier]) return false;
+  const fix = (l: Label) => { l.dept = DEPTS.find(d => d.id === l.dept.id) ?? DEPTS[0]; };
+  [...g.shelf, ...g.queue, ...g.truck, ...Object.values(g.book)].forEach(fix);
+  // the shelf check queue holds the same labels as the shelf: keep them the same objects
+  g.queue = g.queue.map(q => g.shelf.find(x => x.id === q.id) ?? q);
+  S = g; uid = Math.max(uid, ...[...g.shelf, ...g.truck].map(l => l.id));
+  hooks.render();
+  return true;
+}
+
 let uid = 20100;
+/** chance that a collectable is one you don't have yet (otherwise any card) */
+const MISSING_ODDS = 0.6;
 /** roll a new case, from the standard truck or from a sheet */
 export function make(pk?: Pack | null): Label {
   let r = Math.random() * 100, ri = 0;
@@ -48,8 +73,13 @@ export function make(pk?: Pack | null): Label {
   if (pk) ri = Math.max(ri, pk.min);
   if (ri < 4 && Math.random() < L * 0.25 + (pk ? pk.bump : 0)) ri++;
   const pool = pk && pk.dept >= 0 ? PROD.filter(x => x[1] === pk.dept) : PROD, p = pick(pool), dept = DEPTS[p[1]];
-  // a collectable: a picture from the book instead of the two-block code. rarer labels, better odds
-  const art = Math.random() < 0.03 + ri * 0.015 + L * 0.01 + (pk ? pk.ab : 0) ? Math.floor(Math.random() * ART.length) : -1;
+  // a collectable: a picture from the book instead of the two-block code. rarer labels, better odds.
+  // half the time it's a card you're still missing, so the first pages fill at a steady pace
+  let art = -1;
+  if (Math.random() < 0.03 + ri * 0.015 + L * 0.01 + (pk ? pk.ab : 0)) {
+    const missing = S ? ART.map((_, k) => k).filter(k => !S.book[k]) : [];
+    art = missing.length && Math.random() < MISSING_ODDS ? pick(missing) : Math.floor(Math.random() * ART.length);
+  }
   const base = p[2] * (0.85 + Math.random() * 0.3);
   return {
     id: ++uid, name: p[0], dept, ri, art, seed: Math.floor(Math.random() * 1e9),
@@ -104,7 +134,7 @@ function startShift(first: boolean) {
   }
   S.queue = [...S.shelf].sort((a, b) => a.left - b.left || a.id - b.id);
   const nx = S.next;
-  S.truck = nx ? Array.from({ length: nx.k + TRUCK_STEP * S.up.truck }, () => make(nx)) : Array.from({ length: TRUCK() }, () => make());
+  S.truck = Array.from({ length: nx ? nx.k : TRUCK() }, () => make(nx));
   S.next = null;
   S.i = 0; S.phase = S.queue.length ? "review" : "truck";
   hooks.render();
@@ -115,6 +145,12 @@ function sellLabel(l: Label) {
   const p = priceOf(l); S.cash += p; S.earned += p; S.soldN++;
   S.shelf = S.shelf.filter(x => x !== l);
   S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.012 * (1 + l.ri * 0.25) * (l.art >= 0 ? 2 : 1));
+  // small wins count while the store is small: a new best sale gets a toast
+  if (p > S.bestSale) {
+    if (S.tier <= 1 && S.soldN > 3 && p >= 10) hooks.toast(`Best sale yet: ${money(p)}`);
+    S.bestSale = p;
+  }
+  checkGoals();
   return p;
 }
 
@@ -145,6 +181,7 @@ export function collect() {
   if (!old && setDone(st)) {
     S.cash += SET_BONUS; addLog(`${st.n} set complete! +${money(SET_BONUS)}.`);
     hooks.setComplete(st);
+    checkGoals();
   }
   next();
 }
@@ -161,10 +198,7 @@ export function keep() {
 function next() {
   S.i++;
   if (S.phase === "review" && S.i >= S.queue.length) { S.phase = "truck"; S.i = 0; }
-  else if (S.phase === "truck" && S.i >= S.truck.length) {
-    if (S.shift >= SHIFTS) { endShift(); return; }
-    S.phase = "order"; hooks.showPlay();
-  }
+  else if (S.phase === "truck" && S.i >= S.truck.length) { S.phase = "order"; hooks.showPlay(); }
   hooks.render();
 }
 
@@ -172,15 +206,41 @@ function endShift() {
   const gone = S.shelf.filter(l => l.left <= 1);
   gone.forEach(l => { S.lost++; addLog(`${l.name} expired and was tossed.`); });
   S.shelf = S.shelf.filter(l => l.left > 1); S.shelf.forEach(l => l.left--);
-  if (S.shift >= SHIFTS) { finish(); return; }
   S.shift++; startShift(false);
 }
 
-function finish() {
-  S.phase = "done";
-  const sc = Math.round(S.cash), nb = sc > S.best;
-  if (nb) saveBest(sc);
-  hooks.finished(nb);
+// ---- store tiers: goals toward the next one, then pay to expand ----
+export const pagesDone = () => SETS.filter(setDone).length;
+export function goalValue(g: Goal) { return g.k === "sold" ? S.soldN : g.k === "earned" ? S.earned : pagesDone(); }
+export const goalMet = (g: Goal) => goalValue(g) >= g.n;
+export function goalText(g: Goal) {
+  return g.k === "sold" ? `Sell ${g.n} cases` : g.k === "earned" ? `Earn ${dollars(g.n)} in sales` : g.n === 1 ? "Finish a book page" : `Finish ${g.n} book pages`;
+}
+/** the tier you are working toward, or null at the top */
+export const nextTier = (): TierDef | null => TIERS[S.tier + 1] ?? null;
+export const goalsMet = () => { const t = nextTier(); return !!t && t.req.every(goalMet); };
+/** every goal met, the cash to pay for it, and the tier is in the game already */
+export const canExpand = () => { const t = nextTier(); return !!t && t.ready && goalsMet() && S.cash >= t.cost; };
+
+/** a toast the first time each goal toward the next tier is met */
+function checkGoals() {
+  const t = nextTier(); if (!t) return;
+  t.req.forEach((g, k) => {
+    const key = S.tier + 1 + ":" + k;
+    if (goalMet(g) && !S.met.includes(key)) {
+      S.met.push(key);
+      hooks.toast(goalsMet() ? `All goals done: ${t.n} is ready` : `Goal done: ${goalText(g)}`);
+    }
+  });
+}
+
+export function expand() {
+  if (!canExpand()) return;
+  const t = nextTier()!;
+  S.cash -= t.cost; S.tier++;
+  addLog(`Expanded to ${t.n} for ${dollars(t.cost)}.`);
+  hooks.tierUp(t);
+  checkGoals();
   hooks.render();
 }
 
@@ -191,8 +251,8 @@ export function buy(k: number) {
   if (S.phase !== "order") return;
   let pk: Pack | null = null;
   if (k >= 0) {
-    const pk0 = PACKS[k]; pk = { ...pk0, dept: S.packDept, c: packCost(pk0) };
-    if (S.cash < pk.c || S.earned < pk.un) return;
+    const pk0 = PACKS[k]; pk = { ...pk0, dept: tier().deptSheets ? S.packDept : -1, c: packCost(pk0), k: TRUCK() };
+    if (S.cash < pk.c || !packOpen(k)) return;
     S.cash -= pk.c; S.packs++;
     addLog(`Ordered a ${pk.n}${pk.dept >= 0 ? " (" + DEPTS[pk.dept].n + ")" : ""} for tomorrow, ${money(pk.c)}.`);
   } else addLog("Ordered the standard truck for tomorrow.");
@@ -201,14 +261,15 @@ export function buy(k: number) {
 
 export function upgrade(k: number) {
   const u = UPG[k], c = u.c[S.up[u.k]];
-  if (c === undefined || S.cash < c) return;
+  if (c === undefined || S.cash < c || S.up[u.k] >= upCap(k)) return;
   S.cash -= c; S.up[u.k]++; addLog(`Bought ${u.n} (level ${S.up[u.k]}) for ${money(c)}.`);
   hooks.render();
 }
 
 export function setPackDept(d: number) { S.packDept = d; hooks.render(); }
 
-/** nothing done yet this run, so reloading loses nothing (the dev build's update check uses it) */
-export function untouched() {
-  return S.phase === "done" || (S.shift === 1 && S.i === 0 && S.log.length === 0 && S.phase !== "order");
-}
+/** the game is saved after every action, so the dev build's update check can reload any time */
+export function untouched() { return true; }
+
+/** start over from a new corner store */
+export function restart() { newGame(); }

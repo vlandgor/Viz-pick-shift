@@ -7,6 +7,12 @@ collectables: a multi-colour picture instead of the two-block code, which you co
 one book with a page per set (Flowers, Animals, Fruit, Space). At the end of a
 shift you order tomorrow's delivery and buy upgrades.
 
+There is no last shift. You start as a corner store (2 shelves, 5 cases a shift) and grow
+toward an enterprise: each store tier has goals (cases sold, total sales, finished book
+pages) and an expansion cost. Tap the store name in the header to see the ladder. Corner
+store and Grocery are playable; Supercenter, Distribution center and Enterprise are shown
+with their goals as "Coming soon". The game saves after every action.
+
 Written in TypeScript and built with Vite, the same stack as Cube Climb. No framework: the
 screens are plain HTML and CSS, redrawn from the game state after every action.
 
@@ -30,12 +36,12 @@ On a desktop, S sells and K keeps.
 |---|---|
 | `index.html` | The page: top panel (shift, cash, task bar), the four tabs (Shift, Shelf, Market, Book), the label details panel and the dialog. |
 | `src/main.ts` | Boot: fonts, styles, hooks between the rules and the screens. |
-| `src/config/data.ts` | Every tunable: shifts, sheets, upgrades, rarities, departments, products, animals. |
+| `src/config/data.ts` | Every tunable: store tiers and their goals, sheets, upgrades, rarities, departments, products, animals. |
 | `src/core/` | Data types and small helpers. |
 | `src/game/game.ts` | The rules: rolling cases, selling, keeping, collecting, the market, shifts, orders. No DOM. |
 | `src/render/label.ts` | Drawing labels: the two-block pixel code, collectable pictures, the Shift screen card, the full printed label and the mini one. |
 | `src/ui/` | Redrawing, taps and swipes (tap the label for details, swipe left to sell, right to keep), tabs, the details panel and dialogs. |
-| `src/storage/` | The save (best score) in localStorage. |
+| `src/storage/` | The save (the whole game) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, and the dev channel. |
 | `src/styles/app.css` | The white and blue retail look. Light only. |
 | `tests/` | Vitest tests for the rules. |

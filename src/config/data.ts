@@ -1,31 +1,52 @@
 // ---------------------------------------------------------------------------
 // Every number and list the game is built from. All of these are first guesses to tune.
 // ---------------------------------------------------------------------------
-import type { ArtDef, Dept, PackDef, Rarity, SetDef, UpgradeDef } from "../core/types";
+import type { ArtDef, Dept, PackDef, Rarity, SetDef, TierDef, UpgradeDef } from "../core/types";
 
-/** shifts in one run */
-export const SHIFTS = 15;
-export const START_CASH = 150;
-export const BASE_SLOTS = 8;
-/** cases on the free standard truck each shift (Bigger truck adds TRUCK_STEP per level) */
-export const BASE_TRUCK = 20, TRUCK_STEP = 3;
+export const START_CASH = 40;
+/** labels already on the shelf when a new store opens */
+export const START_SHELF = 2;
 
-/** the sheets you can order at the end of a shift. un = lifetime sales needed to unlock */
+/** the store tiers, from corner store to enterprise. You move up by meeting a tier's goals
+ *  (`req`) and paying its expansion cost. Shelves hold 2 cases each. truckStep = cases the
+ *  Bigger truck upgrade adds per level at this tier. packs = how many sheets (from the top of
+ *  PACKS) you can order. ready = false: shown with its goals but not playable yet. */
+export const TIERS: TierDef[] = [
+  { n: "Corner store", shelves: 2, truck: 5, truckStep: 1, packs: 1, market: false, deptSheets: false, cost: 0, req: [], ready: true,
+    perks: ["2 shelves", "5 cases a shift", "Starter sheets"] },
+  { n: "Grocery", shelves: 3, truck: 10, truckStep: 2, packs: 2, market: true, deptSheets: true, cost: 300, ready: true,
+    req: [{ k: "sold", n: 30 }, { k: "earned", n: 500 }],
+    perks: ["3 shelves, room to build 6", "10 cases a shift", "Market tab opens", "Stock sheets", "Sheets for one department", "Lucky scanner"] },
+  { n: "Supercenter", shelves: 5, truck: 20, truckStep: 3, packs: 4, market: true, deptSheets: true, cost: 2500, ready: false,
+    req: [{ k: "earned", n: 4000 }, { k: "pages", n: 1 }],
+    perks: ["20 cases a shift", "Premium and Collector sheets", "Auto-sell for commons"] },
+  { n: "Distribution center", shelves: 7, truck: 30, truckStep: 4, packs: 5, market: true, deptSheets: true, cost: 25000, ready: false,
+    req: [{ k: "earned", n: 50000 }, { k: "pages", n: 2 }],
+    perks: ["Bulk orders", "Vault sheets", "Better Legendary odds"] },
+  { n: "Enterprise", shelves: 9, truck: 30, truckStep: 5, packs: 5, market: true, deptSheets: true, cost: 150000, ready: false,
+    req: [{ k: "earned", n: 400000 }, { k: "pages", n: 4 }],
+    perks: ["Endless mode", "Prestige reset for a permanent bonus"] },
+];
+
+/** the sheets you can order at the end of a shift instead of the free truck. A sheet brings as
+ *  many cases as the truck would, with better labels. c = price per case, so sheets grow with
+ *  the store. which ones you can order depends on the tier (TIERS[].packs) */
 export const PACKS: PackDef[] = [
-  { n: "Starter sheet", c: 150, k: 20, m: 1, min: 0, bump: 0, ab: 0, un: 0, col: "#6b6f76" },
-  { n: "Stock sheet", c: 300, k: 22, m: 2, min: 0, bump: .3, ab: .01, un: 1000, col: "#2f9e44" },
-  { n: "Premium sheet", c: 1000, k: 24, m: 5, min: 1, bump: .3, ab: .02, un: 3000, col: "#1c7ed6" },
-  { n: "Collector sheet", c: 4000, k: 26, m: 12, min: 2, bump: .35, ab: .04, un: 10000, col: "#8e44ec" },
-  { n: "Vault sheet", c: 18000, k: 30, m: 30, min: 3, bump: .4, ab: .06, un: 40000, col: "#f08c00" },
+  { n: "Starter sheet", c: 10, m: 1.5, min: 0, bump: .25, ab: .02, col: "#6b6f76" },
+  { n: "Stock sheet", c: 30, m: 2.5, min: 0, bump: .35, ab: .03, col: "#2f9e44" },
+  { n: "Premium sheet", c: 100, m: 5, min: 1, bump: .3, ab: .03, col: "#1c7ed6" },
+  { n: "Collector sheet", c: 350, m: 12, min: 2, bump: .35, ab: .05, col: "#8e44ec" },
+  { n: "Vault sheet", c: 1500, m: 30, min: 3, bump: .4, ab: .07, col: "#f08c00" },
 ];
 /** a sheet aimed at one department costs this much more */
 export const DEPT_SHEET_X = 1.25;
 
+/** c = cost of each level; cap = the highest level you can buy at each tier */
 export const UPG: UpgradeDef[] = [
-  { k: "slots", n: "Extra shelving", d: "+2 shelf slots.", c: [300, 600, 1000, 1600, 2500, 4000] },
-  { k: "truck", n: "Bigger truck", d: "+3 cases on every truck.", c: [400, 800, 1400] },
-  { k: "fresh", n: "Cold room", d: "New cases last 1 shift longer.", c: [350, 750] },
-  { k: "luck", n: "Lucky scanner", d: "Better rarity and collectable odds on new cases.", c: [450, 900, 1600] },
+  { k: "slots", n: "Extra shelving", d: "+1 shelf (2 cases).", c: [120, 250, 400, 700, 1200, 2000, 3500, 6000], cap: [1, 3, 5, 7, 8] },
+  { k: "truck", n: "Bigger truck", d: "+{step} cases on every truck.", c: [150, 400, 900, 2000, 4500], cap: [1, 2, 3, 4, 5] },
+  { k: "fresh", n: "Cold room", d: "New cases last 1 shift longer.", c: [80, 300, 1500], cap: [1, 2, 3, 3, 3] },
+  { k: "luck", n: "Lucky scanner", d: "Better rarity and collectable odds on new cases.", c: [350, 900, 2500], cap: [0, 2, 3, 3, 3] },
 ];
 
 /** w = weight out of 100, m = rarity multiplier on the price */
@@ -58,7 +79,7 @@ export const PROD: [string, number, number][] = CATALOG.flatMap((ps, di) => ps.m
 
 /** collections: cash for finishing a set; extra copies of a card you own sell for EXTRA_X,
  *  or DONE_EXTRA_X once its set is complete */
-export const SET_BONUS = 1000, EXTRA_X = 2, DONE_EXTRA_X = 3;
+export const SET_BONUS = 500, EXTRA_X = 2, DONE_EXTRA_X = 3;
 
 /** colours used in collectable pictures, one letter each ('.' = empty) */
 export const PALETTE: Record<string, string> = {
