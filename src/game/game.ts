@@ -5,10 +5,10 @@
 // No DOM here: the UI sets `hooks` and redraws when told.
 // ---------------------------------------------------------------------------
 import {
-  ANIMALS, ANIMAL_X, BASE_SLOTS, BASE_TRUCK, CATALOG, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, DONE_X, EXTRA_X,
-  PACKS, PROD, RAR, SET_BONUS, SHIFTS, START_CASH, UPG,
+  ART, ART_X, BASE_SLOTS, BASE_TRUCK, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, EXTRA_X,
+  PACKS, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH, UPG,
 } from "../config/data";
-import type { Dept, GameState, Label, Pack, PackDef } from "../core/types";
+import type { GameState, Label, Pack, PackDef, SetDef } from "../core/types";
 import { money, pick } from "../core/util";
 import { loadBest, saveBest } from "../storage/save";
 
@@ -17,7 +17,7 @@ export let S: GameState;
 /** what the UI does when the game needs it */
 export const hooks = {
   render: () => {},
-  setComplete: (_d: Dept) => {},
+  setComplete: (_s: SetDef) => {},
   finished: (_newBest: boolean) => {},
   showPlay: () => {},
 };
@@ -30,7 +30,7 @@ export function newGame() {
   S = {
     shift: 1, cash: START_CASH, book: {}, packDept: -1, up: { slots: 0, truck: 0, fresh: 0, luck: 0 },
     earned: 0, packs: 0, shelf: [], queue: [], phase: "review", i: 0, truck: [], next: null, idx: {}, last: {},
-    found: {}, log: [], news: "Shift 1. The truck is in. Check the backroom first, then work the truck.",
+    log: [], news: "Shift 1. The truck is in. Check the backroom first, then work the truck.",
     soldN: 0, lost: 0, best: loadBest(),
   };
   DEPTS.forEach(d => { S.idx[d.id] = 0.9 + Math.random() * 0.2; S.last[d.id] = S.idx[d.id]; });
@@ -47,10 +47,11 @@ export function make(pk?: Pack | null): Label {
   if (pk) ri = Math.max(ri, pk.min);
   if (ri < 4 && Math.random() < L * 0.25 + (pk ? pk.bump : 0)) ri++;
   const pool = pk && pk.dept >= 0 ? PROD.filter(x => x[1] === pk.dept) : PROD, p = pick(pool), dept = DEPTS[p[1]];
-  const animal = Math.random() < 0.04 + ri * 0.03 + L * 0.02 + (pk ? pk.ab : 0) ? Math.floor(Math.random() * ANIMALS.length) : -1;
+  // a collectable: a picture from the book instead of the two-block code. rarer labels, better odds
+  const art = Math.random() < 0.06 + ri * 0.03 + L * 0.02 + (pk ? pk.ab : 0) ? Math.floor(Math.random() * ART.length) : -1;
   const base = p[2] * (0.85 + Math.random() * 0.3);
   return {
-    id: ++uid, name: p[0], dept, ri, animal, seed: Math.floor(Math.random() * 1e9),
+    id: ++uid, name: p[0], dept, ri, art, seed: Math.floor(Math.random() * 1e9),
     base, sheetX: pk ? pk.m : 1, src: pk ? pk.n : "",
     left: 3 + Math.floor(Math.random() * 4) + (S ? S.up.fresh : 0),
     pack: pick([1, 2, 4, 6, 8, 12]), upc: String(1000 + Math.floor(Math.random() * 9000)),
@@ -58,13 +59,15 @@ export function make(pk?: Pack | null): Label {
   };
 }
 
-// ---- collections and prices ----
-export const setDone = (d: Dept) => CATALOG[DEPTS.indexOf(d)].every(([n]) => S.book[n]);
-/** new to the book, or a better copy (higher rarity, or an animal code) of one already there */
-export const canCollect = (l: Label) => { const b = S.book[l.name]; return !b || l.ri > b.ri || (l.animal >= 0 && b.animal < 0); };
-export const isExtra = (l: Label) => !!S.book[l.name] && !canCollect(l);
-export const colX = (l: Label) => isExtra(l) ? (setDone(l.dept) ? DONE_EXTRA_X : EXTRA_X) : (setDone(l.dept) ? DONE_X : 1);
-
+// ---- the collection book ----
+// one book, one page per set (Flowers, Animals, ...). only collectable labels (a picture
+// instead of the two-block code) go in it; a better-rarity copy replaces the one in its slot.
+export const setOf = (art: number) => SETS[ART[art].set!];
+export const setDone = (st: SetDef) => { const si = SETS.indexOf(st); return ART.every((a, k) => a.set !== si || !!S.book[k]); };
+export const canCollect = (l: Label) => { if (l.art < 0) return false; const b = S.book[l.art]; return !b || l.ri > b.ri; };
+/** a collectable you already own at this rarity or better: collectors pay more for it */
+export const isExtra = (l: Label) => l.art >= 0 && !!S.book[l.art] && !canCollect(l);
+export const colX = (l: Label) => isExtra(l) ? (setDone(setOf(l.art)) ? DONE_EXTRA_X : EXTRA_X) : 1;
 // ---- the price: regular x market x rarity, then any bonuses ----
 // e.g. regular $100, market -20% -> $80, Epic x5 -> $400.
 /** the market change for the label's department, 1 = regular */
@@ -73,10 +76,10 @@ export const rarityX = (l: Label) => RAR[l.ri].m;
 /** extra multipliers on top of rarity, each with a short name for the UI */
 export function bonuses(l: Label): [string, number][] {
   const b: [string, number][] = [];
-  if (l.animal >= 0) b.push([ANIMALS[l.animal].n + " code", ANIMAL_X]);
+  if (l.art >= 0) b.push(["Collectable", ART_X]);
   if (l.sheetX > 1) b.push([l.src, l.sheetX]);
   const c = colX(l);
-  if (c > 1) b.push([isExtra(l) ? "Collector" : "Set bonus", c]);
+  if (c > 1) b.push(["Collector", c]);
   return b;
 }
 export const priceOf = (l: Label) => l.base * marketX(l) * rarityX(l) * bonuses(l).reduce((a, [, x]) => a * x, 1);
@@ -110,18 +113,19 @@ export function sell() {
   const l = current(); if (!l) return;
   const p = priceOf(l); S.cash += p; S.earned += p; S.soldN++;
   S.shelf = S.shelf.filter(x => x !== l);
-  S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.05 * (1 + l.ri * 0.25) * (l.animal >= 0 ? 2 : 1));
+  S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.05 * (1 + l.ri * 0.25) * (l.art >= 0 ? 2 : 1));
   addLog(`Sold ${RAR[l.ri].n.toLowerCase()} ${l.name} for ${money(p)}. ${l.dept.n} price dips.`);
   next();
 }
 
 export function collect() {
   const l = current(); if (!l || !canCollect(l)) return;
-  const old = S.book[l.name]; S.book[l.name] = l; S.shelf = S.shelf.filter(x => x !== l);
-  addLog(old ? `Upgraded ${l.name} in the ${l.dept.n} set to ${RAR[l.ri].n}.` : `Added ${l.name} to the ${l.dept.n} set.`);
-  if (!old && setDone(l.dept)) {
-    S.cash += SET_BONUS; addLog(`${l.dept.n} set complete! +${money(SET_BONUS)}.`);
-    hooks.setComplete(l.dept);
+  const old = S.book[l.art], st = setOf(l.art), card = ART[l.art].n;
+  S.book[l.art] = l; S.shelf = S.shelf.filter(x => x !== l);
+  addLog(old ? `Upgraded ${card} in ${st.n} to ${RAR[l.ri].n}.` : `Collected ${card} for the ${st.n} page.`);
+  if (!old && setDone(st)) {
+    S.cash += SET_BONUS; addLog(`${st.n} set complete! +${money(SET_BONUS)}.`);
+    hooks.setComplete(st);
   }
   next();
 }

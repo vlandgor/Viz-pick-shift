@@ -1,6 +1,7 @@
 // Taps, swipes and keys.
 import { $ } from "../core/util";
 import { S, buy, canCollect, canKeep, collect, current, keep, sell, setPackDept, upgrade } from "../game/game";
+import { openBookPage } from "./render";
 import { type View, show, view } from "./screens";
 
 export function initInput() {
@@ -41,6 +42,11 @@ export function initInput() {
   });
   cur.addEventListener("pointercancel", () => { x0 = null; const c = card(); if (c) c.style.transform = ""; });
   cur.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && current()) { e.preventDefault(); show("infoV"); } });
+
+  $("pagetabs").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-page]");
+    if (b) openBookPage(+b.dataset.page!);
+  });
 
   $("nav").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");

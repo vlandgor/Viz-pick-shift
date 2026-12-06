@@ -1,6 +1,6 @@
 /* VOICE: a clean retail associate app: calm, tidy, readable, nothing decorative.
    IDEA: top panel with your shift and cash, the case in hand, its info, tab bar.
-   FOCUS: the big two-block pixel code (or rare animal). The info panel sits right under it;
+   FOCUS: the big two-block pixel code (or a collectable's picture). The info panel sits right under it;
    the space below stays empty. Tap the label for the full printed label and its facts.
    COLOUR and TYPE: pale grey-blue ground, white surfaces with hairline borders, true blue
    (#0053e2) top panel, yellow only as an accent. Rarity colours only on labels.
@@ -173,19 +173,24 @@ button.x{min-height:32px;width:32px;padding:0;border:0;background:var(--line);co
 .mrow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .log{font-size:13px;color:var(--ink-2);margin:0;padding:12px var(--m) 12px 36px;display:grid;gap:6px}
 
-/* ---- book ---- */
-.sets{display:grid;gap:12px}
-.set .sethead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.set .sethead b{font-weight:600}
-.set .sethead span{font-size:12px;color:var(--muted);text-align:right}
-.set.done{border-color:var(--yellow);box-shadow:0 0 0 1.5px var(--yellow)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.bk{position:relative;aspect-ratio:1.45;margin:2px}
-.bk .mini{font-size:9px;padding:5%}
-.miss{position:absolute;inset:0;border:1.5px dashed var(--line-2);border-radius:6px;display:grid;place-items:center;text-align:center;font:700 10px/1.1 "Roboto Condensed",sans-serif;color:var(--muted);padding:4px}
-.dex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.dex figure{margin:0;text-align:center;font-size:12px;font-weight:600;color:var(--ink-2)}
-.dex figure div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px;margin-bottom:4px}
-.dex figure.no{opacity:.35}.dex svg{width:100%;display:block}
+/* ---- book: page tabs, then one set's cards ---- */
+.pagetabs{display:flex;gap:6px;overflow-x:auto;margin:0 calc(-1 * var(--m));padding:0 var(--m);scrollbar-width:none}
+.pagetabs::-webkit-scrollbar{display:none}
+.pagetabs button{flex:none;display:flex;align-items:center;gap:6px;min-height:34px;font-size:13px;font-weight:500;padding:4px 12px;border:1px solid var(--line-2);color:var(--ink-2)}
+.pagetabs em{font-style:normal;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pagetabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.pagetabs button[aria-selected=true] em{color:rgba(255,255,255,.7)}
+.page .sethead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.page .sethead b{font-weight:600;font-size:16px}
+.page .sethead span{font-size:12px;color:var(--muted);text-align:right}
+.page.done{border-color:var(--yellow);box-shadow:0 0 0 1.5px var(--yellow)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:14px}
+.bk{margin:0}
+.bk>div{border-radius:var(--r-sm);overflow:hidden;box-shadow:0 0 0 2.5px var(--r);margin:3px}
+.bk.no>div{box-shadow:0 0 0 1.5px var(--line-2)}
+.bk svg{display:block;width:100%}
+.bk figcaption{display:flex;justify-content:space-between;gap:6px;margin-top:6px;padding:0 3px;font-size:12px;color:var(--muted)}
+.bk figcaption b{color:var(--ink);font-weight:600}
+.bk.no figcaption b{color:var(--muted);font-weight:500}
 .odds{display:grid}
 .odds div{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 0}
 .odds div+div{border-top:1px solid var(--line)}

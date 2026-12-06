@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, DEPTS, EXTRA_X, PACKS, PROD, RAR, SET_BONUS, SHIFTS, START_CASH } from "../src/config/data";
-import { S, SLOTS, buy, canCollect, collect, current, keep, make, newGame, sell, setDone, upgrade } from "../src/game/game";
+import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH } from "../src/config/data";
+import { S, SLOTS, buy, canCollect, colX, collect, current, isExtra, keep, make, newGame, sell, setDone, upgrade } from "../src/game/game";
 
 /** play the current shift to its end, always selling */
 function sellAll() { while (S.phase === "review" || S.phase === "truck") sell(); }
@@ -106,22 +106,51 @@ describe("sheets and upgrades", () => {
 });
 
 describe("collections", () => {
-  it("collecting puts a label in the book, extras sell for more, a full set pays a bonus", () => {
+  it("every set has cards, and every picture fits the 19x8 code area in palette colours", () => {
+    expect(SETS.length).toBeGreaterThan(1);
+    expect(ART.length).toBe(SETS.reduce((n, st) => n + st.items.length, 0));
+    for (const a of ART) {
+      expect(a.p.length).toBeLessThanOrEqual(8);
+      for (const row of a.p) {
+        expect(row.length).toBeLessThanOrEqual(19);
+        for (const ch of row) expect(ch === "." || ch in PALETTE).toBe(true);
+      }
+    }
+  });
+
+  it("only collectable labels go in the book; a full page pays a bonus; extras sell for more", () => {
     newGame();
-    const l = current()!;
+    const plain = { ...make(), art: -1 };
+    expect(canCollect(plain)).toBe(false);
+
+    // put the first card of the first page in the book through the shift screen
+    const l = current()!; l.art = 0; l.ri = 0;
     expect(canCollect(l)).toBe(true);
     collect();
-    expect(S.book[l.name]).toBe(l);
+    expect(S.book[0]).toBe(l);
 
-    // an equal-or-worse copy is an extra, worth EXTRA_X
-    const copy = { ...make(), name: l.name, dept: l.dept, ri: 0, animal: -1 };
-    if (l.ri === 0 && l.animal < 0) expect(canCollect(copy)).toBe(false);
+    // a same-rarity copy is an extra (collector price), a better one can replace it
+    const copy = { ...make(), art: 0, ri: 0 };
+    expect(canCollect(copy)).toBe(false);
+    expect(isExtra(copy)).toBe(true);
+    expect(colX(copy)).toBe(EXTRA_X);
+    expect(canCollect({ ...copy, ri: 2 })).toBe(true);
 
-    // fill the rest of the set by hand
-    const di = DEPTS.indexOf(l.dept);
-    CATALOG[di].forEach(([n]) => { if (n !== l.name && !S.book[n]) S.book[n] = { ...make(), name: n, dept: l.dept }; });
-    expect(setDone(l.dept)).toBe(true);
-    expect(EXTRA_X).toBeGreaterThan(1);
+    // finish the page by hand: the set is done and extras are worth more
+    const cash = S.cash;
+    ART.forEach((a, k) => { if (a.set === 0 && !S.book[k]) S.book[k] = { ...make(), art: k }; });
+    expect(setDone(SETS[0])).toBe(true);
+    expect(colX(copy)).toBe(DONE_EXTRA_X);
+    expect(S.cash).toBe(cash);   // the bonus is paid by collect(), not by filling slots by hand
     expect(SET_BONUS).toBeGreaterThan(0);
+  });
+
+  it("collecting the last card of a page pays the bonus", () => {
+    newGame();
+    ART.forEach((a, k) => { if (a.set === 1 && k !== ART.findIndex(x => x.set === 1)) S.book[k] = { ...make(), art: k }; });
+    const l = current()!; l.art = ART.findIndex(x => x.set === 1);
+    const cash = S.cash;
+    collect();
+    expect(S.cash).toBe(cash + SET_BONUS);
   });
 });
