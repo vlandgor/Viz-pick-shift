@@ -208,7 +208,7 @@ button.x{min-height:32px;width:32px;padding:0;border:0;background:var(--line);co
 .over.on{display:grid}
 .dlg{background:var(--surface);color:var(--ink);border-radius:20px;padding:24px;max-width:400px;width:100%;box-shadow:0 12px 32px rgba(10,20,36,.2)}
 .dlg h2{margin-bottom:8px}.dlg p{margin:.5em 0;color:var(--ink-2)}.dlg .price{color:var(--ink);margin:12px 0}
-.dlg .btns{grid-template-columns:1fr;margin-top:16px}
+.dlg .btns{grid-template-columns:1fr;margin-top:16px}.dlg .btns.two{grid-template-columns:1fr 1fr}
 
 @media(max-height:700px){:root{--m:14px}.price{font-size:28px}button{min-height:44px}.deal{gap:10px;padding:12px 14px}#dealInfo{gap:10px}.chips{padding-top:10px}
  .card{width:min(100% - 6px,480px,(100dvh - 380px)*1.6)}}

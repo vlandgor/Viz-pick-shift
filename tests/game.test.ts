@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH } from "../src/config/data";
+import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH, UPG } from "../src/config/data";
 import { S, SLOTS, buy, canCollect, colX, collect, current, isExtra, keep, make, newGame, replacedValue, sell, setDone, upgrade } from "../src/game/game";
 
 /** play the current shift to its end, always selling */
@@ -16,6 +16,13 @@ describe("data", () => {
 });
 
 describe("a run", () => {
+  it("a shift brings 20 to 30 cases", () => {
+    newGame();
+    expect(S.truck.length).toBeGreaterThanOrEqual(20);
+    expect(S.truck.length).toBeLessThanOrEqual(30);
+    for (const pk of PACKS) { expect(pk.k).toBeGreaterThanOrEqual(20); expect(pk.k).toBeLessThanOrEqual(30); }
+  });
+
   it("starts with cash, a stocked shelf and a truck", () => {
     newGame();
     expect(S.cash).toBe(START_CASH);
@@ -47,7 +54,8 @@ describe("a run", () => {
   it("keeps new cases only while there is room", () => {
     newGame();
     while (S.phase === "review") keep();
-    while (S.phase === "truck") keep();
+    // keep until the shelf is full: then Keep does nothing and the case has to be sold
+    while (S.phase === "truck") { const n = S.i; keep(); if (S.i === n && S.phase === "truck") { expect(S.shelf.length).toBe(SLOTS()); sell(); } }
     expect(S.shelf.length).toBeLessThanOrEqual(SLOTS());
   });
 
@@ -92,11 +100,11 @@ describe("sheets and upgrades", () => {
 
   it("upgrades cost cash and add shelf slots", () => {
     newGame();
-    S.cash = 1000;
+    S.cash = 10000;
     const slots = SLOTS();
     upgrade(0);
     expect(SLOTS()).toBe(slots + 2);
-    expect(S.cash).toBe(1000 - 60);
+    expect(S.cash).toBe(10000 - UPG[0].c[0]);
   });
 
   it("premium sheets roll at least their minimum rarity", () => {

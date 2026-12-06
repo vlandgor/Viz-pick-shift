@@ -5,7 +5,7 @@
 // No DOM here: the UI sets `hooks` and redraws when told.
 // ---------------------------------------------------------------------------
 import {
-  ART, ART_X, BASE_SLOTS, BASE_TRUCK, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, EXTRA_X,
+  ART, ART_X, BASE_SLOTS, BASE_TRUCK, TRUCK_STEP, DEPTS, DEPT_SHEET_X, DONE_EXTRA_X, EXTRA_X,
   PACKS, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH, UPG,
 } from "../config/data";
 import type { GameState, Label, Pack, PackDef, SetDef } from "../core/types";
@@ -24,7 +24,7 @@ export const hooks = {
 };
 
 export const SLOTS = () => BASE_SLOTS + 2 * S.up.slots;
-export const TRUCK = () => BASE_TRUCK + S.up.truck;
+export const TRUCK = () => BASE_TRUCK + TRUCK_STEP * S.up.truck;
 export const packCost = (pk: PackDef) => pk.c * (S.packDept >= 0 ? DEPT_SHEET_X : 1);
 
 export function newGame() {
@@ -49,7 +49,7 @@ export function make(pk?: Pack | null): Label {
   if (ri < 4 && Math.random() < L * 0.25 + (pk ? pk.bump : 0)) ri++;
   const pool = pk && pk.dept >= 0 ? PROD.filter(x => x[1] === pk.dept) : PROD, p = pick(pool), dept = DEPTS[p[1]];
   // a collectable: a picture from the book instead of the two-block code. rarer labels, better odds
-  const art = Math.random() < 0.06 + ri * 0.03 + L * 0.02 + (pk ? pk.ab : 0) ? Math.floor(Math.random() * ART.length) : -1;
+  const art = Math.random() < 0.03 + ri * 0.015 + L * 0.01 + (pk ? pk.ab : 0) ? Math.floor(Math.random() * ART.length) : -1;
   const base = p[2] * (0.85 + Math.random() * 0.3);
   return {
     id: ++uid, name: p[0], dept, ri, art, seed: Math.floor(Math.random() * 1e9),
@@ -104,7 +104,7 @@ function startShift(first: boolean) {
   }
   S.queue = [...S.shelf].sort((a, b) => a.left - b.left || a.id - b.id);
   const nx = S.next;
-  S.truck = nx ? Array.from({ length: nx.k }, () => make(nx)) : Array.from({ length: TRUCK() }, () => make());
+  S.truck = nx ? Array.from({ length: nx.k + TRUCK_STEP * S.up.truck }, () => make(nx)) : Array.from({ length: TRUCK() }, () => make());
   S.next = null;
   S.i = 0; S.phase = S.queue.length ? "review" : "truck";
   hooks.render();
@@ -114,7 +114,7 @@ function startShift(first: boolean) {
 function sellLabel(l: Label) {
   const p = priceOf(l); S.cash += p; S.earned += p; S.soldN++;
   S.shelf = S.shelf.filter(x => x !== l);
-  S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.05 * (1 + l.ri * 0.25) * (l.art >= 0 ? 2 : 1));
+  S.idx[l.dept.id] = Math.max(0.4, S.idx[l.dept.id] - 0.012 * (1 + l.ri * 0.25) * (l.art >= 0 ? 2 : 1));
   return p;
 }
 

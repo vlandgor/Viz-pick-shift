@@ -5,26 +5,27 @@ import type { ArtDef, Dept, PackDef, Rarity, SetDef, UpgradeDef } from "../core/
 
 /** shifts in one run */
 export const SHIFTS = 15;
-export const START_CASH = 40;
+export const START_CASH = 150;
 export const BASE_SLOTS = 8;
-export const BASE_TRUCK = 3;
+/** cases on the free standard truck each shift (Bigger truck adds TRUCK_STEP per level) */
+export const BASE_TRUCK = 20, TRUCK_STEP = 3;
 
 /** the sheets you can order at the end of a shift. un = lifetime sales needed to unlock */
 export const PACKS: PackDef[] = [
-  { n: "Starter sheet", c: 40, k: 3, m: 1, min: 0, bump: 0, ab: 0, un: 0, col: "#6b6f76" },
-  { n: "Stock sheet", c: 120, k: 4, m: 2, min: 0, bump: .3, ab: .01, un: 200, col: "#2f9e44" },
-  { n: "Premium sheet", c: 350, k: 4, m: 5, min: 1, bump: .3, ab: .03, un: 800, col: "#1c7ed6" },
-  { n: "Collector sheet", c: 1500, k: 5, m: 12, min: 2, bump: .35, ab: .06, un: 3000, col: "#8e44ec" },
-  { n: "Vault sheet", c: 5500, k: 5, m: 30, min: 3, bump: .4, ab: .1, un: 10000, col: "#f08c00" },
+  { n: "Starter sheet", c: 150, k: 20, m: 1, min: 0, bump: 0, ab: 0, un: 0, col: "#6b6f76" },
+  { n: "Stock sheet", c: 300, k: 22, m: 2, min: 0, bump: .3, ab: .01, un: 1000, col: "#2f9e44" },
+  { n: "Premium sheet", c: 1000, k: 24, m: 5, min: 1, bump: .3, ab: .02, un: 3000, col: "#1c7ed6" },
+  { n: "Collector sheet", c: 4000, k: 26, m: 12, min: 2, bump: .35, ab: .04, un: 10000, col: "#8e44ec" },
+  { n: "Vault sheet", c: 18000, k: 30, m: 30, min: 3, bump: .4, ab: .06, un: 40000, col: "#f08c00" },
 ];
 /** a sheet aimed at one department costs this much more */
 export const DEPT_SHEET_X = 1.25;
 
 export const UPG: UpgradeDef[] = [
-  { k: "slots", n: "Extra shelving", d: "+2 shelf slots.", c: [60, 120, 200, 320, 500, 800] },
-  { k: "truck", n: "Bigger truck", d: "+1 case on every truck.", c: [80, 160, 280] },
-  { k: "fresh", n: "Cold room", d: "New cases last 1 shift longer.", c: [70, 150] },
-  { k: "luck", n: "Lucky scanner", d: "Better rarity and animal odds on new cases.", c: [90, 180, 320] },
+  { k: "slots", n: "Extra shelving", d: "+2 shelf slots.", c: [300, 600, 1000, 1600, 2500, 4000] },
+  { k: "truck", n: "Bigger truck", d: "+3 cases on every truck.", c: [400, 800, 1400] },
+  { k: "fresh", n: "Cold room", d: "New cases last 1 shift longer.", c: [350, 750] },
+  { k: "luck", n: "Lucky scanner", d: "Better rarity and collectable odds on new cases.", c: [450, 900, 1600] },
 ];
 
 /** w = weight out of 100, m = rarity multiplier on the price */
@@ -57,7 +58,7 @@ export const PROD: [string, number, number][] = CATALOG.flatMap((ps, di) => ps.m
 
 /** collections: cash for finishing a set; extra copies of a card you own sell for EXTRA_X,
  *  or DONE_EXTRA_X once its set is complete */
-export const SET_BONUS = 200, EXTRA_X = 2, DONE_EXTRA_X = 3;
+export const SET_BONUS = 1000, EXTRA_X = 2, DONE_EXTRA_X = 3;
 
 /** colours used in collectable pictures, one letter each ('.' = empty) */
 export const PALETTE: Record<string, string> = {

@@ -1,7 +1,7 @@
 // The four tabs (Shift, Shelf, Market, Book), the label details panel that slides up over the
 // Shift tab, and the dialog.
-import { ART, DONE_EXTRA_X, SET_BONUS } from "../config/data";
-import type { SetDef } from "../core/types";
+import { ART, DONE_EXTRA_X, RAR, SET_BONUS } from "../config/data";
+import type { Label, SetDef } from "../core/types";
 import { $, money } from "../core/util";
 import { S, newGame } from "../game/game";
 
@@ -26,14 +26,22 @@ export function show(v: View) {
 
 export const dialogOpen = () => $("over").classList.contains("on");
 export function closeDialog() { $("over").classList.remove("on"); }
-function openDialog(html: string, button: string, onOk: () => void) {
-  $("dlg").innerHTML = html + `<div class="btns"><button class="sell" id="dlgOk">${button}</button></div>`;
+function openDialog(html: string, button: string, onOk: () => void, cancel = "") {
+  $("dlg").innerHTML = html + `<div class="btns${cancel ? " two" : ""}">${cancel ? `<button id="dlgNo">${cancel}</button>` : ""}<button class="sell" id="dlgOk">${button}</button></div>`;
   $("over").classList.add("on");
   $("dlgOk").onclick = () => { closeDialog(); onOk(); };
+  if (cancel) $("dlgNo").onclick = closeDialog;
 }
 /** what the Android back button does with the dialog open */
 let dialogBack = () => closeDialog();
 export function backFromDialog() { dialogBack(); }
+
+/** selling a label that could go in the book asks first */
+export function confirmSellCollectable(l: Label, price: number, onSell: () => void) {
+  dialogBack = closeDialog;
+  openDialog(`<h2>Sell this collectable?</h2><p>${RAR[l.ri].n} ${ART[l.art].n} ${S.book[l.art] ? "is better than the copy in your book" : "isn't in your book yet"}. Sell it for <b>${money(price)}</b> instead of collecting it?</p>`,
+    "Sell", onSell, "Cancel");
+}
 
 export function showSetComplete(st: SetDef) {
   dialogBack = closeDialog;
