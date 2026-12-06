@@ -1,15 +1,21 @@
 // Taps, swipes and keys.
 import { $ } from "../core/util";
-import { S, buy, canCollect, canKeep, collect, current, keep, sell, setPackDept, upgrade } from "../game/game";
+import { S, buy, canCollect, canKeep, collect, current, keep, priceOf, sell, setPackDept, upgrade } from "../game/game";
 import { openBookPage } from "./render";
-import { type View, show, view } from "./screens";
+import { type View, backFromDialog, confirmSellCollectable, dialogOpen, show, view } from "./screens";
+
+/** Sell, but a label that could go in the book asks for confirmation first */
+function trySell() {
+  const l = current(); if (!l) return;
+  if (canCollect(l)) confirmSellCollectable(l, priceOf(l), sell); else sell();
+}
 
 export function initInput() {
   // Sell / Keep / Collect
   $("panel").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (!b || b.disabled) return;
-    ({ sell, keep, collect } as Record<string, () => void>)[b.dataset.act!]?.();
+    ({ sell: trySell, keep, collect } as Record<string, () => void>)[b.dataset.act!]?.();
   });
 
   // end of shift: department pick, delivery order, upgrades
@@ -37,7 +43,7 @@ export function initInput() {
   cur.addEventListener("pointerup", e => {
     if (x0 === null) return; const dx = e.clientX - x0; x0 = null; const l = current();
     if (!moved) { show("infoV"); return; }
-    if (dx < -70) sell(); else if (dx > 70 && l && canCollect(l)) collect(); else if (dx > 70 && l && canKeep(l)) keep();
+    if (dx < -70) { const c = card(); if (c) c.style.transform = ""; trySell(); } else if (dx > 70 && l && canCollect(l)) collect(); else if (dx > 70 && l && canKeep(l)) keep();
     else { const c = card(); if (c) c.style.transform = ""; }
   });
   cur.addEventListener("pointercancel", () => { x0 = null; const c = card(); if (c) c.style.transform = ""; });
@@ -57,10 +63,10 @@ export function initInput() {
 
   // desktop: S sells, K keeps (or collects, when that's the second button), Esc closes the details panel
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { if (view() === "infoV") show("play"); return; }
-    if (view() !== "play" || S.phase === "order") return;
+    if (e.key === "Escape") { if (dialogOpen()) backFromDialog(); else if (view() === "infoV") show("play"); return; }
+    if (view() !== "play" || S.phase === "order" || dialogOpen()) return;
     const k = e.key.toLowerCase(), l = current();
-    if (k === "s") sell();
+    if (k === "s") trySell();
     else if ((k === "k" || k === "c") && l) { if (canCollect(l)) collect(); else if (canKeep(l)) keep(); }
   });
 }
