@@ -49,3 +49,10 @@ export function showFinished(newBest: boolean) {
  <p>Sold ${S.soldN} cases, ${S.lost} expired, ${fc} of ${ART.length} collectables in the book. Opened ${S.packs} sheets, earned ${money(S.earned)} in sales. Unsold stock left on the shelf counts for nothing.</p>`,
     "New game", again);
 }
+
+/** a short message above the tab bar, e.g. when a replaced collectable is sold */
+let toastTimer = 0;
+export function showToast(msg: string) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.classList.remove("on"), 2600);
+}

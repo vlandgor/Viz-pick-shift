@@ -2,7 +2,7 @@
 import { ART, DEPTS, DONE_EXTRA_X, PACKS, RAR, SETS, SET_BONUS, SHIFTS, UPG } from "../config/data";
 import type { Label } from "../core/types";
 import { $, dollars, money } from "../core/util";
-import { S, SLOTS, TRUCK, canCollect, bonuses, canKeep, colX, current, setDone, setOf, marketX, packCost, priceOf, rarityX } from "../game/game";
+import { S, SLOTS, TRUCK, canCollect, bonuses, canKeep, colX, current, replacedValue, setDone, setOf, marketX, packCost, priceOf, rarityX } from "../game/game";
 import { artSVG, cardHTML, labelHTML, miniHTML } from "../render/label";
 import { panelHooks, show, view } from "./screens";
 
@@ -51,7 +51,8 @@ export function render() {
     const isNew = !S.shelf.includes(l), full = !canKeep(l), exp = !isNew && l.left <= 1;
     const col = canCollect(l);
     const flag = exp && !col ? `<span class="warn">Expires tonight</span>` : full && !col ? `<span class="warn">Shelf full</span>`
-      : col ? `<span class="hot">${S.book[l.art] ? "Better copy for " + setOf(l.art).n : "New for " + setOf(l.art).n + " page"}</span>`
+      : col ? (S.book[l.art] ? `<span class="hot">Better than your ${RAR[S.book[l.art].ri].n}</span><span>Old copy sells ${money(replacedValue(l))}</span>`
+        : `<span class="hot">New for ${setOf(l.art).n} page</span>`)
       : "";
     $("dealInfo").innerHTML = `<div class="pr"><small>Sell price</small><span class="price">${money(priceOf(l))}</span></div>
    <div class="calc">${calcSteps(l).map(([v, k, c]) => `<span${c ? ` class="${c}"` : ""}><b>${v}</b>${k}</span>`).join("")}</div>

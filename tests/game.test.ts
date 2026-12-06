@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, SHIFTS, START_CASH } from "../src/config/data";
-import { S, SLOTS, buy, canCollect, colX, collect, current, isExtra, keep, make, newGame, sell, setDone, upgrade } from "../src/game/game";
+import { S, SLOTS, buy, canCollect, colX, collect, current, isExtra, keep, make, newGame, replacedValue, sell, setDone, upgrade } from "../src/game/game";
 
 /** play the current shift to its end, always selling */
 function sellAll() { while (S.phase === "review" || S.phase === "truck") sell(); }
@@ -143,6 +143,17 @@ describe("collections", () => {
     expect(colX(copy)).toBe(DONE_EXTRA_X);
     expect(S.cash).toBe(cash);   // the bonus is paid by collect(), not by filling slots by hand
     expect(SET_BONUS).toBeGreaterThan(0);
+  });
+
+  it("a better copy replaces the one in the book and the old one is sold", () => {
+    newGame();
+    const old = { ...make(), art: 3, ri: 0 }; S.book[3] = old;
+    const l = current()!; l.art = 3; l.ri = 2;
+    const expect$ = replacedValue(l), cash = S.cash;
+    expect(expect$).toBeGreaterThan(0);
+    collect();
+    expect(S.book[3]).toBe(l);
+    expect(S.cash).toBeCloseTo(cash + expect$, 6);
   });
 
   it("collecting the last card of a page pays the bonus", () => {
