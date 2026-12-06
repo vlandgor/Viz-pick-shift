@@ -27,14 +27,14 @@ On a desktop, S sells and K keeps.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The page: header, task bar, the four tabs (Shift, Shelf, Market, Book) and the dialog. |
+| `index.html` | The page: top panel (shift, cash, task bar), the four tabs (Shift, Shelf, Market, Book), the label details panel and the dialog. |
 | `src/main.ts` | Boot: fonts, styles, hooks between the rules and the screens. |
 | `src/config/data.ts` | Every tunable: shifts, sheets, upgrades, rarities, departments, products, animals. |
 | `src/core/` | Data types and small helpers. |
 | `src/game/game.ts` | The rules: rolling cases, selling, keeping, collecting, the market, shifts, orders. No DOM. |
-| `src/render/label.ts` | Drawing labels: the pixel code, animal codes, the big label and the mini one. |
-| `src/ui/` | Redrawing the views, taps and swipes, tabs and dialogs, the Shift screen layouts A/B/C. |
-| `src/storage/` | The save (best score, chosen layout) in localStorage. |
+| `src/render/label.ts` | Drawing labels: the pixel code, animal codes, the Shift screen card, the full printed label and the mini one. |
+| `src/ui/` | Redrawing, taps and swipes (tap the label for details, swipe left to sell, right to keep), tabs, the details panel and dialogs. |
+| `src/storage/` | The save (best score) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, and the dev channel. |
 | `src/styles/app.css` | The white and blue retail look. Light only. |
 | `tests/` | Vitest tests for the rules. |
@@ -112,7 +112,5 @@ the game's blue. `public/icon.svg` is the web favicon.
 
 ## Not done yet
 
-- A run in progress isn't saved: closing the app starts a new run. Only the best score and
-  the chosen layout are kept.
+- A run in progress isn't saved: closing the app starts a new run. Only the best score is kept.
 - Products, prices, odds and market rules are first guesses to tune.
-- Layouts A, B and C are still being compared; the header button cycles them.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Viz Pick Shift</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0071dc">
+<meta name="theme-color" content="#0053e2">
 <script>
   // Viz Pick Shift Dev loads this page from GitHub Pages, which lets the phone cache it for up
   // to 10 minutes. a cached page can point at game files a newer deploy already replaced: the
@@ -21,53 +21,60 @@
 <body>
 <div class="app">
 <header>
- <div class="ttl"><h1>Viz Pick Shift</h1><button class="laybtn" id="layBtn" aria-label="Switch Shift screen layout">Backroom · Layout A</button></div>
- <div class="stat"><small>Shift</small><span id="sShift"></span></div>
- <div class="stat"><small>Cash</small><span id="sCash"></span></div>
+ <div class="hl"><small>Shift</small><b id="sShift"></b></div>
+ <div class="hl r"><small>Cash</small><b id="sCash"></b></div>
 </header>
 <div class="task"><span id="phase"></span><b id="phaseR"></b></div>
 <div class="prog"><i id="prog"></i></div>
 <main>
  <section class="view on" id="play">
-  <div class="upnext" id="upnext"></div>
-  <div id="cur"></div>
-  <div class="deal" id="panel"></div>
+  <div class="stage"><div id="cur"></div></div>
+  <div class="deal" id="deal"><div id="dealInfo"></div><div class="btns" id="panel"></div></div>
   <div class="order" id="order">
-   <h2>Order tomorrow's delivery</h2>
-   <p class="sub">It arrives at the start of next shift. Pricier sheets hold labels worth more and unlock as your total sales grow. Earned so far: <b id="earned"></b></p>
-   <div class="offers"><div class="pack" style="--r:#0071dc"><div class="sheet"><i></i><i></i><i></i></div><div class="oinfo"><b>Standard truck</b><span id="truckInfo"></span><button data-buy="-1">Order free truck</button></div></div></div>
-   <div class="deptpick" id="deptpick" role="group" aria-label="Sheet department"></div>
-   <div id="offers" class="offers"></div>
-   <h2>Upgrades</h2><div id="upgs" class="upgs"></div>
+   <h2 id="orderT"></h2>
+   <div class="rows">
+    <div class="pack" style="--r:#0053e2"><i class="sw"></i><div class="oinfo"><b>Standard truck</b><span id="truckInfo"></span></div><button class="sell" data-buy="-1">Free</button></div>
+    <div class="deptpick" id="deptpick" role="group" aria-label="Sheet department"></div>
+    <div id="offers" class="rows"></div>
+   </div>
+   <h2>Upgrades</h2><div id="upgs" class="rows"></div>
+   <p class="sub">Total sales <b id="earned"></b> unlock bigger sheets.</p>
   </div>
-  <div class="ticker" id="ticker"></div>
  </section>
  <section class="view" id="shelfV">
-  <h2>Backroom shelf</h2><p class="sub">Soonest to expire comes up first next shift. Anything left at 0 shifts is tossed.</p>
+  <h2>Backroom shelf <span id="shelfN"></span></h2>
+  <p class="sub">Soonest to expire comes up first next shift. Anything left at 0 shifts is tossed.</p>
   <div class="shelf" id="shelf"></div>
  </section>
  <section class="view" id="marketV">
-  <h2>Market board</h2><p class="sub">Price vs regular, by department. Your sales push a department down; it recovers over a few shifts.</p>
+  <h2>Market</h2>
+  <div class="news" id="news"></div>
+  <p class="sub">Price vs regular, by department. Your sales push a department down; it recovers over a few shifts.</p>
   <div class="box"><div class="mkt" id="mkt"></div></div>
-  <div class="box" id="news"></div>
   <h2>Shift log</h2><ol class="log" id="log" reversed></ol>
  </section>
  <section class="view" id="codesV">
-  <h2>Collection book</h2><p class="sub">Collect one of each product to finish a department set. Collected labels never expire. Once you own a product, extra copies sell for 2× to collectors.</p>
+  <h2>Collection book</h2>
+  <p class="sub">Collect one of each product to finish a department set. Collected labels never expire. Once you own a product, extra copies sell for 2× to collectors.</p>
   <div id="sets" class="sets"></div>
   <h2>Rare animal codes</h2><p class="sub">Animal codes replace the two-block pattern and sell for 5×. Higher rarity, better odds.</p>
   <div class="dex" id="dex"></div>
   <h2>Rarity</h2><div class="box odds" id="odds"></div>
-  <p class="sub">First prototype: products, prices, odds and market rules are placeholders to tune. Best score: <b id="best"></b>. Version <span id="ver"></span>.</p>
+  <p class="sub">First prototype: products, prices, odds and market rules are placeholders to tune. Best score: <b id="best"></b>. Version <span id="ver"></span><span id="devtag"></span>.</p>
  </section>
 </main>
 <nav id="nav">
  <button data-v="play" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>Shift<em id="nPlay"></em></button>
  <button data-v="shelfV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M20 4v16M4 9h16M4 15h16"/></svg>Shelf<em id="nShelf"></em></button>
- <button data-v="marketV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>Market<em id="nMkt"></em></button>
+ <button data-v="marketV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>Market<em id="nMkt"></em><i class="dot" id="nDot" hidden></i></button>
  <button data-v="codesV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Book<em id="nCodes"></em></button>
 </nav>
 </div>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="infoV" aria-label="Label details">
+ <div class="phead"><h2>Label details</h2><button class="x" data-close aria-label="Close">✕</button></div>
+ <div id="info"></div>
+</section>
 <div class="over" id="over"><div class="dlg" id="dlg"></div></div>
 <script type="module" src="./src/main.ts"></script>
 </body>

@@ -1,11 +1,10 @@
 // Taps, swipes and keys.
 import { $ } from "../core/util";
-import { S, buy, canKeep, collect, current, hooks, keep, sell, setPackDept, upgrade } from "../game/game";
-import { layout, nextLayout } from "./layout";
-import { type View, show } from "./screens";
+import { S, buy, canKeep, collect, current, keep, sell, setPackDept, upgrade } from "../game/game";
+import { type View, show, view } from "./screens";
 
 export function initInput() {
-  // Sell / Keep / Collect on the deal panel
+  // Sell / Keep / Collect
   $("panel").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (!b || b.disabled) return;
@@ -21,32 +20,40 @@ export function initInput() {
     else if (b.dataset.up) upgrade(+b.dataset.up);
   });
 
-  $("layBtn").onclick = () => { nextLayout(); hooks.render(); };
-
-  // layout B: swipe the label left to sell, right to keep
-  let x0: number | null = null;
+  // the label: tap for details, swipe left to sell, right to keep
+  let x0: number | null = null, moved = false;
   const cur = $("cur");
-  const lbl = () => cur.querySelector<HTMLElement>(".label");
-  cur.addEventListener("pointerdown", e => { if (layout() === "b" && current()) x0 = e.clientX; });
+  const card = () => cur.querySelector<HTMLElement>(".card");
+  cur.addEventListener("pointerdown", e => {
+    if (!current() || !(e.target as HTMLElement).closest(".card")) return;
+    x0 = e.clientX; moved = false;
+  });
   cur.addEventListener("pointermove", e => {
-    if (x0 === null) return; const lb = lbl();
-    if (lb) lb.style.transform = `translateX(${e.clientX - x0}px) rotate(${(e.clientX - x0) / 30}deg)`;
+    if (x0 === null) return; const dx = e.clientX - x0, c = card();
+    if (Math.abs(dx) > 8) moved = true;
+    if (c && moved) c.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
   });
   cur.addEventListener("pointerup", e => {
     if (x0 === null) return; const dx = e.clientX - x0; x0 = null; const l = current();
-    if (dx < -70) sell(); else if (dx > 70 && l && canKeep(l)) keep(); else { const lb = lbl(); if (lb) lb.style.transform = ""; }
+    if (!moved) { show("infoV"); return; }
+    if (dx < -70) sell(); else if (dx > 70 && l && canKeep(l)) keep();
+    else { const c = card(); if (c) c.style.transform = ""; }
   });
-  cur.addEventListener("pointercancel", () => { x0 = null; hooks.render(); });
+  cur.addEventListener("pointercancel", () => { x0 = null; const c = card(); if (c) c.style.transform = ""; });
+  cur.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && current()) { e.preventDefault(); show("infoV"); } });
 
   $("nav").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
     if (b) show(b.dataset.v as View);
   });
+  $("scrim").addEventListener("click", () => show("play"));
+  document.addEventListener("click", e => { if ((e.target as HTMLElement).closest("[data-close]")) show("play"); });
 
-  // desktop: S sells, K keeps
+  // desktop: S sells, K keeps, C collects, Esc closes the details panel
   document.addEventListener("keydown", e => {
-    if (!$("play").classList.contains("on") || S.phase === "order") return;
+    if (e.key === "Escape") { if (view() === "infoV") show("play"); return; }
+    if (view() !== "play" || S.phase === "order") return;
     const k = e.key.toLowerCase(), l = current();
-    if (k === "s") sell(); else if (k === "k" && l && canKeep(l)) keep();
+    if (k === "s") sell(); else if (k === "k" && l && canKeep(l)) keep(); else if (k === "c") collect();
   });
 }
