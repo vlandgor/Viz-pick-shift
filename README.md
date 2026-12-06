@@ -2,7 +2,7 @@
 
 A retail backroom game by Playcebo Games. Each shift you work through cases with viz-pick
 labels: check the backroom shelf (soonest to expire first), then unload the truck. Sell each
-case at today's market price, keep it on the shelf, or collect it into your book of
+case at today's market price, or keep it: on the shelf, or, when it's new (or better) for your book, collected into your book of
 department sets. Labels come in rarities, and some carry rare animal codes. At the end of a
 shift you order tomorrow's delivery and buy upgrades.
 

@@ -1,6 +1,6 @@
 // Taps, swipes and keys.
 import { $ } from "../core/util";
-import { S, buy, canKeep, collect, current, keep, sell, setPackDept, upgrade } from "../game/game";
+import { S, buy, canCollect, canKeep, collect, current, keep, sell, setPackDept, upgrade } from "../game/game";
 import { type View, show, view } from "./screens";
 
 export function initInput() {
@@ -36,7 +36,7 @@ export function initInput() {
   cur.addEventListener("pointerup", e => {
     if (x0 === null) return; const dx = e.clientX - x0; x0 = null; const l = current();
     if (!moved) { show("infoV"); return; }
-    if (dx < -70) sell(); else if (dx > 70 && l && canKeep(l)) keep();
+    if (dx < -70) sell(); else if (dx > 70 && l && canCollect(l)) collect(); else if (dx > 70 && l && canKeep(l)) keep();
     else { const c = card(); if (c) c.style.transform = ""; }
   });
   cur.addEventListener("pointercancel", () => { x0 = null; const c = card(); if (c) c.style.transform = ""; });
@@ -49,11 +49,12 @@ export function initInput() {
   $("scrim").addEventListener("click", () => show("play"));
   document.addEventListener("click", e => { if ((e.target as HTMLElement).closest("[data-close]")) show("play"); });
 
-  // desktop: S sells, K keeps, C collects, Esc closes the details panel
+  // desktop: S sells, K keeps (or collects, when that's the second button), Esc closes the details panel
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { if (view() === "infoV") show("play"); return; }
     if (view() !== "play" || S.phase === "order") return;
     const k = e.key.toLowerCase(), l = current();
-    if (k === "s") sell(); else if (k === "k" && l && canKeep(l)) keep(); else if (k === "c") collect();
+    if (k === "s") sell();
+    else if ((k === "k" || k === "c") && l) { if (canCollect(l)) collect(); else if (canKeep(l)) keep(); }
   });
 }

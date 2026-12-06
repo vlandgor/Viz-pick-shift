@@ -80,7 +80,6 @@ h3 span{text-transform:none;letter-spacing:0;font-weight:500}h3 span b{color:var
 .chips .hot{background:#fff3cf;color:#6f4c00}
 .chips .warn{background:var(--down-bg);color:var(--down)}
 .btns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btns.three{grid-template-columns:1fr 1fr 1fr}
 button{font:600 16px Inter,sans-serif;min-height:48px;border-radius:99px;border:1.5px solid var(--blue);background:var(--surface);color:var(--blue);cursor:pointer;padding:6px 14px;transition:background .12s,transform .06s}
 button:active:not(:disabled){transform:scale(.98)}
 button.sell{background:var(--blue);border-color:var(--blue);color:#fff}

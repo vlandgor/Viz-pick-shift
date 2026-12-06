@@ -39,13 +39,15 @@ export function render() {
   if (l) {
     const d = pct(l.dept.id), isNew = !S.shelf.includes(l), full = !canKeep(l), exp = !isNew && l.left <= 1;
     const col = canCollect(l), extra = colX(l) > 1 && !col;
-    const flag = exp ? `<span class="warn">Expires tonight</span>` : full ? `<span class="warn">Shelf full</span>`
+    const flag = exp && !col ? `<span class="warn">Expires tonight</span>` : full && !col ? `<span class="warn">Shelf full</span>`
       : col ? `<span class="hot">${S.book[l.name] ? "Better copy for set" : "New for " + l.dept.n + " set"}</span>`
       : extra ? `<span class="hot">Collector ${colX(l)}×</span>` : "";
     $("dealInfo").innerHTML = `<div class="pr"><div><small>Sell price</small><span class="price">${money(priceOf(l))}</span></div><span class="pill ${updn(d)}">${arrow(d)}</span><div class="reg"><small>Regular</small><span>${money(regOf(l))}</span></div></div>
    <div class="chips">${flag}${exp ? "" : `<span>${l.left} shifts left</span>`}<span>Shelf ${S.shelf.length}/${SLOTS()}</span></div>`;
-    $("panel").className = "btns" + (col ? " three" : "");
-    $("panel").innerHTML = `<button class="sell" data-act="sell">Sell</button>${col ? `<button class="collect" data-act="collect">${S.book[l.name] ? "Upgrade" : "Collect"}</button>` : ""}<button data-act="keep" ${full ? "disabled" : ""}>Keep</button>`;
+    // two choices: Sell, and Keep, which becomes Collect when the label is new (or better) for the book
+    $("panel").innerHTML = `<button class="sell" data-act="sell">Sell</button>${col
+      ? `<button class="collect" data-act="collect">Collect</button>`
+      : `<button data-act="keep" ${full ? "disabled" : ""}>Keep</button>`}`;
   } else $("panel").innerHTML = $("dealInfo").innerHTML = "";
   $("deal").hidden = !l;
 
