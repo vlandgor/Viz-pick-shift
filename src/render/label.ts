@@ -1,4 +1,5 @@
-// Drawing a label: the big one on the Shift screen and the mini one on the shelf and in the book.
+// Drawing a label: the card on the Shift screen (the code, big), the full printed label in the
+// details panel, and the mini one on the shelf and in the book.
 import { ANIMALS, RAR } from "../config/data";
 import type { Label } from "../core/types";
 import { money, rng } from "../core/util";
@@ -40,7 +41,7 @@ function bars(l: Label) {
 const rarName = (l: Label) => RAR[l.ri].n + (l.animal >= 0 ? " · " + ANIMALS[l.animal].n : "");
 
 export function labelHTML(l: Label) {
-  return `<div class="label enter${l.animal >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}">
+  return `<div class="label${l.animal >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}">
   <span class="tag">${rarName(l)}</span>
   <div class="nm">${l.name}</div>
   <div class="row"><span>Label ID: ${l.id}</span><span>Dept ${l.dept.id}</span></div>
@@ -55,4 +56,11 @@ export function miniHTML(l: Label, cur = false) {
   return `<div class="mini${cur ? " cur" : ""}" style="--r:${RAR[l.ri].c}" title="${l.name}"><div>${l.name}</div>${codeSVG(l, 'preserveAspectRatio="xMinYMid meet"')}<div class="d">${inBook
     ? `<span>${rarName(l)}</span>`
     : `<span>D${l.dept.id} · ${money(priceOf(l))}</span><span>${l.left <= 1 ? "exp now" : l.left + " sh"}</span>`}</div></div>`;
+}
+
+/** the Shift screen card: product name, rarity and the big code. everything else is in details */
+export function cardHTML(l: Label) {
+  return `<div class="card enter${l.animal >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}" role="button" tabindex="0" aria-label="${l.name}, ${rarName(l)}. Show details">
+  <div class="ct"><span class="nm">${l.name}</span><span class="tag">${rarName(l)}</span></div>
+  <div class="code">${codeSVG(l)}</div></div>`;
 }
