@@ -48,6 +48,13 @@ export interface Label {
 
 export type Phase = "review" | "truck" | "order";
 
+/** one of the store manager's daily tasks. k = what counts: sellN cases sold, sellDept cases of
+ *  department d (index into DEPTS) sold, bigSale one sale worth at least n dollars, rare cases of
+ *  rarity index >= d sold, earn dollars of sales this shift, fresh = nothing expires tonight.
+ *  got = progress, r = reward in $, paid when claimed (or at closing) */
+export type TaskKey = "sellN" | "sellDept" | "bigSale" | "rare" | "earn" | "fresh";
+export interface Task { k: TaskKey; n: number; d: number; got: number; r: number; done: boolean; paid: boolean }
+
 export interface GameState {
   /** save format, bumped when it changes */
   v: number;
@@ -82,4 +89,8 @@ export interface GameState {
   bestSale: number;
   /** goals toward the next tier already announced, as "tier:index" */
   met: string[];
+  /** the manager's tasks for this shift */
+  tasks: Task[];
+  /** price index per department id at the start of each recent shift, oldest first (Ledger charts) */
+  hist: Record<number, number[]>;
 }

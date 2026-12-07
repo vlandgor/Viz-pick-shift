@@ -22,20 +22,28 @@ b{font-weight:700}
 [hidden]{display:none !important}
 
 /* ---- top panel: player info, task bar, progress ---- */
-header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) var(--m) 12px}
-.hl{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap}
+header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(10px,env(safe-area-inset-top)) var(--m) 10px}
+/* shift and cash sit in white pills, like price tags */
+.hl{display:flex;flex-direction:column;line-height:1.1;white-space:nowrap;background:#fff;color:var(--blue);border-radius:14px;padding:6px 14px}
 .hl.r{align-items:flex-end}
-.hl small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
-.hl b{font:700 22px/1.2 Inter,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.hl small{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hl b{font:800 20px/1.15 Inter,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.cash.bump{animation:bump .45s ease-out}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.14);box-shadow:0 0 0 4px var(--yellow),0 0 22px var(--yellow)}100%{transform:scale(1)}}
 /* the store name and shift: tap for the store panel. a yellow dot when you can expand */
-header button.hl{all:unset;cursor:pointer;display:flex;flex-direction:column;line-height:1.15;white-space:nowrap}
+header button.hl{all:unset;cursor:pointer;display:flex;flex-direction:column;line-height:1.1;white-space:nowrap;background:#fff;color:var(--blue);border-radius:14px;padding:6px 14px}
 header button.hl b::after{content:"›";margin-left:8px;font-weight:500;opacity:.7}
 header button.hl:focus-visible{outline:3px solid var(--yellow);outline-offset:4px;border-radius:6px}
 header button.hl.ready small::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-left:6px;vertical-align:1px}
 .devtag{align-self:center;font:10px/1.2 ui-monospace,monospace;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.task{flex:none;height:36px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 var(--m);font-size:13px;font-weight:500}
-.task b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.9}
-.prog{flex:none;height:3px;background:#c9d6ee}.prog i{display:block;height:100%;background:var(--yellow);width:0;transition:width .25s}
+/* the goal bar: store, progress toward the next one, trophy. tap for the store panel */
+button.goalbar{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:0;height:38px;border:0;border-radius:0;background:var(--navy);padding:0 var(--m);color:#fff}
+button.goalbar:active:not(:disabled){transform:none}
+.goalbar .gi{font-size:17px;line-height:1}
+.gtrack{flex:1;height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.gtrack i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--yellow),#ffdd6e);transition:width .5s ease-out}
+.goalbar.ready #goalEnd{animation:wiggle 1s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.15)}75%{transform:rotate(14deg) scale(1.15)}}
 
 /* ---- tabs ---- */
 main{flex:1;min-height:0;position:relative}
@@ -51,11 +59,12 @@ h3 span{text-transform:none;letter-spacing:0;font-weight:500}h3 span b{color:var
 .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px var(--m)}
 
 /* ---- Shift tab: the label, its info panel right under it, then empty space ---- */
-#play{overflow:hidden}
-.stage{flex:none;display:grid;place-items:center}
-#cur{display:grid;place-items:center;touch-action:pan-y;width:100%}
-/* shrinks on short screens so the info panel always fits under it */
-.card{width:min(100% - 6px,480px,(100dvh - 430px)*1.6);aspect-ratio:1.6;background:var(--paper);color:var(--print);border-radius:var(--r-md);padding:5% 5.5% 5.5%;
+#play{overflow:hidden;gap:10px;padding:12px var(--m) 10px}
+.stage{flex:1 1 0;min-height:110px;display:grid;place-items:center;position:relative;container-type:size}
+/* the card fills the space between the backroom and the buttons; the sticker sits on its corner */
+.cardwrap{position:relative;container-type:inline-size;width:min(100cqw - 10px,440px,(100cqh - 14px)*1.6);aspect-ratio:1.6}
+#cur{display:grid;place-items:center;touch-action:none;width:100%;height:100%}
+.card{width:100%;height:100%;aspect-ratio:1.6;background:var(--paper);color:var(--print);border-radius:var(--r-md);padding:5% 5.5% 5.5%;
  display:flex;flex-direction:column;gap:4.5%;box-shadow:0 0 0 3px var(--r),var(--shadow);position:relative;container-type:inline-size;cursor:pointer;
  transition:transform .15s;user-select:none;-webkit-user-select:none}
 .card:focus-visible{outline:3px solid var(--yellow);outline-offset:5px}
@@ -71,7 +80,7 @@ h3 span{text-transform:none;letter-spacing:0;font-weight:500}h3 span b{color:var
 @keyframes slide{from{transform:translateX(32px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.enter,.card.anim::after,.label.anim::after{animation:none}}
 
-.deal{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:var(--m);display:flex;flex-direction:column;gap:14px}
+.deal{flex:none;display:flex;flex-direction:column;gap:10px}
 .deal[hidden]{display:none}
 #dealInfo{display:flex;flex-direction:column;gap:12px}
 .pr{display:flex;flex-direction:column}
@@ -88,7 +97,8 @@ h3 span{text-transform:none;letter-spacing:0;font-weight:500}h3 span b{color:var
 .chips span{background:var(--tint);color:var(--blue-d);border-radius:6px;padding:4px 8px;font-size:12px;font-weight:600;white-space:nowrap}
 .chips .hot{background:#fff3cf;color:#6f4c00}
 .chips .warn{background:var(--down-bg);color:var(--down)}
-.btns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#panel button{min-height:52px;font-size:18px;font-weight:800}
 button{font:600 16px Inter,sans-serif;min-height:48px;border-radius:99px;border:1.5px solid var(--blue);background:var(--surface);color:var(--blue);cursor:pointer;padding:6px 14px;transition:background .12s,transform .06s}
 button:active:not(:disabled){transform:scale(.98)}
 button.sell{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -99,7 +109,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 
 /* ---- end of shift: one list per section, hairline dividers ---- */
 .order{display:none;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;margin:calc(-1 * var(--m));padding:var(--m)}
-#play.ordering .order{display:flex}#play.ordering .stage,#play.ordering .deal{display:none}
+#play.ordering .order{display:flex}#play.ordering .stage,#play.ordering .deal,#play.ordering .backroom,#play.ordering .dock{display:none}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
 .pack,.upg{display:flex;align-items:center;gap:12px;padding:10px 12px 10px var(--m);min-height:60px}
 .list>*+*{border-top:1px solid var(--line)}
@@ -259,5 +269,143 @@ button.x{min-height:32px;width:32px;padding:0;border:0;background:var(--line);co
 .dlg h2{margin-bottom:8px}.dlg p{margin:.5em 0;color:var(--ink-2)}.dlg .price{color:var(--ink);margin:12px 0}
 .dlg .btns{grid-template-columns:1fr;margin-top:16px}.dlg .btns.two{grid-template-columns:1fr 1fr}
 
-@media(max-height:700px){:root{--m:14px}.price{font-size:28px}button{min-height:44px}.deal{gap:10px;padding:12px 14px}#dealInfo{gap:10px}.chips{padding-top:10px}
- .card{width:min(100% - 6px,480px,(100dvh - 380px)*1.6)}}
+@media(max-height:700px){:root{--m:14px}.price{font-size:28px}button{min-height:44px}#panel button{min-height:46px}#play{gap:8px}.slot{height:52px}}
+
+/* ==== game feel: the store on screen, cases that open like card packs, coins, Rosa ==== */
+
+/* ---- the backroom: shelves of small labels on planks ---- */
+.backroom{flex:none;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:8px 10px 10px;max-height:36%;display:flex;flex-direction:column;gap:4px;transition:box-shadow .2s}
+.brhead{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 2px}
+.brhead b{font-variant-numeric:tabular-nums;letter-spacing:0}
+.backroom.full .brhead b{color:var(--down)}
+.shelves{overflow-y:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:none;padding:6px 2px 2px}
+.shelves::-webkit-scrollbar{display:none}
+.srow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 6px 8px;position:relative}
+.srow::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;border-radius:3px;background:linear-gradient(#cfd8e6,#a9b8cf);box-shadow:0 3px 0 #8798b5}
+.slot{all:unset;box-sizing:border-box;height:60px;border-radius:8px;position:relative;cursor:pointer;display:block}
+.slot.empty{border:1.5px dashed var(--line-2);background:#f6f8fc;cursor:default}
+.slot:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.smini{position:absolute;inset:0;background:var(--paper);border-radius:7px;box-shadow:0 0 0 2.5px var(--r);padding:4px 5px;display:flex;flex-direction:column;gap:3px;color:var(--print)}
+.smini .nm{font:700 10px/1.1 "Roboto Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smini svg{flex:1;min-height:0;width:100%}
+.slot.cur .smini{box-shadow:0 0 0 2.5px var(--r),0 0 0 5px var(--blue)}
+.slot.glow .smini{box-shadow:0 0 0 2.5px var(--r),0 0 14px 3px var(--r)}
+.slot.bad{animation:wobble 1.6s ease-in-out infinite}
+.slot.bad::after{content:"!";position:absolute;right:-7px;top:-8px;width:18px;height:18px;border-radius:50%;background:var(--down);color:#fff;font:800 12px/18px Inter,sans-serif;text-align:center}
+@keyframes wobble{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg)}80%{transform:rotate(5deg)}90%{transform:rotate(-3deg)}}
+.slot.pop{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.backroom.expflash{animation:expflash .9s ease-out}
+@keyframes expflash{0%,40%{box-shadow:0 0 0 3px var(--down),0 0 28px var(--down);background:#ffe3e6}100%{box-shadow:var(--shadow);background:var(--surface)}}
+
+/* ---- the price sticker on the card ---- */
+.sticker{position:absolute;right:-3cqw;bottom:-6cqw;width:clamp(56px,22cqw,84px);height:clamp(56px,22cqw,84px);border-radius:50%;
+ background:var(--yellow);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(10deg);
+ box-shadow:0 3px 0 #d39b00,0 6px 14px rgba(17,28,45,.18);z-index:2;pointer-events:none;line-height:1.05}
+.sticker b{font:800 clamp(12px,4.6cqw,18px)/1.1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sticker span{font-weight:900;font-size:clamp(12px,4.2cqw,16px);letter-spacing:-2px}
+.sticker .up{color:var(--up)}.sticker .down{color:var(--down)}.sticker .flat{color:var(--muted)}
+
+/* ---- under the card: shelf life and one short flag ---- */
+.meta{display:flex;align-items:center;gap:10px;min-height:26px}
+.hg{font-size:18px;line-height:1}
+.life{flex:1;display:flex;gap:4px;max-width:200px}
+.life i{flex:1;height:12px;border-radius:4px;background:var(--line)}
+.life.ok i.f{background:#2f9e44}.life.low i.f{background:#f5a623}.life.bad i.f{background:var(--down)}
+.meta>span:not(.life):not(.hg){margin-left:auto;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .hot{background:#fff3cf;color:#6f4c00}.meta .warn{background:var(--down-bg);color:var(--down)}
+
+/* ---- the dock: the truck (or the shelf check) and the cases still to go, Rosa in the corner ---- */
+.dock{flex:none;display:flex;align-items:center;gap:10px;min-height:54px}
+.truck{flex:1;display:flex;align-items:center;gap:10px;background:#dfe6f2;border-radius:var(--r-lg);padding:8px 12px;min-height:54px}
+.ticon{flex:none;width:36px;height:28px;display:grid;place-items:center}
+.ticon svg{width:36px;height:26px;fill:var(--blue);stroke:none}
+.ticon svg circle{fill:var(--ink)}
+.ticon.rv svg{fill:none;stroke:var(--ink-2);stroke-width:2;width:24px;height:24px}
+.tinfo{display:flex;flex-direction:column;line-height:1.15;min-width:64px}
+.tinfo b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.tinfo em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+.boxes{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-end}
+.boxes i{width:16px;height:13px;border-radius:2px;background:linear-gradient(90deg,transparent 40%,#c58a4f 40%,#c58a4f 60%,transparent 60%),#d9a066}
+.boxes i.open{outline:2px solid var(--blue);outline-offset:1px}
+.boxes em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+button.mgr{flex:none;position:relative;width:54px;height:54px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:0 0 0 2px var(--blue)}
+.mgrface svg{display:block;width:100%;height:100%;border-radius:50%}
+.mgrface{display:block;width:54px;height:54px}
+.mgr.talk .mgrface{animation:talk .3s ease-in-out 4}
+@keyframes talk{50%{transform:translateY(-3px) rotate(-4deg)}}
+.mgr.bump{animation:bump .5s ease-out}
+.mgr .badge{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--yellow);color:var(--ink);font:800 12px/20px Inter,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff}
+.bubble{position:fixed;min-height:54px;display:flex;align-items:center;
+ background:#fff;color:var(--ink);border:2.5px solid var(--blue);border-radius:16px 16px 4px 16px;padding:9px 13px;font-size:14px;font-weight:700;line-height:1.3;
+ box-shadow:0 8px 20px rgba(10,20,36,.16);z-index:3;opacity:0;transform:translateY(8px) scale(.96);transform-origin:100% 100%;transition:opacity .18s,transform .18s;pointer-events:none}
+.bubble.on{opacity:1;transform:none}
+.bubble.wow{border-color:#8e44ec}.bubble.worried{border-color:var(--down)}
+
+/* ---- the case reveal: the box shakes, flips open, the label glows in its rarity colour ---- */
+.caseface{position:absolute;inset:-3px;border-radius:var(--r-md);background:#d9a066;display:grid;place-items:center;z-index:3;
+ background-image:linear-gradient(90deg,transparent 42%,#c58a4f 42%,#c58a4f 58%,transparent 58%);animation:caseoff .9s linear forwards}
+.caseface i{width:30%;height:20%;border:3px dashed rgba(90,50,10,.35);border-radius:6px}
+@keyframes caseoff{0%,49%{opacity:1}50%,100%{opacity:0;visibility:hidden}}
+.card.unbox{animation:unbox .9s ease-in-out both}
+@keyframes unbox{0%{transform:scale(.9)}8%{transform:scale(.9) rotate(-5deg)}16%{transform:scale(.9) rotate(5deg)}24%{transform:scale(.9) rotate(-4deg)}32%{transform:scale(.9) rotate(3deg)}
+ 40%{transform:scale(.92) rotate(0)}50%{transform:perspective(800px) rotateY(90deg) scale(1)}75%{transform:perspective(800px) rotateY(0) scale(1.04)}100%{transform:none}}
+.card.unbox.r2,.card.unbox.r3,.card.unbox.r4,.card.unbox.anim{animation:unbox .9s ease-in-out both,glow 1.4s .8s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 3px var(--r),0 0 0 0 var(--r)}30%{box-shadow:0 0 0 3px var(--r),0 0 40px 14px var(--r)}100%{box-shadow:0 0 0 3px var(--r),var(--shadow)}}
+.stage.unboxing .sticker{animation:stickerin .35s .8s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stickerin{0%{transform:rotate(-30deg) scale(0)}100%{transform:rotate(10deg) scale(1)}}
+.deal.unboxing .meta{animation:fadein .25s .75s both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+/* the big moment: Epic, Legendary, collectable */
+.reveal{position:fixed;inset:0;z-index:7;display:none;place-items:center;align-content:center;gap:6px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--r) 45%,transparent),rgba(8,14,40,.55) 60%);overflow:hidden;cursor:pointer}
+.reveal.on{display:grid;animation:fadein .2s both}
+.reveal .rays{position:absolute;left:50%;top:45%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;
+ background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--r) 40%,transparent) 0 8deg,transparent 8deg 22deg);animation:spin 6s linear infinite;opacity:.8}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reveal b{position:relative;font:900 clamp(40px,13vw,64px)/1 Inter,sans-serif;color:#fff;letter-spacing:.02em;text-transform:uppercase;transform:rotate(-5deg);
+ text-shadow:0 4px 0 var(--r),0 0 24px var(--r);animation:slam .45s cubic-bezier(.3,1.6,.5,1) both}
+.reveal span{position:relative;color:#fff;font-weight:700;font-size:16px;text-align:center;opacity:.9;animation:fadein .3s .3s both}
+@keyframes slam{0%{transform:rotate(-5deg) scale(2.4);opacity:0}100%{transform:rotate(-5deg) scale(1);opacity:1}}
+
+/* ---- flying things ---- */
+.fx{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.fx>*{position:fixed}
+.coin{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,var(--yellow) 55%,#d99a00);border:2px solid #c98a00;
+ color:#8a5a00;font:900 11px/18px Inter,sans-serif;text-align:center}
+.ghost{z-index:1}.ghost>.card{width:100%;height:100%;cursor:default}
+.float{transform:translate(-50%,0);font:900 18px/1 Inter,sans-serif;white-space:nowrap;animation:floatup 1.3s ease-out forwards;text-shadow:0 1px 0 #fff}
+.float.plus{color:var(--up);background:#fff;border-radius:99px;padding:4px 10px;box-shadow:0 4px 12px rgba(10,20,36,.15);text-shadow:none}
+.float.ding{font-size:44px;color:var(--blue);text-shadow:3px 3px 0 var(--yellow);margin-top:-22px;animation:dingpop 1.2s cubic-bezier(.3,1.6,.5,1) forwards}
+.float.bad{color:#fff;background:var(--down);border-radius:99px;padding:5px 12px;font-size:15px;text-shadow:none}
+.float.star{color:#8a5a00;background:#fff3cf;border-radius:99px;padding:4px 10px;font-size:13px;text-shadow:none;transform:translate(-50%,-100%)}
+@keyframes floatup{0%{opacity:0;translate:0 6px}15%{opacity:1;translate:0 0}75%{opacity:1}100%{opacity:0;translate:0 -26px}}
+@keyframes dingpop{0%{opacity:0;transform:translate(-50%,0) rotate(-8deg) scale(.4)}20%{opacity:1;transform:translate(-50%,0) rotate(-8deg) scale(1.1)}80%{opacity:1;transform:translate(-50%,0) rotate(-8deg) scale(1)}100%{opacity:0;transform:translate(-50%,-20px) rotate(-8deg) scale(1)}}
+.pricepop{transform:translate(-50%,-100%);background:var(--ink);color:#fff;border-radius:10px;padding:5px 10px;font:800 14px/1.2 Inter,sans-serif;white-space:nowrap;animation:fadein .15s both}
+.pricepop::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:var(--ink);transform:rotate(45deg)}
+.pricepop .up{color:#5fe07a}.pricepop .down{color:#ff8a8a}.pricepop .flat{color:#aab4c5}
+#nav button.bump{animation:bump .5s ease-out}
+
+/* ---- Rosa's tasks ---- */
+.rosa{display:flex;align-items:center;gap:12px}
+.mgrface.big{flex:none;width:72px;height:72px}
+.rosa p{margin:0;background:#fff;border:2.5px solid var(--blue);border-radius:16px 16px 16px 4px;padding:10px 14px;font-weight:700;font-size:15px}
+.taskrow{display:flex;align-items:center;gap:12px;padding:10px 12px 10px var(--m);min-height:60px}
+.taskrow .tick{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px}
+.taskrow.done .tick{background:#2f9e44;border-color:#2f9e44}
+.taskrow .rw{flex:none;background:#fff3cf;color:#6f4c00;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700}
+.taskrow .rw.paid{background:var(--line);color:var(--muted);text-decoration:line-through}
+.taskrow button{flex:none;min-height:38px;font-size:14px;padding:4px 12px;white-space:nowrap;animation:throb 1.2s ease-in-out infinite}
+@keyframes throb{50%{transform:scale(1.06);box-shadow:0 0 0 4px rgba(255,194,32,.35)}}
+
+/* ---- Ledger ---- */
+.mrow{grid-template-columns:6.5em minmax(0,1fr) 3.4em}
+.spark{width:100%;height:28px;overflow:visible}
+.spark line{stroke:var(--line-2);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.spark polyline{fill:none;stroke:var(--blue);stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.lchead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.lchead b{font:700 16px "Roboto Condensed",sans-serif}.lchead span{font-size:12px;color:var(--muted)}
+.lcsum{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.lcsum b{font-size:20px;font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.slot.bad,.goalbar.ready #goalEnd,.taskrow button,.reveal .rays{animation:none}
+ .card.unbox{animation:none}.caseface{display:none}}

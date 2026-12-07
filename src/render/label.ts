@@ -68,8 +68,16 @@ export function miniHTML(l: Label, cur = false) {
 }
 
 /** the Shift screen card: product name, rarity and the big code. everything else is in details */
-export function cardHTML(l: Label) {
-  return `<div class="card enter${l.art >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}" role="button" tabindex="0" aria-label="${l.name}, ${rarName(l)}. Show details">
+export function cardHTML(l: Label, unbox = false) {
+  return `<div class="card ${unbox ? "unbox r" + l.ri : "enter"}${l.art >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}" role="button" tabindex="0" aria-label="${l.name}, ${rarName(l)}. Show details">
   <div class="ct"><span class="nm">${l.name}</span><span class="tag">${rarName(l)}</span></div>
-  <div class="code">${codeSVG(l)}</div></div>`;
+  <div class="code">${codeSVG(l)}</div>${unbox ? CASE_FACE : ""}</div>`;
 }
+
+/** a small label sitting on the backroom shelf: just the name and the code */
+export function shelfMiniHTML(l: Label, cls = "") {
+  return `<span class="smini${cls}" style="--r:${RAR[l.ri].c}"><span class="nm">${l.name}</span>${codeSVG(l, 'preserveAspectRatio="xMidYMid meet"')}</span>`;
+}
+
+/** the cardboard flap that covers a new case until it is opened */
+export const CASE_FACE = `<div class="caseface" aria-hidden="true"><i></i></div>`;

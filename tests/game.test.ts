@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ART, CATALOG, DEPTS, DONE_EXTRA_X, EXTRA_X, PACKS, PALETTE, PROD, RAR, SETS, SET_BONUS, START_CASH, START_SHELF, TIERS, UPG } from "../src/config/data";
 import {
-  S, SLOTS, TRUCK, buy, canCollect, canExpand, colX, collect, current, expand, goalsMet, isExtra, keep, loadState, make,
-  newGame, packCost, replacedValue, sell, setDone, upCap, upgrade,
+  HIST_N, S, SLOTS, TRUCK, buy, canCollect, canExpand, claim, claimable, colX, collect, current, expand, goalsMet, isExtra, keep, loadState, make,
+  newGame, packCost, replacedValue, rollTasks, sell, setDone, taskText, upCap, upgrade,
 } from "../src/game/game";
 
 /** play the current shift to its end, always selling */
@@ -99,6 +99,7 @@ describe("sheets and upgrades", () => {
     buy(1);                                   // Stock sheet is locked at the corner store
     expect(S.phase).toBe("order");
     S.tier = 1;
+    S.tasks = [];                             // no task rewards paid at closing in this test
     const size = TRUCK(), cost = packCost(PACKS[1]);
     buy(1);
     expect(S.packs).toBe(1);
@@ -232,5 +233,76 @@ describe("store tiers", () => {
     expect(TIERS[2].ready).toBe(false);
     expand();
     expect(S.tier).toBe(1);
+  });
+});
+
+describe("Rosa's tasks", () => {
+  it("three new tasks every shift, each with a reward and a description", () => {
+    newGame();
+    expect(S.tasks.length).toBe(3);
+    expect(S.tasks.every(t => t.r > 0 && !t.done && taskText(t).length > 0)).toBe(true);
+    sellAll(); buy(-1);
+    expect(S.tasks.length).toBe(3);
+    expect(S.tasks.every(t => !t.done)).toBe(true);
+  });
+
+  it("selling counts toward a sell task, and a finished task pays once when claimed", () => {
+    newGame();
+    S.tasks = [{ k: "sellN", n: 2, d: -1, got: 0, r: 25, done: false, paid: false }];
+    sell();
+    expect(S.tasks[0].got).toBe(1);
+    sell();
+    expect(S.tasks[0].done).toBe(true);
+    expect(claimable()).toBe(1);
+    const cash = S.cash;
+    expect(claim(0)).toBe(25);
+    expect(S.cash).toBe(cash + 25);
+    expect(claim(0)).toBe(0);
+    expect(S.cash).toBe(cash + 25);
+  });
+
+  it("unclaimed finished tasks are paid at closing; 'nothing expires' is judged then too", () => {
+    newGame();
+    sellAll();
+    S.shelf = [];
+    S.tasks = [{ k: "sellN", n: 1, d: -1, got: 1, r: 10, done: true, paid: false },
+      { k: "fresh", n: 1, d: -1, got: 0, r: 5, done: false, paid: false }];
+    const cash = S.cash;
+    buy(-1);
+    expect(S.cash).toBe(cash + 15);
+  });
+
+  it("department and big-sale tasks only count matching sales", () => {
+    newGame();
+    const l = current()!, other = (DEPTS.indexOf(l.dept) + 1) % DEPTS.length;
+    S.tasks = [{ k: "sellDept", n: 1, d: other, got: 0, r: 10, done: false, paid: false },
+      { k: "bigSale", n: 1e9, d: -1, got: 0, r: 10, done: false, paid: false }];
+    sell();
+    expect(S.tasks.every(t => !t.done)).toBe(true);
+  });
+
+  it("rolled tasks scale with the store", () => {
+    newGame();
+    const small = rollTasks().find(t => t.k === "sellN") ?? { n: 3 };
+    S.tier = 1;
+    const ts = Array.from({ length: 20 }, rollTasks).flat().filter(t => t.k === "sellN");
+    expect(ts.every(t => t.n >= small.n)).toBe(true);
+  });
+});
+
+describe("Ledger history", () => {
+  it("keeps the last few shifts of prices per department", () => {
+    newGame();
+    for (let s = 0; s < HIST_N + 5; s++) { sellAll(); buy(-1); }
+    DEPTS.forEach(d => expect(S.hist[d.id].length).toBe(HIST_N));
+  });
+
+  it("old saves without tasks or history still load", () => {
+    newGame();
+    const saved = JSON.parse(JSON.stringify(S));
+    delete saved.tasks; delete saved.hist;
+    expect(loadState(saved)).toBe(true);
+    expect(S.tasks.length).toBe(3);
+    DEPTS.forEach(d => expect(S.hist[d.id].length).toBeGreaterThan(0));
   });
 });
