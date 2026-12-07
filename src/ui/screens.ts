@@ -1,13 +1,14 @@
-// The four tabs (Shift, Shelf, Market, Book), the label details panel that slides up over the
-// Shift tab, and the dialog.
+// The three tabs (Shift, Ledger, Book), the panels that slide up over them (label details, the
+// store, the manager's tasks), and the dialog.
 import { ART, DONE_EXTRA_X, RAR, SET_BONUS } from "../config/data";
 import type { Label, SetDef, TierDef } from "../core/types";
 import { $, money } from "../core/util";
 import { S, restart } from "../game/game";
 
-export type View = "play" | "shelfV" | "marketV" | "codesV" | "infoV" | "storeV";
-type Sheet = "infoV" | "storeV";
-const isSheet = (v: View): v is Sheet => v === "infoV" || v === "storeV";
+export type View = "play" | "marketV" | "codesV" | "infoV" | "storeV" | "tasksV";
+type Sheet = "infoV" | "storeV" | "tasksV";
+const SHEETS: Sheet[] = ["infoV", "storeV", "tasksV"];
+const isSheet = (v: View): v is Sheet => (SHEETS as View[]).includes(v);
 let tab: Exclude<View, Sheet> = "play", sheet: Sheet | null = null;
 /** the open tab, or the panel (label details, store) that is up over it */
 export const view = (): View => sheet ?? tab;
@@ -18,12 +19,15 @@ export function show(v: View) {
   sheet = isSheet(v) ? v : null;
   if (!isSheet(v)) tab = v;
   document.querySelectorAll<HTMLElement>(".view").forEach(e => e.classList.toggle("on", e.id === tab));
-  $("infoV").classList.toggle("on", sheet === "infoV"); $("storeV").classList.toggle("on", sheet === "storeV");
+  SHEETS.forEach(id => $(id).classList.toggle("on", sheet === id));
   $("scrim").classList.toggle("on", !!sheet);
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
     if (b.dataset.v === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   if (v !== "play") document.getElementById(v)!.scrollTop = 0;
+  // Rosa's speech bubble and a shelf price only belong to the Shift screen
+  $("bubble").classList.remove("on");
+  document.querySelectorAll(".pricepop").forEach(e => e.remove());
   panelHooks.opened(v);
 }
 
