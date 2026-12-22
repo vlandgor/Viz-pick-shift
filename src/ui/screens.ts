@@ -1,79 +1,120 @@
-// The three tabs (Shift, Ledger, Book), the panels that slide up over them (label details, the
-// store, the manager's tasks), and the dialog.
-import { ART, DONE_EXTRA_X, RAR, SET_BONUS } from "../config/data";
-import type { Label, SetDef, TierDef } from "../core/types";
-import { $, money } from "../core/util";
-import { S, restart } from "../game/game";
+// What is on screen: the four tabs, and what can open over them (a panel from the bottom, a
+// full-screen reveal, the scanner).
+import { BATCH, LABELS, MAX_WAITING, RAR, SET_NAME } from "../config/data";
+import type { Copy } from "../core/types";
+import { $, esc, plural } from "../core/util";
+import { S, bookCopy, canGive, count, def, dayNo, labelOf, owned } from "../game/game";
+import { copyName, labelHTML } from "../render/label";
+import { render } from "./render";
+import { stopScan } from "./scan";
+import { sfx, soundOn } from "./sound";
 
-export type View = "play" | "marketV" | "codesV" | "infoV" | "storeV" | "tasksV";
-type Sheet = "infoV" | "storeV" | "tasksV";
-const SHEETS: Sheet[] = ["infoV", "storeV", "tasksV"];
-const isSheet = (v: View): v is Sheet => (SHEETS as View[]).includes(v);
-let tab: Exclude<View, Sheet> = "play", sheet: Sheet | null = null;
-/** the open tab, or the panel (label details, store) that is up over it */
-export const view = (): View => sheet ?? tab;
-/** called when a tab or panel opens, so it can redraw what only it shows */
-export const panelHooks = { opened: (_v: View) => {} };
+export type Tab = "home" | "print" | "book" | "swap";
+export const TABS: Tab[] = ["home", "print", "book", "swap"];
+export let tab: Tab = "home";
 
-export function show(v: View) {
-  sheet = isSheet(v) ? v : null;
-  if (!isSheet(v)) tab = v;
-  document.querySelectorAll<HTMLElement>(".view").forEach(e => e.classList.toggle("on", e.id === tab));
-  SHEETS.forEach(id => $(id).classList.toggle("on", sheet === id));
-  $("scrim").classList.toggle("on", !!sheet);
+export function show(t: Tab) {
+  closeOver(); tab = t;
+  TABS.forEach(id => $(id).classList.toggle("on", id === t));
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
-    if (b.dataset.v === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
-  if (v !== "play") document.getElementById(v)!.scrollTop = 0;
-  // Rosa's speech bubble and a shelf price only belong to the Shift screen
-  $("bubble").classList.remove("on");
-  document.querySelectorAll(".pricepop").forEach(e => e.remove());
-  panelHooks.opened(v);
+  render(); $(t).scrollTop = 0;
 }
 
-export const dialogOpen = () => $("over").classList.contains("on");
-export function closeDialog() { $("over").classList.remove("on"); }
-function openDialog(html: string, button: string, onOk: () => void, cancel = "") {
-  $("dlg").innerHTML = html + `<div class="btns${cancel ? " two" : ""}">${cancel ? `<button id="dlgNo">${cancel}</button>` : ""}<button class="sell" id="dlgOk">${button}</button></div>`;
-  $("over").classList.add("on");
-  $("dlgOk").onclick = () => { closeDialog(); onOk(); };
-  if (cancel) $("dlgNo").onclick = closeDialog;
-}
-/** what the Android back button does with the dialog open */
-let dialogBack = () => closeDialog();
-export function backFromDialog() { dialogBack(); }
+const isOn = (id: string) => $(id).classList.contains("on");
+/** a panel that must be answered (your name, on the first start) */
+let locked = false;
+/** what runs when the open reveal is closed */
+let afterReveal: (() => void) | null = null;
 
-/** selling a label that could go in the book asks first */
-export function confirmSellCollectable(l: Label, price: number, onSell: () => void) {
-  dialogBack = closeDialog;
-  openDialog(`<h2>Sell this collectable?</h2><p>${RAR[l.ri].n} ${ART[l.art].n} ${S.book[l.art] ? "is better than the copy in your book" : "isn't in your book yet"}. Sell it for <b>${money(price)}</b> instead of collecting it?</p>`,
-    "Sell", onSell, "Cancel");
+export function closeOver() {
+  if (locked) return;
+  $("sheet").classList.remove("on"); $("scrim").classList.remove("on");
+  if (isOn("scan")) { stopScan(); $("scan").classList.remove("on"); }
+  if (isOn("reveal")) { $("reveal").classList.remove("on"); const f = afterReveal; afterReveal = null; f?.(); }
 }
-
-export function showSetComplete(st: SetDef) {
-  dialogBack = closeDialog;
-  openDialog(`<h2>${st.n} page complete!</h2><p class="price">+${money(SET_BONUS)}</p><p>From now on extra ${st.n} cards sell for ${DONE_EXTRA_X}× to collectors.</p>`,
-    "Nice", () => {});
+/** a reload now would interrupt something */
+export const busy = () => ["sheet", "reveal", "scan"].some(isOn);
+/** the Android back button. false = nothing left to close, so leave the app */
+export function back(): boolean {
+  if (locked) return false;
+  if (busy()) { closeOver(); return true; }
+  if (tab !== "home") { show("home"); return true; }
+  return false;
 }
 
-/** the celebration when the store moves up a tier: what just opened */
-export function showTierUp(t: TierDef) {
-  dialogBack = closeDialog;
-  openDialog(`<div class="celebrate"><div class="burst" aria-hidden="true">${"<i></i>".repeat(12)}</div>
- <small>Store upgraded</small><h2>Welcome to ${t.n}!</h2></div>
- <ul class="perks">${t.perks.map(p => `<li>${p}</li>`).join("")}</ul>`, "Let's go", () => {});
+function openSheet(html: string, label: string) {
+  $("sheet").innerHTML = html; $("sheet").setAttribute("aria-label", label);
+  $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("sheet").scrollTop = 0;
 }
 
-/** start a new store: asks first, since the old one is gone for good */
-export function confirmRestart() {
-  dialogBack = closeDialog;
-  openDialog(`<h2>Start over?</h2><p>Your store, cash, upgrades and book are wiped and you start again as a corner store. Sold ${S.soldN} cases, ${Object.keys(S.book).length} of ${ART.length} cards so far.</p>`,
-    "Start over", () => { show("play"); restart(); }, "Cancel");
+/** the first start, or a change of name. the name is what a coworker sees in a swap */
+export function askName(first = false) {
+  openSheet(`<form id="nameForm"><h2>${first ? "Welcome to Viz Pick" : "Your name"}</h2>
+ <p>${first ? "Print 5 labels a day, fill your book and swap spares with coworkers. " : ""}What should coworkers call you?</p>
+ <input id="nameIn" maxlength="14" autocomplete="off" placeholder="First name or nickname" aria-label="Name" value="${esc(S.name)}">
+ <button class="pri">${first ? "Start" : "Save"}</button></form>`, "Your name");
+  locked = first;
+  if (!first) $("nameIn").focus();
+}
+export function nameDone() { locked = false; closeOver(); }
+
+const pctLast = (r: number) => BATCH[BATCH.length - 1][r];
+export function openMenu() {
+  openSheet(`<h2>Viz Pick</h2><div class="menu">
+ <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
+ <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button></div>
+ <h3>How it works</h3><ul class="how">
+ <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
+ <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
+ <li>New labels go in your book. Extra copies are spares.</li>
+ <li>Swap a spare with a coworker, one for one, any color for any color.</li>
+ <li>About 1 label in 20 is a misprint, marked ★.</li></ul>
+ <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>
+ <p class="fine">Made for fun by Playcebo Games. This is not a work app. Version ${__APP_VERSION__}.</p>`, "Menu");
+}
+export function confirmWipe() {
+  openSheet(`<h2>Start over?</h2><p>Your whole book (${owned()} of ${LABELS.length}) and all your spares will be gone for good.</p>
+ <div class="bt"><button data-do="close">Keep them</button><button class="danger" data-do="wipeYes">Start over</button></div>`, "Start over?");
 }
 
-/** a short message above the tab bar, e.g. when a replaced collectable is sold */
+/** one label from the book, big */
+export function openLabel(id: number) {
+  const c = bookCopy(id), l = labelOf(id)!;
+  if (!c) {
+    openSheet(`<h2 class="cap">${l.n}</h2><p>${RAR[l.r].n}. You're still missing this one. Ask your coworkers if someone has a spare.</p><button data-do="close">Close</button>`, l.n);
+    return;
+  }
+  const n = count(id);
+  openSheet(`<div class="cen">${labelHTML(c, "md")}<p>${n > 1 ? `In your book, plus ${plural(n - 1, "spare")}.` : "In your book. No spares."}</p></div>
+ <div class="bt"><button data-do="close">Close</button>${n > 1 ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
+}
+/** the copy to offer for a label: a plain one before a misprint */
+export function plainSpare(id: number): Copy | null {
+  for (let v = 0; v < 5; v++) if (canGive({ id, v })) return { id, v };
+  return null;
+}
+
+/** the big dark blue moment: a great label, or one you just got in a swap */
+export function reveal(c: Copy, small: string, isNew: boolean, note: string, then?: () => void) {
+  const r = def(c).r;
+  $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl")}</div>
+ <div class="new">${isNew ? "✓ New for your book" : "You already have this one"}</div><p class="odd">${note}</p><i class="grow"></i>
+ <button data-do="close">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
+  $("reveal").setAttribute("aria-label", copyName(c));
+  afterReveal = then ?? null;
+  $("reveal").classList.add("on"); sfx.rare(r);
+}
+export function showFinished() {
+  $("reveal").innerHTML = `<p>All ${LABELS.length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>
+ <div class="new">${SET_NAME}</div><p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
+  $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = null;
+  $("reveal").classList.add("on"); sfx.rare(4);
+}
+
 let toastTimer = 0;
-export function showToast(msg: string) {
-  const t = $("toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.classList.remove("on"), 2600);
+export function toast(msg: string) {
+  $("toast").textContent = msg; $("toast").classList.add("on");
+  clearTimeout(toastTimer); toastTimer = window.setTimeout(() => $("toast").classList.remove("on"), 3200);
 }

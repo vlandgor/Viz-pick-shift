@@ -1,20 +1,39 @@
 # Viz Pick Shift
 
-A retail backroom game by Playcebo Games. Each shift you work through cases with viz-pick
-labels: check the backroom shelf (soonest to expire first), then unload the truck. Sell each
-case at today's market price or keep it on the shelf. Labels come in rarities, and some are
-collectables: a multi-colour picture instead of the two-block code, which you collect into
-one book with a page per set (Flowers, Animals, Fruit, Space). At the end of a
-shift you order tomorrow's delivery and buy upgrades.
+A small daily card collecting game by Playcebo Games, made for coworkers: 2000s card packs, but
+with the labels you print for the produce cooler. In the app it is just called **Viz Pick**.
 
-There is no last shift. You start as a corner store (2 shelves, 5 cases a shift) and grow
-toward an enterprise: each store tier has goals (cases sold, total sales, finished book
-pages) and an expansion cost. Tap the store name in the header to see the ladder. Corner
-store and Grocery are playable; Supercenter, Distribution center and Enterprise are shown
-with their goals as "Coming soon". The game saves after every action.
+- **Print.** One free batch of 5 labels a day. The best one comes last. Missed days wait, up to
+  3 batches.
+- **Collect.** The first set is the Produce cooler: 30 labels in five colours. New labels go in
+  the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
+  double printed).
+- **Swap.** Face to face, one spare for one spare. The phones scan each other's codes; there is
+  no account and no server.
+
+There is no store, money or market any more; that version is in the git history up to PR #10.
+It is not a work app: it uses no company name, logo or real label data.
 
 Written in TypeScript and built with Vite, the same stack as Cube Climb. No framework: the
-screens are plain HTML and CSS, redrawn from the game state after every action.
+screens are plain HTML and CSS, redrawn from the game state after every change.
+
+## Changing the labels
+
+Everything to tune is in `src/config/data.ts`: label names, pictures, odds and misprints. To
+rename a label, change its `n`. Never change or reuse an `id`, because saved books and swap codes
+point at it.
+
+## How a swap works
+
+1. Ana picks a spare. Her phone shows an *offer* code.
+2. Ben scans it, picks what he gives and says yes. His phone shows a *yes* code.
+3. Ana scans it, sees the deal and confirms. Her book changes, and her phone shows a *done* code.
+4. Ben scans that, and his book changes too.
+
+If someone walks away before step 3, nothing changes. If Ben never scans the last code, Ana can
+scan his *yes* code again to bring it back. A code is also 12 letters that can be typed when a
+camera won't work. Someone determined can cheat by editing their own save; stopping that needs
+accounts and a server.
 
 ## Running it
 
@@ -28,23 +47,24 @@ npm run build      # strict type-check, then a production build into dist/
 npm run preview    # serve the production build
 ```
 
-On a desktop, S sells and K keeps.
+The camera only works on `localhost` or over https.
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
-| `index.html` | The page: top panel (shift, cash, task bar), the four tabs (Shift, Shelf, Market, Book), the label details panel and the dialog. |
-| `src/main.ts` | Boot: fonts, styles, hooks between the rules and the screens. |
-| `src/config/data.ts` | Every tunable: store tiers and their goals, sheets, upgrades, rarities, departments, products, animals. |
+| `index.html` | The page: header, the four tabs (Home, Print, Book, Swap), the panel, the reveal and the scanner. |
+| `src/main.ts` | Boot: fonts, styles, the save, the new-day check. |
+| `src/config/data.ts` | Every tunable: labels, pictures, odds, misprints. |
 | `src/core/` | Data types and small helpers. |
-| `src/game/game.ts` | The rules: rolling cases, selling, keeping, collecting, the market, shifts, orders. No DOM. |
-| `src/render/label.ts` | Drawing labels: the two-block pixel code, collectable pictures, the Shift screen card, the full printed label and the mini one. |
-| `src/ui/` | Redrawing, taps and swipes (tap the label for details, swipe left to sell, right to keep), tabs, the details panel and dialogs. |
+| `src/game/game.ts` | The rules: days, printing, book and spares. No DOM. |
+| `src/game/swap.ts` | The swap codes and the steps of a swap. No DOM. |
+| `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
+| `src/ui/` | Drawing the tabs, taps, panels and reveals, the QR scanner, sounds. |
 | `src/storage/` | The save (the whole game) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, and the dev channel. |
-| `src/styles/app.css` | The white and blue retail look. Light only. |
-| `tests/` | Vitest tests for the rules. |
+| `src/styles/app.css` | The look. Light only. |
+| `tests/` | Vitest tests for the rules and for swaps between two phones. |
 | `tools/` | The dev app's setup script and offline page, and the icon generator. |
 
 ## Viz Pick Shift Dev
@@ -55,8 +75,8 @@ newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
 
 - Every merge to `main` redeploys that page (`.github/workflows/dev-web.yml`). The next
   time the app opens, it runs the new build; no reinstall needed. If it was only in the
-  background, it reloads on resume when a newer build is live, but only if the run hasn't
-  started yet or is over, so it never throws away a shift.
+  background, it reloads on resume when a newer build is live. The game saves after every
+  change, so a reload loses nothing.
 - To try a branch on the phone before merging: Actions → *Dev web build* → *Run workflow*,
   and pick the branch. The next merge to `main` puts `main` back.
 - The header shows `DEV · <branch> · <commit>`, so you can see which build is running.
@@ -116,8 +136,3 @@ repository; `.gitignore` blocks it.
 The launcher icon and splash are placeholder art drawn in code by
 `python3 tools/icons/make.py` (needs Pillow): a white label with a purple two-block code on
 the game's blue. `public/icon.svg` is the web favicon.
-
-## Not done yet
-
-- A run in progress isn't saved: closing the app starts a new run. Only the best score is kept.
-- Products, prices, odds and market rules are first guesses to tune.

@@ -39,6 +39,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- scanning a coworker's swap code. a code can also be typed, so the camera is optional -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <!-- screenOrientation="portrait" makes Play assume portrait is a required hardware feature,
          which hides the app from devices that don't report it (some tablets, Chromebooks, PCs).
