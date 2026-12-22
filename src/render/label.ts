@@ -1,83 +1,52 @@
-// Drawing a label: the card on the Shift screen (the code, big), the full printed label in the
-// details panel, and the mini one on the shelf and in the book.
-import { ART, PALETTE, RAR } from "../config/data";
-import type { Label } from "../core/types";
-import { money, rng } from "../core/util";
-import { S, priceOf } from "../game/game";
+// Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
+import { LABELS, MISPRINTS, PALETTE, RAR, SET_NAME } from "../config/data";
+import type { Copy, LabelDef } from "../core/types";
+import { rng } from "../core/util";
+import { def } from "../game/game";
 
-/** a collectable picture on its own: one wide block, same square size as the two-block code.
- *  ghost = the grey silhouette shown in the book for a card you don't have yet */
-export function artSVG(art: number, ri: number, attrs = "", ghost = false) {
-  const rows = ART[art].p, h = rows.length, w = Math.max(...rows.map(r => r.length));
+const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
+
+/** a picture label. ghost = the grey shape in the book for one you are missing */
+function picture(l: LabelDef, ghost: boolean) {
+  const rows = l.art!, h = rows.length, w = Math.max(...rows.map(r => r.length));
   const ox = 1 + Math.floor((19 - w) / 2), oy = 1 + Math.floor((8 - h) / 2);
   let px = "";
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch === "." || !PALETTE[ch]) return;
-    px += `<rect x="${ox + x}" y="${oy + y}" width="1.02" height="1.02" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
+    if (ch !== "." && PALETTE[ch]) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
   }));
-  // the block is tinted with the rarity colour, so the picture's own colours stay readable
-  const bg = ghost ? "#eef1f5" : RAR[ri].c + "2e";
-  return `<svg viewBox="0 0 21 10" ${attrs}><rect width="21" height="10" fill="#fff"/><rect width="21" height="10" fill="${bg}"/>${px}</svg>`;
+  return svg(`<rect width="21" height="10" fill="${ghost ? "#eef1f5" : RAR[l.r].c + "2e"}"/>${px}`);
 }
-
-/** the two-block pixel code, or the picture of a collectable */
-export function codeSVG(l: Pick<Label, "art" | "ri" | "seed">, attrs = "") {
-  if (l.art >= 0) return artSVG(l.art, l.ri, attrs);
-  const ink = RAR[l.ri].c, paper = "#fbfaf6";
-  const R = rng(l.seed); let out = "";
+/** the two-block code, always the same for the same label */
+function blocks(l: LabelDef, ghost: boolean) {
+  const R = rng(l.id * 7919 + 31); let out = "";
   [0, 11].forEach(ox => {
+    out += `<rect x="${ox}" width="10" height="10" fill="${ghost ? "#e6eaf0" : RAR[l.r].c}"/>`;
     const on = new Set<string>(); let x = Math.floor(R() * 8), y = Math.floor(R() * 8);
     for (let k = 0; k < 22; k++) {
       on.add(x + "," + y); const d = Math.floor(R() * 4);
       x = Math.min(7, Math.max(0, x + [1, -1, 0, 0][d])); y = Math.min(7, Math.max(0, y + [0, 0, 1, -1][d]));
     }
-    let px = "";
-    on.forEach(k => { const [a, b] = k.split(","); px += `<rect x="${ox + 1 + +a}" y="${1 + +b}" width="1.02" height="1.02"/>`; });
-    out += `<rect x="${ox}" width="10" height="10" fill="${ink}"/><g fill="${paper}">${px}</g>`;
+    if (!ghost) on.forEach(k => { const [a, b] = k.split(","); out += `<rect x="${ox + 1 + +a}" y="${1 + +b}" width="1" height="1" fill="#fff"/>`; });
   });
-  return `<svg viewBox="0 0 21 10" ${attrs}>${out}</svg>`;
+  return svg(out);
+}
+const code = (l: LabelDef, ghost = false) => l.art ? picture(l, ghost) : blocks(l, ghost);
+
+/** the print itself, inside a box that crops it. a misprint is a class on the box */
+const ink = (l: LabelDef, v: number) => `<div class="ink v${v}">${code(l)}${v === 4 ? `<div class="twice">${code(l)}</div>` : ""}</div>`;
+
+const no = (l: LabelDef) => String(LABELS.indexOf(l) + 1).padStart(2, "0");
+export const copyName = (c: Copy) => def(c).n + (c.v ? ` (${MISPRINTS[c.v].toLowerCase()})` : "");
+
+/** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in a deal, "sm" on offer */
+export function labelHTML(c: Copy, size = "") {
+  const l = def(c);
+  return `<div class="lab ${size}" style="--r:${RAR[l.r].c}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
+ <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SET_NAME}</span><span>No. ${no(l)} / ${LABELS.length}</span></div></div>`;
 }
 
-function bars(l: Label) {
-  const R = rng(l.seed + 7); let s = "";
-  for (let k = 0; k < 14; k++) {
-    const h = 1 + Math.floor(R() * 3), w = 40 + Math.floor(R() * 60);
-    s += `<i style="height:${h * 2}px;width:${w}%"></i>`;
-  }
-  return s;
+/** a label in the book or in a list of spares. c = null for a missing one, n = number in the corner */
+export function miniHTML(l: LabelDef, c: Copy | null, n: number, attrs: string, cls = "") {
+  const what = c ? `${copyName(c)}, ${RAR[l.r].n}${n > 1 ? `, ${n} copies` : ""}` : `${l.n}, missing`;
+  return `<button class="mi ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${n > 1 ? `<i>×${n}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
 }
-
-export const rarName = (l: Label) => RAR[l.ri].n + (l.art >= 0 ? " · " + ART[l.art].n : "");
-
-export function labelHTML(l: Label) {
-  return `<div class="label${l.art >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}">
-  <span class="tag">${rarName(l)}</span>
-  <div class="nm">${l.name}</div>
-  <div class="row"><span>Label ID: ${l.id}</span><span>Dept ${l.dept.id}</span></div>
-  <div class="code">${codeSVG(l)}</div>
-  <div class="bars">${bars(l)}</div>
-  <div class="ft"><span>UPC: ...${l.upc}</span><span>CASE PACK: ${l.pack}</span></div>
-  <div class="ft"><span>${l.loc}</span><span>EXP: S${S.shift + l.left - 1}</span></div></div>`;
-}
-
-export function miniHTML(l: Label, cur = false) {
-  const inBook = l.art >= 0 && S.book[l.art] === l;
-  return `<div class="mini${cur ? " cur" : ""}" style="--r:${RAR[l.ri].c}" title="${l.name}"><div>${l.name}</div>${codeSVG(l, 'preserveAspectRatio="xMinYMid meet"')}<div class="d">${inBook
-    ? `<span>${rarName(l)}</span>`
-    : `<span>D${l.dept.id} · ${money(priceOf(l))}</span><span>${l.left <= 1 ? "exp now" : l.left + " sh"}</span>`}</div></div>`;
-}
-
-/** the Shift screen card: product name, rarity and the big code. everything else is in details */
-export function cardHTML(l: Label, unbox = false) {
-  return `<div class="card ${unbox ? "unbox r" + l.ri : "enter"}${l.art >= 0 ? " anim" : ""}" style="--r:${RAR[l.ri].c}" role="button" tabindex="0" aria-label="${l.name}, ${rarName(l)}. Show details">
-  <div class="ct"><span class="nm">${l.name}</span><span class="tag">${rarName(l)}</span></div>
-  <div class="code">${codeSVG(l)}</div>${unbox ? CASE_FACE : ""}</div>`;
-}
-
-/** a small label sitting on the backroom shelf: just the name and the code */
-export function shelfMiniHTML(l: Label, cls = "") {
-  return `<span class="smini${cls}" style="--r:${RAR[l.ri].c}"><span class="nm">${l.name}</span>${codeSVG(l, 'preserveAspectRatio="xMidYMid meet"')}</span>`;
-}
-
-/** the cardboard flap that covers a new case until it is opened */
-export const CASE_FACE = `<div class="caseface" aria-hidden="true"><i></i></div>`;

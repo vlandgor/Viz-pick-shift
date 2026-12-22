@@ -1,6 +1,6 @@
 {
   "name": "viz-pick-shift",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Viz Pick Shift by Playcebo Games: TypeScript + Vite, wrapped for Android with Capacitor",
   "scripts": {
@@ -20,8 +20,10 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
-    "@fontsource/inter": "^5.3.0",
-    "@fontsource/roboto-condensed": "^5.3.0"
+    "@fontsource/nunito-sans": "^5.3.1",
+    "@fontsource/roboto-condensed": "^5.3.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",

@@ -1,4 +1,4 @@
-import { untouched } from "../game/game";
+import { busy } from "../ui/screens";
 import { appPlugin } from "./native";
 
 // ---------------------------------------------------------------------------
@@ -14,14 +14,14 @@ const BRANCH = String(import.meta.env.VITE_BRANCH || "");
 // GitHub Pages lets browsers cache the page for up to 10 minutes, so a fresh deploy can
 // open as the previous build. on start and on resume, ask for version.json (never cached);
 // if a newer commit is live, reload with ?v=<commit>, which the cache has never seen.
-// only while the run is untouched (or over), so a reload never throws away a shift.
+// never while a scan or a reveal is open. everything else is saved, so a reload loses nothing.
 // a guard stops a reload loop if Pages itself is still serving the old build.
 function checkForUpdate() {
   fetch("./version.json?t=" + Date.now(), { cache: "no-store" })
     .then(r => r.ok ? r.json() : null)
     .then((v: { commit?: string } | null) => {
       if (!v || !v.commit || v.commit.slice(0, 7) === COMMIT) return;
-      if (!untouched()) return;                // the next resume checks again
+      if (busy()) return;                      // the next resume checks again
       let tried = "";
       try { tried = sessionStorage.getItem("devReload") || ""; } catch (e) { /* ignore */ }
       if (tried === v.commit) return;          // already tried this one: don't loop
@@ -33,12 +33,9 @@ function checkForUpdate() {
 
 export function initDev() {
   if (!IS_DEV) return;
-  // which commit is running: small in the middle of the header, with the branch at the bottom of the Book
-  const tag = document.createElement("small");
-  tag.className = "devtag";
-  tag.textContent = "DEV " + COMMIT;
-  document.querySelector("header .hl")?.after(tag);
-  document.getElementById("devtag")!.textContent = " · DEV " + (BRANCH ? BRANCH + " · " : "") + COMMIT;
+  // which commit is running: small in the header, with the branch as a tooltip
+  const tag = document.getElementById("devtag")!;
+  tag.textContent = "DEV " + COMMIT; tag.title = BRANCH;
 
   const App = appPlugin();
   if (App && App.addListener) App.addListener("resume", checkForUpdate);
