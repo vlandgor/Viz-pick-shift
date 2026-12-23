@@ -1,6 +1,6 @@
 // What is on screen: the four tabs, and what can open over them (a panel from the bottom, a
 // full-screen reveal, the scanner).
-import { BATCH, LABELS, MAX_WAITING, RAR, SET_NAME } from "../config/data";
+import { BATCH, LABELS, MAX_WAITING, RAR, REPRINT_COST, SET_NAME } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { inIosBrowser } from "../platform/ios";
@@ -80,6 +80,7 @@ export function openMenu() {
  <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
  <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
  <li>New labels go in your book. Extra copies are spares.</li>
+ <li>Reprint ${REPRINT_COST} spares of one color into a random label a color higher. With ${REPRINT_COST} of the same label you choose it, except for a legendary.</li>
  <li>Swap a spare with a coworker, one for one, any color for any color.</li>
  <li>About 1 label in 20 is a misprint, marked ★.</li></ul>
  <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>
