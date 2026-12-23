@@ -9,6 +9,8 @@ Thumbs.db
 
 # signing material never belongs in the repo: it lives in GitHub Secrets
 *.keystore
+# the dev app's key is committed on purpose (see android/app/build.gradle)
+!android/app/dev.keystore
 *.jks
 keystore.properties
 *.p12

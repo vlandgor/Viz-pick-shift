@@ -6,7 +6,7 @@ import { S, count, def, hooks, justFinished, newGame, print } from "../game/game
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
 import { type Filter, batchDone, deal, feed, render, setDeal, setFilter, setWanted, wanted } from "./render";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, toast } from "./screens";
+import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, toast } from "./screens";
 import { setSound, sfx, soundOn } from "./sound";
 
 /** celebrate a full book, once */
@@ -45,6 +45,7 @@ function got(c: Copy, from: string) {
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: openMenu, close: closeOver,
+  install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: () => { setSound(!soundOn()); openMenu(); },
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); newGame(n); batchDone(); show("home"); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
