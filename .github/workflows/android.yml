@@ -3,7 +3,11 @@
 # Always: a debug APK you can install directly on a phone.
 # When signing secrets are set: a signed release AAB (for Google Play) and APK.
 # Always: "Viz Pick Shift Dev", which loads the game from GitHub Pages (see dev-web.yml). On
-# main it is published as the `dev` pre-release, at a download link that never changes.
+# main it goes to the `dev` pre-release, and the Dev web build puts it on the public page, at a
+# download link that never changes:
+#   https://vlandgor.github.io/Viz-pick-shift/viz-pick-shift-dev.apk
+# It is signed with android/app/dev.keystore, committed to the repo, so every new dev APK
+# installs over the last one.
 #
 # Secrets (Settings > Secrets and variables > Actions), all optional:
 #   ANDROID_KEYSTORE_BASE64    your upload keystore, base64-encoded
@@ -28,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write          # publishing the dev APK to the `dev` pre-release
+      actions: write           # starting the Dev web build that puts it on the public page
     env:
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
@@ -136,8 +141,7 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
 
       # same native app, but it opens https://vlandgor.github.io/Viz-pick-shift/ instead of the
-      # bundled game, so merges to main reach it without reinstalling. signed with the upload
-      # key when the secrets are set, so each new dev APK installs over the last one
+      # bundled game, so merges to main reach it without reinstalling
       - name: Build Viz Pick Shift Dev APK
         working-directory: android
         env:
@@ -158,9 +162,11 @@ jobs:
           URL=$(unzip -p "$APK" assets/capacitor.config.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log((JSON.parse(s).server||{}).url||''))")
           [ -n "$URL" ] || { echo "::error title=Dev APK check::No server url, the dev app would play the bundled game"; exit 1; }
           unzip -l "$APK" | grep -q "assets/public/offline.html" || { echo "::error title=Dev APK check::offline.html is missing"; exit 1; }
-          SIGNED="debug key"; [ -n "$KEYSTORE_B64" ] && SIGNED="upload key"
+          # a different signature would make players uninstall first, and lose their book
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | grep -q "CN=Viz Pick Shift Dev" || { echo "::error title=Dev APK check::Not signed with dev.keystore"; exit 1; }
           cp "$APK" "$RUNNER_TEMP/viz-pick-shift-dev.apk"
-          echo "::notice title=Dev APK check::$(basename "$APK"): Viz Pick Shift Dev, loads $URL, signed with the $SIGNED, $(du -h "$APK" | cut -f1)"
+          echo "::notice title=Dev APK check::$(basename "$APK"): Viz Pick Shift Dev, loads $URL, signed with the committed dev key, $(du -h "$APK" | cut -f1)"
 
       - name: Upload dev APK
         uses: actions/upload-artifact@v7
@@ -169,7 +175,7 @@ jobs:
           path: android/app/build/outputs/apk/dev/*.apk
 
       # one fixed link for the phone:
-      # https://github.com/vlandgor/Viz-pick-shift/releases/download/dev/viz-pick-shift-dev.apk
+      # https://vlandgor.github.io/Viz-pick-shift/viz-pick-shift-dev.apk
       - name: Publish the dev APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -182,6 +188,7 @@ jobs:
           gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Viz Pick Shift Dev" --notes "$NOTES"
           gh release upload dev "$RUNNER_TEMP/viz-pick-shift-dev.apk" --clobber
           gh release edit dev --prerelease --notes "$NOTES"
+          gh workflow run dev-web.yml --ref main
 
       - name: Remove keystore
         if: always()

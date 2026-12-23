@@ -3,6 +3,7 @@
 import { BATCH, LABELS, MAX_WAITING, RAR, SET_NAME } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
+import { inIosBrowser } from "../platform/ios";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, owned } from "../game/game";
 import { copyName, labelHTML } from "../render/label";
 import { render } from "./render";
@@ -58,13 +59,23 @@ export function askName(first = false) {
   locked = first;
   if (!first) $("nameIn").focus();
 }
+/** iPhone in a browser: how to add the game to the Home Screen. first = before the book is started */
+export function askInstall(first = false) {
+  openSheet(`<h2>Add Viz Pick to your Home Screen</h2>
+ <p>It opens like an app, and your labels stay safe. Safari can delete them if you skip a week.</p>
+ <ol class="how"><li>Open this page in Safari.</li><li>Tap Share. If you don't see it, tap ••• first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Viz Pick from your Home Screen.</li></ol>
+ ${first ? "" : `<p>The Home Screen app starts a new book. The one here stays in this browser.</p>`}
+ <button data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`, "Add to Home Screen");
+  locked = first;
+}
 export function nameDone() { locked = false; closeOver(); }
 
 const pctLast = (r: number) => BATCH[BATCH.length - 1][r];
 export function openMenu() {
   openSheet(`<h2>Viz Pick</h2><div class="menu">
  <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
- <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button></div>
+ <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button>${inIosBrowser() ? `
+ <button data-do="install"><span>Add to Home Screen</span></button>` : ""}</div>
  <h3>How it works</h3><ul class="how">
  <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
  <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>

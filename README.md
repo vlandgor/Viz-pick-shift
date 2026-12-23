@@ -62,7 +62,7 @@ The camera only works on `localhost` or over https.
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the QR scanner, sounds. |
 | `src/storage/` | The save (the whole game) in localStorage. |
-| `src/platform/` | Capacitor glue: the Android back button, and the dev channel. |
+| `src/platform/` | Capacitor glue: the Android back button, the dev channel, and the iPhone Home Screen check. |
 | `src/styles/app.css` | The look. Light only. |
 | `tests/` | Vitest tests for the rules and for swaps between two phones. |
 | `tools/` | The dev app's setup script and offline page, and the icon generator. |
@@ -82,11 +82,20 @@ newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
 - The header shows `DEV · <branch> · <commit>`, so you can see which build is running.
 - Offline, it shows a small "Retry" page instead of the game.
 
-**Install it** from the fixed link
-<https://github.com/vlandgor/Viz-pick-shift/releases/download/dev/viz-pick-shift-dev.apk>.
-The *Android build* workflow rebuilds it on every merge to `main` and publishes it to the
-`dev` pre-release. You only need a new APK when the native side changes (plugins,
-permissions, icons).
+**Links to share.** Both work for anyone, with no GitHub login, also when the repo is private
+(its own release link then needs one):
+
+- Android: <https://vlandgor.github.io/Viz-pick-shift/viz-pick-shift-dev.apk>
+- iPhone: <https://vlandgor.github.io/Viz-pick-shift/>, opened in Safari and added to the Home
+  Screen. The game shows the steps on the first start. The Home Screen app and Safari keep
+  separate saves, and Safari may delete its own after a week without a visit.
+
+The *Android build* workflow rebuilds the APK on every merge to `main` and publishes it to the
+`dev` pre-release; the *Dev web build* copies it from there onto the page. You only need a new
+APK when the native side changes (plugins, permissions, icons).
+
+Signing: the dev APK is signed with `android/app/dev.keystore`, which is committed on purpose,
+so a new dev APK installs over the old one and keeps the book. It's only for the dev app.
 
 **One-time setup:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 
@@ -125,9 +134,7 @@ variables → Actions*:
 | `ANDROID_KEY_ALIAS` | key alias |
 | `ANDROID_KEY_PASSWORD` | key password |
 
-Until they're set, the Dev APK is signed with a debug key that changes between runs, so a
-new Dev APK may need the old one uninstalled first. The keystore never goes in the
-repository; `.gitignore` blocks it.
+The upload keystore never goes in the repository; `.gitignore` blocks it.
 
 **Building locally** needs Node 22 and JDK 21: `npm ci`, then `npm run android:debug`.
 
