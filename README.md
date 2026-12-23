@@ -8,6 +8,9 @@ with the labels you print for the produce cooler. In the app it is just called *
 - **Collect.** The first set is the Produce cooler: 30 labels in five colours. New labels go in
   the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
   double printed).
+- **Reprint.** Five spares of one colour go back in the printer and come out as one random label
+  a colour higher. Five of the same label let you choose it, except for a legendary. The last
+  copy in the book can never go in.
 - **Swap.** Face to face, one spare for one spare. The phones scan each other's codes; there is
   no account and no server.
 
@@ -58,6 +61,7 @@ The camera only works on `localhost` or over https.
 | `src/config/data.ts` | Every tunable: labels, pictures, odds, misprints. |
 | `src/core/` | Data types and small helpers. |
 | `src/game/game.ts` | The rules: days, printing, book and spares. No DOM. |
+| `src/game/reprint.ts` | Reprinting spares into a better label. No DOM. |
 | `src/game/swap.ts` | The swap codes and the steps of a swap. No DOM. |
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the QR scanner, sounds. |

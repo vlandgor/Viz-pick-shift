@@ -4,7 +4,8 @@ import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
 import { S, count, def, hooks, justFinished, newGame, print } from "../game/game";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
-import { type Filter, batchDone, deal, feed, render, setDeal, setFilter, setWanted, wanted } from "./render";
+import { type Filter, batchDone, deal, feed, render, setDeal, setFilter, setSide, setWanted, wanted } from "./render";
+import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, toast } from "./screens";
 import { setSound, sfx, soundOn } from "./sound";
@@ -20,6 +21,14 @@ function printNext() {
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
   if (r >= 3) setTimeout(() => reveal(c, last ? "Last label" : "Look at that", isNew,
     `Only 1 batch in ${Math.round(100 / BATCH[BATCH.length - 1][r])} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), 1100);
+  else setTimeout(() => { if (isNew) sfx.pop(); if (r === 2) sfx.rare(2); checkFinished(); }, 800);
+}
+
+function runReprintNow() {
+  const res = runReprint(); render(); if (!res) return;
+  const { c, isNew } = res, r = def(c).r;
+  $("print").scrollTop = 0; sfx.print();
+  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, "Made from 5 of your spares.", () => { resetReprint(); render(); checkFinished(); }), 1100);
   else setTimeout(() => { if (isNew) sfx.pop(); if (r === 2) sfx.rare(2); checkFinished(); }, 800);
 }
 
@@ -47,10 +56,18 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: openMenu, close: closeOver,
   install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: () => { setSound(!soundOn()); openMenu(); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); newGame(n); batchDone(); show("home"); },
-  printFirst: () => { show("print"); ACTIONS.print($("print")); },
+  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); newGame(n); batchDone(); show("home"); },
+  printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
   batchDone,
+  side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },
+  toReprint: () => { setSide("reprint"); show("print"); },
+  reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); render(); },
+  reOut: b => { trayRemove(+b.dataset.k!); render(); },
+  reFill: b => { if (!trayFill(+b.dataset.r!)) toast("Misprints only go in if you tap them."); render(); },
+  rePick: b => { setPick(+b.dataset.id!); render(); },
+  reGo: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; runReprintNow(); },
+  reDone: () => { if (Date.now() < quiet) return; resetReprint(); render(); },
   filter: b => setFilter(b.dataset.f as Filter),
   label: b => openLabel(+b.dataset.id!),
   offerOf: b => {

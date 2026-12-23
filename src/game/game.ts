@@ -76,10 +76,14 @@ export function removeCopy(c: Copy) { S.have[c.id][c.v]--; }
 export function rollLabel(odds: number[]): Copy {
   let x = Math.random() * odds.reduce((a, b) => a + b, 0), r = 0;
   while (r < odds.length - 1 && x >= odds[r]) { x -= odds[r]; r++; }
-  const pool = LABELS.filter(l => l.r === r);
-  const v = Math.random() < MISPRINT_ODDS ? 1 + Math.floor(Math.random() * (MISPRINTS.length - 1)) : 0;
-  return { id: pool[Math.floor(Math.random() * pool.length)].id, v };
+  return rollOf(r);
 }
+/** a random label of one rarity */
+export function rollOf(r: number): Copy {
+  const pool = LABELS.filter(l => l.r === r);
+  return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollMisprint() };
+}
+export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor(Math.random() * (MISPRINTS.length - 1)) : 0;
 /** a batch is on the printer and not all of it is out yet */
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 

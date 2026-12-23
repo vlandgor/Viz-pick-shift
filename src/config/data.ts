@@ -28,6 +28,12 @@ export const MAX_WAITING = 3;
 export const MISPRINTS = ["", "Faded", "Crooked", "Cut off", "Double printed"];
 export const MISPRINT_ODDS = 0.05;
 
+/** a reprint: this many spares of one colour become one label a colour higher */
+export const REPRINT_COST = 5;
+/** spares of one single label let you choose the new one, up to this colour (index into RAR).
+ *  anything above it is always random, so the legendaries stay special */
+export const REPRINT_CHOOSE_MAX = 3;
+
 /** colours used in the pictures, one letter each ('.' = empty) */
 export const PALETTE: Record<string, string> = {
   r: "#e03131", m: "#a61e4d", p: "#f783ac", y: "#f5b700", o: "#f76707", g: "#2f9e44", l: "#8ce99a",

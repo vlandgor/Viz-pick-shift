@@ -6,6 +6,8 @@ import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, dayNo, def, labelOf, owned, printing, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, labelHTML, miniHTML } from "../render/label";
+import { canReprint } from "../game/reprint";
+import { reprintOut, reprintView } from "./reprint";
 import { type Tab, tab } from "./screens";
 
 const icon = (d: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -28,7 +30,7 @@ function home() {
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
  <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
  <div class="cd"><small>Your book</small><div class="rw"><h3>${SET_NAME}</h3>${S.finished ? `<span class="pill gold">★ Finished</span>` : pill()}</div>${bar()}
- <div class="ln2">${BOX}<span>${sp ? `${plural(sp, "spare")} to swap` : "No spares yet"}</span></div><div class="bt"><button data-tab="book">Open book</button><button data-tab="swap">Swap</button></div></div>`;
+ <div class="ln2">${BOX}<span>${sp ? `${plural(sp, "spare")} to swap or reprint` : "No spares yet"}</span></div><div class="bt"><button data-tab="book">Open book</button><button data-tab="swap">Swap</button></div></div>`;
 }
 
 /** a label is coming out: the slide plays once, and the last label stays up until Done */
@@ -38,15 +40,20 @@ export function feed() { live = true; }
 /** close the last label and show what the batch gave */
 export function batchDone() { live = false; render(); }
 const key = () => S.batch ? `${S.lastDay}/${S.waiting}/${S.batch.out}` : "";
-const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
+export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
+/** the Print tab has two sides: the daily batch, and reprinting spares */
+let side: "batch" | "reprint" = "batch";
+export function setSide(s: typeof side) { side = s; }
+const sides = () => `<div class="chips two">${([["batch", "Today's batch"], ["reprint", "Reprint spares"]] as const).map(([k, t]) => `<button data-do="side" data-s="${k}" aria-pressed="${side === k}">${t}</button>`).join("")}</div>`;
 function print() {
+  if (side === "reprint") return (reprintOut() ? "" : sides()) + reprintView();
   const b = S.batch;
   if (!b || (!printing() && !live)) {
     // nothing on the printer: what the last batch gave, and what comes next
     const got = b ? `<h1>Batch printed</h1><p class="sub">${plural(b.isNew.filter(Boolean).length, "new label")}, ${plural(b.isNew.filter(x => !x).length, "spare")}</p>
  <div class="gr five">${b.labels.map((c, k) => miniHTML(def(c), c, 1, `data-do="label" data-id="${c.id}"`, b.isNew[k] ? "fresh" : "")).join("")}</div>`
       : `<h1>Today's batch</h1><p class="sub">5 labels, the best one last</p>`;
-    return `${PRINTER_TOP}<div class="after">${got}</div><i class="grow"></i>${S.waiting
+    return `${sides()}${PRINTER_TOP}<div class="after">${got}</div><i class="grow"></i>${S.waiting
       ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
       : `<p class="sub">Your next batch comes tomorrow.</p><div class="bt"><button data-tab="book">Open book</button><button class="pri" data-tab="swap">Swap spares</button></div>`}`;
   }
@@ -69,7 +76,7 @@ function book() {
     return ls.length ? `<div class="sh"><i style="background:${RAR[r].c}"></i><b>${RAR[r].n}</b><span>${all.filter(l => count(l.id)).length} of ${all.length}</span></div>
  <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), count(l.id), `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
   }).join("");
-  return `<div class="rw"><h1>${SET_NAME}</h1>${pill()}</div>${bar()}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>
+  return `<div class="rw"><h1>${SET_NAME}</h1>${pill()}</div>${bar()}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint() ? `<button class="mt1" data-do="toReprint">Reprint 5 into a better label</button>` : ""}
  ${secs || `<p class="empty">${filter === "missing" ? "Nothing missing. You finished the set!" : "No spares yet. Print a few more batches."}</p>`}`;
 }
 
