@@ -3,6 +3,7 @@
 import { BATCH, LABELS, MAX_WAITING, RAR, REPRINT_COST, SET_NAME } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
+import { IS_DEV } from "../platform/dev";
 import { inIosBrowser } from "../platform/ios";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, owned } from "../game/game";
 import { copyName, labelHTML } from "../render/label";
@@ -75,7 +76,8 @@ export function openMenu() {
   openSheet(`<h2>Viz Pick</h2><div class="menu">
  <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
  <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button>${inIosBrowser() ? `
- <button data-do="install"><span>Add to Home Screen</span></button>` : ""}</div>
+ <button data-do="install"><span>Add to Home Screen</span></button>` : ""}${IS_DEV ? `
+ <button data-do="extra"><span>Print an extra batch</span><em>Dev only</em></button>` : ""}</div>
  <h3>How it works</h3><ul class="how">
  <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
  <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>

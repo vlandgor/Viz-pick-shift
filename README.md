@@ -84,6 +84,8 @@ newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
 - To try a branch on the phone before merging: Actions → *Dev web build* → *Run workflow*,
   and pick the branch. The next merge to `main` puts `main` back.
 - The header shows `DEV · <branch> · <commit>`, so you can see which build is running.
+- The menu (☰) has *Print an extra batch*: a batch on top of the daily ones. It doesn't use up
+  a waiting batch or move the next free one.
 - Offline, it shows a small "Retry" page instead of the game.
 
 **Links to share.** Both work for anyone, with no GitHub login, also when the repo is private
