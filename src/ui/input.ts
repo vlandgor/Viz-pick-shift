@@ -2,7 +2,8 @@
 import { BATCH } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
-import { S, count, def, hooks, justFinished, newGame, print } from "../game/game";
+import { S, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
+import { IS_DEV } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
 import { type Filter, batchDone, deal, feed, render, setDeal, setFilter, setSide, setWanted, wanted } from "./render";
 import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
@@ -59,6 +60,12 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); newGame(n); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
+  /** Dev build only (the menu has no button for it elsewhere) */
+  extra: () => {
+    if (!IS_DEV || Date.now() < quiet) return;
+    const ok = extraBatch(); setSide("batch"); show("print");
+    if (ok) ACTIONS.print($("print")); else toast("Finish this batch first, then print an extra one.");
+  },
   batchDone,
   side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },
   toReprint: () => { setSide("reprint"); show("print"); },

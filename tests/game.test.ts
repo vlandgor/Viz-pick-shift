@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BATCH, LABELS, MAX_WAITING, MISPRINTS, PALETTE, RAR } from "../src/config/data";
-import { S, addCopy, bookCopy, canGive, count, dayNo, def, justFinished, loadState, newDay, newGame, owned, print, printing, spareCount, spares, today } from "../src/game/game";
+import { S, addCopy, bookCopy, canGive, count, dayNo, def, extraBatch, justFinished, loadState, newDay, newGame, owned, print, printing, spareCount, spares, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -44,6 +44,21 @@ describe("printing", () => {
     }
     expect(n[4] / 20000).toBeCloseTo(0.1, 1); expect(n[3] / 20000).toBeCloseTo(0.25, 1);
     expect(mis / 100000).toBeCloseTo(0.05, 2);
+  });
+});
+
+describe("an extra batch (Dev build)", () => {
+  it("leaves the waiting batches and the next free one alone", () => {
+    const t = today(); S.waiting = MAX_WAITING;
+    for (let k = 0; k < 3; k++) { expect(extraBatch()).toBe(true); BATCH.forEach(() => print()); }
+    expect(owned() + spareCount()).toBe(15);
+    expect(S.waiting).toBe(MAX_WAITING); expect(S.lastDay).toBe(t);
+    S.waiting = 0; extraBatch(); BATCH.forEach(() => print());
+    expect(print()).toBeNull(); expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1);
+  });
+  it("never replaces a batch that is still printing", () => {
+    print(); const b = S.batch;
+    expect(extraBatch()).toBe(false); expect(S.batch).toBe(b);
   });
 });
 

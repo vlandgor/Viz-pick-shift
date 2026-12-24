@@ -87,12 +87,21 @@ export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor
 /** a batch is on the printer and not all of it is out yet */
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 
+const rollBatch = () => ({ labels: BATCH.map(rollLabel), out: 0, isNew: [] });
+/** Dev build only: put a batch on the printer that is not one of the daily ones. the waiting
+ *  batches and the day of the next free one stay as they are. false = finish the open batch first */
+export function extraBatch(): boolean {
+  if (printing()) return false;
+  S.batch = rollBatch();
+  return true;
+}
+
 /** print the next label: starts a waiting batch if none is running. the whole batch is rolled
  *  at the start and each label is yours as soon as it is out, so closing the app loses nothing */
 export function print(): Copy | null {
   if (!printing()) {
     if (S.waiting < 1) return null;
-    S.waiting--; S.batch = { labels: BATCH.map(rollLabel), out: 0, isNew: [] };
+    S.waiting--; S.batch = rollBatch();
   }
   const b = S.batch!, c = b.labels[b.out];
   b.isNew.push(addCopy(c)); b.out++;
