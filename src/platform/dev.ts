@@ -10,6 +10,8 @@ import { appPlugin } from "./native";
 export const IS_DEV = import.meta.env.VITE_CHANNEL === "dev";
 const COMMIT = String(import.meta.env.VITE_COMMIT || "local").slice(0, 7);
 const BRANCH = String(import.meta.env.VITE_BRANCH || "");
+/** which build is running, for the last line of the menu. empty outside the Dev build */
+export const BUILD = IS_DEV ? ["Dev build", BRANCH, COMMIT].filter(Boolean).join(" · ") : "";
 
 // GitHub Pages lets browsers cache the page for up to 10 minutes, so a fresh deploy can
 // open as the previous build. on start and on resume, ask for version.json (never cached);
@@ -33,10 +35,6 @@ function checkForUpdate() {
 
 export function initDev() {
   if (!IS_DEV) return;
-  // which commit is running: small in the header, with the branch as a tooltip
-  const tag = document.getElementById("devtag")!;
-  tag.textContent = "DEV " + COMMIT; tag.title = BRANCH;
-
   const App = appPlugin();
   if (App && App.addListener) App.addListener("resume", checkForUpdate);
   checkForUpdate();                            // a cold start can come from the cache too

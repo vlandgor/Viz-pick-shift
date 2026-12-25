@@ -3,7 +3,7 @@
 import { BATCH, LABELS, MAX_WAITING, RAR, REPRINT_COST, SET_NAME } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { IS_DEV } from "../platform/dev";
+import { BUILD, IS_DEV } from "../platform/dev";
 import { inIosBrowser } from "../platform/ios";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, owned } from "../game/game";
 import { copyName, labelHTML } from "../render/label";
@@ -77,7 +77,7 @@ export function openMenu() {
  <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
  <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button>${inIosBrowser() ? `
  <button data-do="install"><span>Add to Home Screen</span></button>` : ""}${IS_DEV ? `
- <button data-do="extra"><span>Print an extra batch</span><em>Dev only</em></button>` : ""}</div>
+ <button data-do="extra"><span>Print an extra batch</span></button>` : ""}</div>
  <h3>How it works</h3><ul class="how">
  <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
  <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
@@ -86,7 +86,7 @@ export function openMenu() {
  <li>Swap a spare with a coworker, one for one, any color for any color.</li>
  <li>About 1 label in 20 is a misprint, marked ★.</li></ul>
  <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>
- <p class="fine">Made for fun by Playcebo Games. This is not a work app. Version ${__APP_VERSION__}.</p>`, "Menu");
+ <p class="fine">Made for fun by Playcebo Games. This is not a work app. Version ${__APP_VERSION__}.${BUILD ? `<br>${esc(BUILD)}` : ""}</p>`, "Menu");
 }
 export function confirmWipe() {
   openSheet(`<h2>Start over?</h2><p>Your whole book (${owned()} of ${LABELS.length}) and all your spares will be gone for good.</p>

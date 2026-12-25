@@ -41,12 +41,20 @@ export const copyName = (c: Copy) => def(c).n + (c.v ? ` (${MISPRINTS[c.v].toLow
 /** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in a deal, "sm" on offer */
 export function labelHTML(c: Copy, size = "") {
   const l = def(c);
-  return `<div class="lab ${size}" style="--r:${RAR[l.r].c}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
+  return `<div class="lab ${size}" style="--r:${RAR[l.r].c};${fit(l.n)}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
  <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SET_NAME}</span><span>No. ${no(l)} / ${LABELS.length}</span></div></div>`;
 }
+
+/** about how wide a name is, in em of the label font, and when split over two lines. the
+ *  small labels shrink their name by it, so no name is ever cut off */
+const em = (s: string) => [...s].reduce((a, ch) => a + (ch === " " ? .25 : /[MW]/i.test(ch) ? .78 : /I/i.test(ch) ? .29 : /[EFL\d]/i.test(ch) ? .52 : /[AGHNO]/i.test(ch) ? .62 : .59), 0);
+const fit = (n: string) => {
+  const w = n.split(" "), two = Math.min(em(n), ...w.slice(1).map((_, k) => Math.max(em(w.slice(0, k + 1).join(" ")), em(w.slice(k + 1).join(" ")))));
+  return `--w:${em(n).toFixed(2)};--ww:${two.toFixed(2)}`;
+};
 
 /** a label in the book or in a list of spares. c = null for a missing one, n = number in the corner */
 export function miniHTML(l: LabelDef, c: Copy | null, n: number, attrs: string, cls = "") {
   const what = c ? `${copyName(c)}, ${RAR[l.r].n}${n > 1 ? `, ${n} copies` : ""}` : `${l.n}, missing`;
-  return `<button class="mi ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${n > 1 ? `<i>×${n}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
+  return `<button class="mi ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${n > 1 ? `<i>×${n}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
 }
