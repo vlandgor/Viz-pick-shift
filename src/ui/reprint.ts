@@ -4,7 +4,7 @@ import type { Copy } from "../core/types";
 import { count, def, labelOf } from "../game/game";
 import { canAdd, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
 import { labelHTML, miniHTML } from "../render/label";
-import { PRINTER_TOP } from "./render";
+import { PRINTER_TOP, foot } from "./render";
 
 let tray: Copy[] = [];
 /** the label chosen for 5 of the same */
@@ -37,7 +37,7 @@ function done() {
   const { c, isNew, fresh } = out!; out!.fresh = false;
   return `${PRINTER_TOP}<div class="feedbox"><div class="feed ${fresh ? "slide" : ""}">${labelHTML(c)}</div></div>
  <div class="note ${fresh ? "late" : ""}"><b>${isNew ? "New for your book" : "You already have this one"}</b><span>${c.v ? `And it's a misprint: ${MISPRINTS[c.v].toLowerCase()}!` : isNew ? "It's stuck in and safe." : "It goes to your spares."}</span></div>
- <i class="grow"></i><button class="pri" data-do="reDone">Done</button>`;
+ ${foot(`<button class="pri" data-do="reDone">Done</button>`)}`;
 }
 
 export function reprintView(): string {
@@ -64,5 +64,5 @@ export function reprintView(): string {
     : `<button class="pri" data-do="reGo">${res.choose ? `Reprint as ${labelOf(pick!)!.n}` : `Reprint for a random ${RAR[res.r].n}`}</button>`;
   const lead = `<p class="lead">Put in ${REPRINT_COST} spares of one color and get a random label a color higher. With ${REPRINT_COST} of the same label you choose it, except for a legendary.</p>`;
   return `<div class="wide">${res?.choose ? "" : lead}${body}</div><i class="grow"></i>
- <div class="dock"><div class="gr five">${slots}</div>${go}</div>`;
+ <div class="foot dock"><div class="gr five">${slots}</div>${go}</div>`;
 }
