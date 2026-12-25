@@ -3,6 +3,6 @@
   "appName": "Viz Pick Shift",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#0071dc"
+    "backgroundColor": "#0053e2"
   }
 }
