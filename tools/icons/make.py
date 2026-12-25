@@ -1,68 +1,79 @@
-"""Draws the Android launcher icons in code: python3 tools/icons/make.py (needs Pillow).
+"""Draws the app icon in code: python3 tools/icons/make.py (needs Pillow).
 
-A white viz-pick label with a purple two-block code and a yellow strip, on the game's blue.
+The pixel whale from the book, white with a gold spout, on the app's blue.
 Writes the adaptive icon foreground plus legacy square and round icons for every density,
-and the web page's Home Screen icons in public/.
-Placeholder art until there is a real icon."""
+the web page's Home Screen icons and the favicon in public/."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "android/app/src/main/res"
-BLUE, WHITE, PURPLE, YELLOW = "#0071dc", "#ffffff", "#8e44ec", "#ffc220"
+BLUE, WHITE, NAVY, YELLOW = "#0053e2", "#ffffff", "#0a1f5c", "#ffc220"
 DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
-# the two code blocks' lit pixels, on an 8x8 grid each
-BLOCK_A = ["........", ".###....", ".#.##...", ".####...", "...###..", "....#...", "..###...", "........"]
-BLOCK_B = ["........", "..##....", ".####...", "..#.##..", "..####..", ".##.....", "..##....", "........"]
+INK = {"#": WHITE, "o": NAVY, "y": YELLOW}
+WHALE = [
+    "...y.y........",
+    "....y.........",
+    "...........#.#",
+    "..#####....###",
+    ".########...#.",
+    "###########.#.",
+    "##o##########.",
+    "#############.",
+    ".###########..",
+    "..#########...",
+]
+COLS, ROWS = len(WHALE[0]), len(WHALE)
+PIXEL = 0.048  # one whale pixel, as a share of the icon's visible width
 
 
-def label(d: ImageDraw.ImageDraw, x: float, y: float, w: float):
-    """the label, w wide, top-left at x,y"""
-    h = w * 0.72
-    r = w * 0.08
-    d.rounded_rectangle([x, y, x + w, y + h], r, fill=WHITE)
-    pad = w * 0.1
-    bw = (w - pad * 3) / 2
-    for i, pat in enumerate((BLOCK_A, BLOCK_B)):
-        bx, by = x + pad + i * (bw + pad), y + pad
-        d.rectangle([bx, by, bx + bw, by + bw], fill=PURPLE)
-        px = bw / 8
-        for row, line in enumerate(pat):
-            for col, ch in enumerate(line):
-                if ch == "#":
-                    d.rectangle([bx + col * px, by + row * px, bx + (col + 1) * px - 0.5, by + (row + 1) * px - 0.5], fill=WHITE)
-    sy = y + pad + bw + pad * 0.6
-    d.rectangle([x + pad, sy, x + w - pad, min(y + h - pad * 0.5, sy + w * 0.07)], fill=YELLOW)
+def whale(im: Image.Image, visible: float) -> Image.Image:
+    """the whale in the middle. Its pixels are whole screen pixels, so the edges stay sharp"""
+    d = ImageDraw.Draw(im)
+    s = max(1, round(visible * PIXEL))
+    ox, oy = round((im.width - COLS * s) / 2), round((im.height - ROWS * s) / 2)
+    for y, row in enumerate(WHALE):
+        for x, ch in enumerate(row):
+            if ch in INK:
+                d.rectangle([ox + x * s, oy + y * s, ox + (x + 1) * s - 1, oy + (y + 1) * s - 1], fill=INK[ch])
+    return im
 
 
-def draw(size: int, scale: int, content: float, bg: bool, round_: bool) -> Image.Image:
-    big = size * scale
+def plate(size: int, round_: bool) -> Image.Image:
+    """the blue shape behind the whale on phones without adaptive icons"""
+    big = size * 4
     im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    if bg:
-        if round_:
-            d.ellipse([0, 0, big - 1, big - 1], fill=BLUE)
-        else:
-            d.rounded_rectangle([0, 0, big - 1, big - 1], big * 0.16, fill=BLUE)
-    w = big * content
-    label(d, (big - w) / 2, (big - w * 0.72) / 2, w)
+    if round_:
+        d.ellipse([0, 0, big - 1, big - 1], fill=BLUE)
+    else:
+        d.rounded_rectangle([0, 0, big - 1, big - 1], big * 0.16, fill=BLUE)
     return im.resize((size, size), Image.LANCZOS)
 
 
 for name, k in DENS.items():
     out = RES / f"mipmap-{name}"
     out.mkdir(parents=True, exist_ok=True)
-    # adaptive foreground: 108dp canvas, keep the art inside the 66dp safe zone
-    draw(round(108 * k), 4, 0.58, False, False).save(out / "ic_launcher_foreground.png")
-    draw(round(48 * k), 4, 0.66, True, False).save(out / "ic_launcher.png")
-    draw(round(48 * k), 4, 0.6, True, True).save(out / "ic_launcher_round.png")
+    # adaptive foreground: a 108dp canvas of which the phone shows the middle 72dp
+    fg = Image.new("RGBA", (round(108 * k),) * 2, (0, 0, 0, 0))
+    whale(fg, 72 * k).save(out / "ic_launcher_foreground.png")
+    whale(plate(round(48 * k), False), 48 * k).save(out / "ic_launcher.png")
+    whale(plate(round(48 * k), True), 48 * k).save(out / "ic_launcher_round.png")
 
 # the web page's icons, for a phone's Home Screen: full squares, the phone rounds the corners
 for px in (180, 192, 512):
-    im = Image.new("RGB", (px * 4, px * 4), BLUE)
-    label(ImageDraw.Draw(im), px * 4 * 0.17, px * 4 * (1 - 0.66 * 0.72) / 2, px * 4 * 0.66)
-    im.resize((px, px), Image.LANCZOS).save(ROOT / f"public/icon-{px}.png")
+    whale(Image.new("RGB", (px, px), BLUE), px).save(ROOT / f"public/icon-{px}.png")
+
+# the favicon: 18 units wide, so the whale stays readable in a browser tab
+paths = "".join(
+    f'<path fill="{color}" d="'
+    + "".join(f"M{x + 2} {y + 4}h1v1h-1z" for y, row in enumerate(WHALE) for x, ch in enumerate(row) if ch == key)
+    + '"/>'
+    for key, color in INK.items())
+(ROOT / "public/icon.svg").write_text(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">'
+    f'<rect width="18" height="18" rx="4" fill="{BLUE}"/><g shape-rendering="crispEdges">{paths}</g></svg>\n')
 
 (RES / "values/ic_launcher_background.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0071DC</color>\n</resources>\n')
+    f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{BLUE.upper()}</color>\n</resources>\n')
 print("icons written to", RES)

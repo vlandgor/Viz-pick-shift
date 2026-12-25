@@ -146,6 +146,6 @@ The upload keystore never goes in the repository; `.gitignore` blocks it.
 
 ## Icon
 
-The launcher icon and splash are placeholder art drawn in code by
-`python3 tools/icons/make.py` (needs Pillow): a white label with a purple two-block code on
-the game's blue. `public/icon.svg` is the web favicon.
+The icon is the pixel whale from the book on the app's blue. `python3 tools/icons/make.py` (needs
+Pillow) draws every size of it: the Android launcher and splash, the web page's Home Screen icons
+and the favicon, `public/icon.svg`.
