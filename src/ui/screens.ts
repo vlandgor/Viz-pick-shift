@@ -111,14 +111,14 @@ export function plainSpare(id: number): Copy | null {
 }
 
 /** the big dark blue moment: a great label, or one you just got in a swap */
-export function reveal(c: Copy, small: string, isNew: boolean, note: string, then?: () => void) {
+export function reveal(c: Copy, small: string, isNew: boolean, note: string, then?: () => void, chime = () => sfx.rare(def(c).r)) {
   const r = def(c).r;
   $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl")}</div>
  <div class="new">${isNew ? "✓ New for your book" : "You already have this one"}</div><p class="odd">${note}</p><i class="grow"></i>
- <button data-do="close">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
+ <button data-do="stick">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
   $("reveal").setAttribute("aria-label", copyName(c));
   afterReveal = then ?? null;
-  $("reveal").classList.add("on"); sfx.rare(r);
+  $("reveal").classList.add("on"); chime();
 }
 export function showFinished() {
   $("reveal").innerHTML = `<p>All ${LABELS.length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>

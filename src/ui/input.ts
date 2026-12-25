@@ -14,6 +14,12 @@ import { setSound, sfx, soundOn } from "./sound";
 /** celebrate a full book, once */
 const checkFinished = () => { if (justFinished()) { showFinished(); return true; } return false; };
 
+/** the sounds of an ordinary label once it is out of the printer */
+function landed(isNew: boolean, r: number) {
+  if (isNew) sfx.book();
+  if (!checkFinished() && r === 2) sfx.rare(2);
+}
+
 function printNext() {
   feed();
   const c = print(); if (!c) return;
@@ -22,7 +28,7 @@ function printNext() {
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
   if (r >= 3) setTimeout(() => reveal(c, last ? "Last label" : "Look at that", isNew,
     `Only 1 batch in ${Math.round(100 / BATCH[BATCH.length - 1][r])} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), 1100);
-  else setTimeout(() => { if (isNew) sfx.pop(); if (r === 2) sfx.rare(2); checkFinished(); }, 800);
+  else setTimeout(() => landed(isNew, r), 800);
 }
 
 function runReprintNow() {
@@ -30,7 +36,7 @@ function runReprintNow() {
   const { c, isNew } = res, r = def(c).r;
   $("print").scrollTop = 0; sfx.print();
   if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, "Made from 5 of your spares.", () => { resetReprint(); render(); checkFinished(); }), 1100);
-  else setTimeout(() => { if (isNew) sfx.pop(); if (r === 2) sfx.rare(2); checkFinished(); }, 800);
+  else setTimeout(() => landed(isNew, r), 800);
 }
 
 /** a scanned or typed code. true = the scanner can close */
@@ -41,22 +47,21 @@ function onCode(text: string): boolean {
     if (S.offer) setDeal({ d: { ...res.from, give: { id: S.offer.id, v: S.offer.v } }, yes: false }); else setWanted(res.from);
   } else if (res.k === "yes") setDeal({ d: res.deal, yes: true });
   else setDeal(null);
-  sfx.pop(); show("swap");
-  if (res.k === "done") got(res.deal.get, res.deal.name);
+  show("swap");
+  if (res.k === "done") got(res.deal.get, res.deal.name); else sfx.slip();
   return true;
 }
 function got(c: Copy, from: string) {
-  sfx.swap();
   // the label is already in: it is new if this is the only copy
-  reveal(c, `From ${esc(from)}`, count(c.id) === 1, "Swap done. Nice trade!", checkFinished);
+  reveal(c, `From ${esc(from)}`, count(c.id) === 1, "Swap done. Nice trade!", checkFinished, sfx.swap);
 }
 
 /** a printed label has to be seen before the next one: ignore taps while it slides out */
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
-  menu: openMenu, close: closeOver,
+  menu: openMenu, close: closeOver, stick: () => { sfx.book(); closeOver(); },
   install: () => askInstall(), playHere: () => askName(true),
-  rename: () => askName(), sound: () => { setSound(!soundOn()); openMenu(); },
+  rename: () => askName(), sound: () => { setSound(!soundOn()); sfx.tap(); openMenu(); },
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); newGame(n); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
@@ -64,17 +69,17 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   extra: () => {
     if (!IS_DEV || Date.now() < quiet) return;
     const ok = extraBatch(); setSide("batch"); show("print");
-    if (ok) ACTIONS.print($("print")); else toast("Finish this batch first, then print an extra one.");
+    if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then print an extra one."); }
   },
   batchDone,
   side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },
   toReprint: () => { setSide("reprint"); show("print"); },
-  reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); render(); },
-  reOut: b => { trayRemove(+b.dataset.k!); render(); },
-  reFill: b => { if (!trayFill(+b.dataset.r!)) toast("Misprints only go in if you tap them."); render(); },
+  reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); sfx.slip(); render(); },
+  reOut: b => { sfx.slip(); trayRemove(+b.dataset.k!); render(); },
+  reFill: b => { sfx.slip(); if (!trayFill(+b.dataset.r!)) toast("Misprints only go in if you tap them."); render(); },
   rePick: b => { setPick(+b.dataset.id!); render(); },
   reGo: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; runReprintNow(); },
-  reDone: () => { if (Date.now() < quiet) return; resetReprint(); render(); },
+  reDone: () => { if (Date.now() < quiet) return; sfx.tap(); resetReprint(); render(); },
   filter: b => setFilter(b.dataset.f as Filter),
   label: b => openLabel(+b.dataset.id!),
   offerOf: b => {
@@ -92,24 +97,29 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   yesDeal: () => {
     if (!deal) return;
     const { d, yes } = deal; setDeal(null);
-    if (!(yes ? confirm(d) : sayYes(d))) { toast("That label isn't a spare any more."); render(); return; }
-    if (yes) { sfx.swap(); checkFinished(); }
+    if (!(yes ? confirm(d) : sayYes(d))) { toast("That label isn't a spare any more."); sfx.no(); render(); return; }
+    if (!yes) sfx.tap(); else if (!checkFinished()) sfx.swap();
     $("swap").scrollTop = 0;
   },
   cancelSwap: () => { cancelPending(); toast("Swap cancelled. You kept your label."); },
   closeSwap: closeClosing,
 };
 
+/** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
+const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
+
 export function initInput() {
   document.addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab],[data-do]"); if (!b) return;
+    // the dark area behind a panel is not a button
+    if (b.id !== "scrim" && !OWN_SOUND.has(b.dataset.do ?? "")) sfx.tap();
     if (b.dataset.tab) show(b.dataset.tab as Tab); else ACTIONS[b.dataset.do!]?.(b);
   });
   document.addEventListener("submit", e => {
     e.preventDefault();
     if ((e.target as HTMLElement).id === "typed") { onCode(($("codeIn") as HTMLInputElement).value); return; }
     const n = ($("nameIn") as HTMLInputElement).value.trim(); if (!n) { $("nameIn").focus(); return; }
-    S.name = n.slice(0, 14); nameDone(); hooks.changed();
+    sfx.tap(); S.name = n.slice(0, 14); nameDone(); hooks.changed();
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeOver(); });
 }

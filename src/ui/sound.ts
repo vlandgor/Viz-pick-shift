@@ -1,8 +1,11 @@
-// Small synthesized sounds (no audio files): the printer, a chime for a rare label, a pop when a
-// label goes in the book, and a little tune for a finished swap. The menu turns them off; the
-// choice is kept on the device.
+// Small synthesized sounds (no audio files, no music). The game should sound like paper and a
+// little label printer on a desk, not like an arcade: short, quiet, rounded off, nothing buzzy.
+// Noise is paper and buttons; soft bell notes are kept for a great label, a swap and a full book.
+// The menu turns them off; the choice is kept on the device.
 const KEY = "vizpick-sound";
 let ctx: AudioContext | null = null;
+let out: AudioNode;
+let hiss: AudioBuffer;
 let on = (() => { try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; } })();
 
 export const soundOn = () => on;
@@ -14,30 +17,64 @@ export function setSound(v: boolean) {
 function ac() {
   if (!on) return null;
   try {
-    ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    if (!ctx) {
+      // iPhone: respect the silent switch and don't stop the player's own music
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = "ambient";
+      ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      // everything goes through one soft low-pass, so nothing is ever sharp
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 5200; lp.Q.value = 0.5; lp.connect(ctx.destination); out = lp;
+      hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = hiss.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+    }
+    // "suspended" before the first tap, "interrupted" after a phone call on an iPhone
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     return ctx;
   } catch (e) { return null; }
 }
 
-/** one note: frequency (Hz), start delay and length (s), waveform, volume */
-function tone(f: number, at: number, len: number, type: OscillatorType = "sine", vol = 0.12, f2?: number) {
-  const c = ac(); if (!c) return;
-  const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t);
-  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len);
+/** a volume that rises to vol in `rise` seconds and fades out by `len` */
+function env(c: AudioContext, t: number, len: number, vol: number, rise: number) {
+  const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(vol, t + rise);
   g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + len + 0.02);
+  g.connect(out); return g;
 }
+/** one soft note: frequency (Hz), start delay and length (s), volume */
+function note(f: number, at: number, len: number, vol: number, rise = 0.008) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + at, o = c.createOscillator();
+  o.frequency.value = f; o.connect(env(c, t, len, vol, rise)); o.start(t); o.stop(t + len + 0.02);
+}
+/** a breath of filtered noise around a frequency: paper, or a small click */
+function paper(f: number, at: number, len: number, vol: number, rise = 0.004, q = 0.8) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + at, s = c.createBufferSource(), bp = c.createBiquadFilter();
+  s.buffer = hiss; s.loop = true;
+  bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
+  s.connect(bp).connect(env(c, t, len, vol, rise)); s.start(t, Math.random() * 0.9); s.stop(t + len + 0.02);
+}
+/** a bell note with a faint octave on top */
+function bell(f: number, at: number, vol: number, len = 1) { note(f, at, len, vol); note(f * 2, at, len * 0.4, vol * 0.18); }
 
 export const sfx = {
-  print() { for (let k = 0; k < 7; k++) tone(k % 2 ? 170 : 210, k * 0.085, 0.06, "square", 0.025); },
-  pop() { tone(420, 0, 0.09, "sine", 0.14, 880); },
-  rare(ri: number) {
-    [523, 659, 784, 1047, 1319].slice(0, 1 + ri).forEach((f, k) => tone(f, k * 0.08, 0.35, "triangle", 0.08));
+  /** any button or tab */
+  tap() { note(560 + Math.random() * 40, 0, 0.055, 0.045, 0.004); paper(2100, 0, 0.022, 0.05, 0.002); },
+  /** a label put in or taken out of the reprint tray */
+  slip() { paper(2600 + Math.random() * 300, 0, 0.09, 0.09, 0.025); },
+  /** the printer feeds a label: nine small steps, in time with .slide in app.css, over a low hum */
+  print() {
+    for (let k = 0; k < 9; k++) paper(k % 2 ? 1500 : 1650, k * 0.089, 0.075, 0.075, 0.018);
+    note(196, 0, 0.86, 0.022, 0.08); note(392, 0, 0.86, 0.01, 0.08);
   },
-  swap() { [784, 988, 1175].forEach((f, k) => tone(f, k * 0.09, 0.25, "sine", 0.1)); },
-  no() { tone(170, 0, 0.2, "sawtooth", 0.05, 110); },
+  /** a new label is smoothed into the book */
+  book() { paper(1900, 0, 0.16, 0.08, 0.05); note(300, 0.09, 0.1, 0.07, 0.006); },
+  /** a Rare (2), Epic (3) or Legendary (4) label: one more note for each */
+  rare(r: number) { [523, 659, 784, 1047].slice(0, Math.max(1, r)).forEach((f, k) => bell(f, 0.08 + k * 0.14, 0.07)); },
+  /** a swap went through: one for one, two notes */
+  swap() { bell(587, 0, 0.065, 0.7); bell(784, 0.16, 0.065, 0.9); },
+  /** that didn't work */
+  no() { note(330, 0, 0.14, 0.07, 0.012); note(277, 0.13, 0.2, 0.07, 0.012); },
 };
