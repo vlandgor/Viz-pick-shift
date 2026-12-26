@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BATCH, LABELS, MAX_WAITING, MISPRINTS, PALETTE, RAR, SETS } from "../src/config/data";
-import { S, addCopy, bookCopy, canGive, chooseSet, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
+import { S, addCopy, bookCopy, canGive, chooseSet, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -66,7 +66,7 @@ describe("choosing a set", () => {
   });
 });
 
-describe("an extra batch (Dev build)", () => {
+describe("an extra batch (dev options)", () => {
   it("leaves the waiting batches and the next free one alone", () => {
     const t = today(); S.waiting = MAX_WAITING;
     for (let k = 0; k < 3; k++) { expect(extraBatch()).toBe(true); BATCH.forEach(() => print()); }
@@ -78,6 +78,38 @@ describe("an extra batch (Dev build)", () => {
   it("never replaces a batch that is still printing", () => {
     print(); const b = S.batch;
     expect(extraBatch()).toBe(false); expect(S.batch).toBe(b);
+  });
+});
+
+describe("a show pack (dev options)", () => {
+  it("is a normal batch with a clean legendary last, and only there", () => {
+    for (let k = 0; k < 300; k++) {
+      expect(extraBatch(true)).toBe(true);
+      const cs = BATCH.map(() => print()!);
+      expect(cs.map(c => def(c).r)).toEqual([0, 0, 0, 1, 4]); expect(cs[4].v).toBe(0);
+    }
+    expect(S.waiting).toBe(1);
+  });
+  it("both packs come from the chosen set", () => SETS.forEach((_, s) => [false, true].forEach(show => {
+    chooseSet(s); extraBatch(show); BATCH.forEach(() => expect(setOf(print()!.id)).toBe(s));
+  })));
+});
+
+describe("unlock everything (dev options)", () => {
+  it("shows a full book, makes no spares, and gives the real book back", () => {
+    addCopy({ id: 1, v: 2 }); addCopy({ id: 1, v: 0 });
+    const real = JSON.stringify(S.have);
+    S.unlocked = true;
+    expect(owned()).toBe(LABELS.length); expect(collected()).toBe(1);
+    LABELS.forEach(l => expect(bookCopy(l.id)).toEqual({ id: l.id, v: l.id === 1 ? 2 : 0 }));
+    expect(spareCount()).toBe(1); expect(canGive({ id: 30, v: 0 })).toBe(false);
+    expect(spares().every(c => c.id === 1)).toBe(true); expect(justFinished()).toBeNull();
+    S.unlocked = false;
+    expect(owned()).toBe(1); expect(JSON.stringify(S.have)).toBe(real);
+  });
+  it("a label printed meanwhile still counts as new and stays", () => {
+    S.unlocked = true; expect(addCopy({ id: 5, v: 0 })).toBe(true); expect(canGive({ id: 5, v: 0 })).toBe(false);
+    S.unlocked = false; expect(count(5)).toBe(1);
   });
 });
 

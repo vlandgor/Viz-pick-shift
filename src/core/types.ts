@@ -41,4 +41,6 @@ export interface GameState {
   /** for each set, how many labels it had when you finished it (0 or empty = not yet), so a set
    *  that grows can be finished again */
   done: number[];
+  /** dev option: the book shows every label. `have` stays the real book */
+  unlocked?: boolean;
 }
