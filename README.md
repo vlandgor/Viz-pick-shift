@@ -107,7 +107,7 @@ this repository. Its book is separate from the Dev app's; the two can swap label
 
 ## Dev options
 
-Both apps have them in the menu (☰). In Viz Pick they are hidden: tap the version line at the
+Both apps have them in the menu (☰), under Settings. In Viz Pick they are hidden: tap the version line at the
 bottom of the menu 5 times and type the code to show them, and tap 5 times more to hide them. Only the
 code's SHA-256 is in the repo (`src/platform/dev.ts`). For a new code, put the output of
 `printf %s 'newcode' | sha256sum` there, in small letters.
@@ -133,8 +133,8 @@ newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
   change, so a reload loses nothing.
 - To try a branch on the phone before merging: Actions → *Dev web build* → *Run workflow*,
   and pick the branch. The next merge to `main` puts `main` back.
-- The last line of the menu shows `Dev build · <branch> · <commit>`, so you can see which build is running.
-- The menu (☰) always shows the dev options (above).
+- The last line of every menu page shows `Dev build · <branch> · <commit>`, so you can see which build is running.
+- Settings in the menu (☰) always shows the dev options (above).
 - Offline, it shows a small "Retry" page instead of the game.
 
 **Links to share.** Both work for anyone, with no GitHub login, also when the repo is private

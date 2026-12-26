@@ -13,7 +13,7 @@
 html,body{height:100%;overflow:hidden}
 body{font:400 16px/1.35 "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
-.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff;position:relative}
+.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden}
 header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 16px 0 4px;height:calc(56px + max(8px,env(safe-area-inset-top)));font-size:20px;box-shadow:0 1px 5px #0003;z-index:2}
 header b{font-weight:800}
 .burger{all:unset;cursor:pointer;width:48px;height:48px;display:grid;place-items:center}
@@ -144,10 +144,18 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}.scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:50%;bottom:0;width:min(480px,100%);max-height:88dvh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}
 .sheet.on{transform:translate(-50%,0);visibility:visible}.sheet p{margin:8px 0 16px;color:#46474a}.sheet h3{margin-top:24px}.sheet input{margin-bottom:12px}
-.menu{margin-top:12px;border-top:1px solid var(--line)}.menu button{border:0;border-bottom:1px solid var(--line);border-radius:0;justify-content:space-between;padding:0;font-weight:600}.menu em{font-style:normal;color:var(--soft)}
+/* the menu */
+.drawer{position:absolute;left:0;top:0;bottom:0;width:min(89%,400px);background:#f4f6fa;display:flex;flex-direction:column;transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}.drawer.on{transform:none;visibility:visible;box-shadow:4px 0 24px #0003}
+.drawer header{gap:0;padding-left:16px;padding-right:4px}.drawer header:has([data-do=menuBack]){padding-left:4px}.drawer header .burger:last-child{margin-left:auto}
+.in{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.in>*{flex:none}
+.in h3{font-size:16px;font-weight:700;margin:8px 0}.in .fine{font-size:12px;color:var(--soft);text-align:center;padding:4px 0}.in .fine:nth-last-child(2){margin-top:auto}
+.in .ln2{margin-bottom:12px}.in .ln2 button{flex:none;min-height:40px;padding:0 16px;font-size:14px}.who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:16px}.stats b{display:block;font-size:20px;line-height:1.25}.stats span{font-size:12px;color:var(--soft)}.stats div+div{border-left:1px solid var(--line)}
+.rows{padding:0 16px}.rows button{border:0;border-radius:0;padding:0;min-height:56px;justify-content:flex-start;gap:12px;text-align:left;font-weight:400;background:none}.rows button+button{border-top:1px solid var(--line)}.rows span{flex:1}.rows .ic:last-child{width:20px;height:20px;color:var(--soft)}.big button{min-height:64px;font-weight:700}.big .ic:first-child{color:var(--blue)}
+.tog{flex:none;width:48px;height:28px;border-radius:99px;background:#74767c;position:relative;transition:background .15s}.tog::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}[aria-checked=true] .tog{background:var(--blue)}[aria-checked=true] .tog::after{transform:translateX(20px)}
+.odds{display:flex;align-items:center;gap:12px;margin-top:12px}.odds i{width:12px;height:12px;border-radius:50%}.odds b{margin-left:auto}.in .how{margin:0}.in .steps{margin:0}.in .steps li:last-child{padding-bottom:0}
 .steps{list-style:none;counter-reset:n;padding:0;margin:12px 0}.steps li{counter-increment:n;position:relative;padding:0 0 12px 44px;min-height:44px;color:#46474a}.steps b{display:block;color:var(--ink)}.steps li::before{content:counter(n);position:absolute;left:0;top:4px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;line-height:32px;text-align:center}
-.more summary{cursor:pointer;padding:12px 0;font-weight:600;text-decoration:underline}
-.how{padding-left:20px;margin:8px 0 16px}.how li{margin:4px 0}.sheet .fine{font-size:12px;margin:12px 0 0}
+.how{padding-left:20px;margin:8px 0 16px}.how li{margin:4px 0}
 .full{position:fixed;inset:0;margin:0 auto;max-width:480px;display:none;z-index:7;color:#fff}.full.on{display:flex}
 .fly{position:fixed;z-index:8;pointer-events:none;will-change:transform}
 #reveal{flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 43%,var(--glow,#1a4fc4) 0,var(--deep,var(--navy)) 58%);animation:late .25s}
@@ -163,7 +171,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .scantop button{width:48px;padding:0;background:none;border:0;color:#fff;font-size:20px}
 .scanbox{background:#fff;color:var(--ink);padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0}.scanbox p{text-align:center;margin-bottom:12px;min-height:40px}.scanbox div{display:flex;gap:8px}.scanbox button{width:80px}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:8px;padding:12px 16px;width:max-content;max-width:88%;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.on{opacity:1;transform:translate(-50%,0)}
-@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 /* the whole swap card stays above the scan button */
 @media(max-height:850px){.qr{width:176px}.off,.qc{padding:12px 16px}.dl .lab.md{width:172px;--em:0px}.dl .ln em{display:none}.dl{padding:8px 16px}}
 /* less tall phones: a swap fits without scrolling */

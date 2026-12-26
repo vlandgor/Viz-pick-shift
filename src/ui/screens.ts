@@ -1,18 +1,17 @@
-// What is on screen: the five tabs, and what can open over them (a panel from the bottom, a
-// full-screen reveal, the scanner).
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST, SETS } from "../config/data";
+// What is on screen: the five tabs, and what can open over them (the menu from the left, see
+// menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
+import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { BUILD, devOptions } from "../platform/dev";
-import { inIosBrowser } from "../platform/ios";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { render } from "./render";
 import { reprintBack } from "./reprint";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
-import { sfx, soundOn } from "./sound";
-import { buzz, buzzOn, canBuzz } from "./buzz";
+import { sfx } from "./sound";
+import { buzz } from "./buzz";
+import { menuBack } from "./menu";
 
 export type Tab = "home" | "print" | "book" | "reprint" | "swap";
 export const TABS: Tab[] = ["home", "print", "book", "reprint", "swap"];
@@ -35,15 +34,16 @@ let afterReveal: (() => void) | null = null;
 
 export function closeOver() {
   if (locked) return;
-  $("sheet").classList.remove("on"); $("scrim").classList.remove("on");
+  ["sheet", "menu", "scrim"].forEach(id => $(id).classList.remove("on"));
   if (isOn("scan")) { stopScan(); $("scan").classList.remove("on"); }
   if (isOn("reveal")) { $("reveal").classList.remove("on"); const f = afterReveal; afterReveal = null; f?.(); }
 }
 /** a reload now would interrupt something */
-export const busy = () => ["sheet", "reveal", "scan"].some(isOn);
+export const busy = () => ["menu", "sheet", "reveal", "scan"].some(isOn);
 /** the Android back button. false = nothing left to close, so leave the app */
 export function back(): boolean {
   if (locked) return false;
+  if (isOn("menu") && menuBack()) return true;
   if (busy()) { closeOver(); return true; }
   if (tab === "reprint" && reprintBack()) { render(); return true; }
   if (tab !== "home") { show("home"); return true; }
@@ -51,6 +51,7 @@ export function back(): boolean {
 }
 
 function openSheet(html: string, label: string) {
+  $("menu").classList.remove("on");
   $("sheet").innerHTML = html; $("sheet").setAttribute("aria-label", label);
   $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("sheet").scrollTop = 0;
 }
@@ -80,33 +81,6 @@ export function askCode() {
   openSheet(`<form id="devForm"><h2>Dev options</h2><p>Type the code to turn them on.</p>
  <input id="devIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code"><button class="pri">Turn on</button></form>`, "Dev options");
   $("devIn").focus();
-}
-export function openMenu() {
-  openSheet(`<h2>Viz Pick</h2><div class="menu">
- <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
- <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button>${canBuzz() ? `
- <button data-do="buzz"><span>Vibration</span><em>${buzzOn() ? "On" : "Off"}</em></button>` : ""}${inIosBrowser() ? `
- <button data-do="install"><span>Add to Home Screen</span></button>` : ""}</div>
- ${devOptions() ? `<h3>Dev options</h3><div class="menu">
- <button data-do="unlock" role="switch" aria-checked="${!!S.unlocked}"><span>Unlock everything</span><em>${S.unlocked ? "On" : "Off"}</em></button>
- <button data-do="extra"><span>Get a regular pack</span><em>Random labels</em></button>
- <button data-do="showPack"><span>Get a show pack</span><em>Legendary last</em></button></div>` : ""}
- <h3>How it works</h3><ol class="steps">
- <li><b>Print</b>${BATCH_SIZE} random labels every day. Any of them can be the big one.</li>
- <li><b>Collect</b>New labels fill your book. Extra copies are spares.</li>
- <li><b>Swap</b>Trade spares with a coworker, or reprint them into a better one.</li></ol>
- <details class="more"><summary>Odds and details</summary><ul class="how">
- <li>Each label: ${RAR.map((x, r) => `${x.n} ${ODDS[r]}%`).join(", ")}.</li>
- <li>A batch is never all Common.</li>
- <li>After ${LEGENDARY_AFTER} batches in a row without a Legendary, the next one has one. Yours so far: ${S.dry ?? 0}.</li>
- <li>Every batch is a random mix of all collections.</li>
- <li>Missed days wait, up to ${MAX_WAITING} batches.</li>
- <li>A reprint takes ${REPRINT_COST.map((n, r) => `${n} ${RAR[r].n}`).join(", ")}.</li>
- <li>It stays in one collection. If they're all the same label, you choose the new one, except for a legendary.</li>
- <li>A swap is one for one, any color for any color.</li>
- <li>About 1 label in 20 is a misprint, marked ★.</li></ul></details>
- <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>
- <p class="fine" data-do="version">Made for fun by Playcebo Games. This is not a work app. Version ${__APP_VERSION__}.${BUILD ? `<br>${esc(BUILD)}` : ""}</p>`, "Menu");
 }
 export function confirmWipe() {
   openSheet(`<h2>Start over?</h2><p>Your whole book (${collected()} of ${LABELS.length}) and all your spares will be gone for good.</p>

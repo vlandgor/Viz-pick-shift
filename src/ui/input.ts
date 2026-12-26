@@ -8,8 +8,9 @@ import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "..
 import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
+import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
+import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
 import { setSound, sfx, soundOn } from "./sound";
 
 /** celebrate a finished set, once */
@@ -65,18 +66,21 @@ function extraPack(legendary: boolean) {
   if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then get another pack."); }
 }
 
+/** a switch in the menu moves in place */
+const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", String(on));
+
 /** a printed label has to be seen before the next one: ignore taps while it slides out */
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
-  menu: openMenu, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
+  menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
   install: () => askInstall(), playHere: () => askName(true),
-  rename: () => askName(), sound: () => { setSound(!soundOn()); sfx.tap(); openMenu(); },
-  buzz: () => { setBuzz(!buzzOn()); buzz("label"); openMenu(); },
+  rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
+  buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
-  version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else openMenu(); } },
-  unlock: () => { S.unlocked = !S.unlocked; hooks.changed(); openMenu(); },
+  version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else redrawMenu(); } },
+  unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
   extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
   /** the set to reprint in. the reprint tray holds one set, so it empties */
@@ -127,16 +131,12 @@ export function initInput() {
     if (b.id !== "scrim" && !OWN_SOUND.has(b.dataset.do ?? "")) sfx.tap();
     if (b.dataset.tab) show(b.dataset.tab as Tab); else ACTIONS[b.dataset.do!]?.(b);
   });
-  // the menu's details open below the edge of the panel: bring them into view
-  document.addEventListener("toggle", e => {
-    const d = e.target as HTMLDetailsElement; if (d.open) d.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, true);
   document.addEventListener("submit", e => {
     e.preventDefault();
     if ((e.target as HTMLElement).id === "typed") { onCode(($("codeIn") as HTMLInputElement).value); return; }
     if ((e.target as HTMLElement).id === "devForm") {
       void tryCode(($("devIn") as HTMLInputElement).value).then(ok => {
-        if (ok) { sfx.tap(); openMenu(); } else { sfx.no(); toast("That isn't the code."); }
+        if (ok) { sfx.tap(); openMenu("settings"); } else { sfx.no(); toast("That isn't the code."); }
       });
       return;
     }
