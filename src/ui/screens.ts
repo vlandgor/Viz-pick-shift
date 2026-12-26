@@ -56,7 +56,7 @@ function openSheet(html: string, label: string) {
 /** the first start, or a change of name. the name is what a coworker sees in a swap */
 export function askName(first = false) {
   openSheet(`<form id="nameForm"><h2>${first ? "Welcome to Viz Pick" : "Your name"}</h2>
- <p>${first ? "Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. " : ""}What should coworkers call you?</p>
+ <p>${first ? `Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. ` : ""}What should coworkers call you?</p>
  <input id="nameIn" maxlength="14" autocomplete="off" placeholder="First name or nickname" aria-label="Name" value="${esc(S.name)}">
  <button class="pri">${first ? "Start" : "Save"}</button></form>`, "Your name");
   locked = first;
