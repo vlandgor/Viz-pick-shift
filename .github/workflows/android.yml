@@ -5,7 +5,7 @@
 # When run by hand with "publish" ticked: that release APK becomes "Viz Pick", the production
 # app, on the `prod` pre-release (see "Viz Pick, the production app" in the README). Merges
 # never touch it.
-# Always: "Viz Pick Shift Dev", which loads the game from GitHub Pages (see dev-web.yml). On
+# Always: "Viz Pick Dev", which loads the game from GitHub Pages (see dev-web.yml). On
 # main it goes to the `dev` pre-release, and the Dev web build puts it on the public page, at a
 # download link that never changes:
 #   https://vlandgor.github.io/Viz-pick-shift/viz-pick-shift-dev.apk
@@ -176,7 +176,7 @@ jobs:
 
       # same native app, but it opens https://vlandgor.github.io/Viz-pick-shift/ instead of the
       # bundled game, so merges to main reach it without reinstalling
-      - name: Build Viz Pick Shift Dev APK
+      - name: Build Viz Pick Dev APK
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -192,15 +192,16 @@ jobs:
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
           BADGE=$("$AAPT" dump badging "$APK")
           echo "$BADGE" | grep -q "package: name='com.playcebo.vizpickshift.dev'" || { echo "::error title=Dev APK check::Wrong package name"; exit 1; }
-          echo "$BADGE" | grep -q "application-label:'Viz Pick Shift Dev'" || { echo "::error title=Dev APK check::App is not named Viz Pick Shift Dev"; exit 1; }
+          echo "$BADGE" | grep -q "application-label:'Viz Pick Dev'" || { echo "::error title=Dev APK check::App is not named Viz Pick Dev"; exit 1; }
           URL=$(unzip -p "$APK" assets/capacitor.config.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log((JSON.parse(s).server||{}).url||''))")
           [ -n "$URL" ] || { echo "::error title=Dev APK check::No server url, the dev app would play the bundled game"; exit 1; }
           unzip -l "$APK" | grep -q "assets/public/offline.html" || { echo "::error title=Dev APK check::offline.html is missing"; exit 1; }
-          # a different signature would make players uninstall first, and lose their book
+          # a different signature would make players uninstall first, and lose their book.
+          # (the key was made when the app was still called Viz Pick Shift Dev)
           SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$SIGNER" verify --print-certs "$APK" | grep -q "CN=Viz Pick Shift Dev" || { echo "::error title=Dev APK check::Not signed with dev.keystore"; exit 1; }
           cp "$APK" "$RUNNER_TEMP/viz-pick-shift-dev.apk"
-          echo "::notice title=Dev APK check::$(basename "$APK"): Viz Pick Shift Dev, loads $URL, signed with the committed dev key, $(du -h "$APK" | cut -f1)"
+          echo "::notice title=Dev APK check::$(basename "$APK"): Viz Pick Dev, loads $URL, signed with the committed dev key, $(du -h "$APK" | cut -f1)"
 
       - name: Upload dev APK
         uses: actions/upload-artifact@v7
@@ -216,12 +217,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git tag -f dev && git push -f origin refs/tags/dev
-          NOTES="Viz Pick Shift Dev, built from ${GITHUB_SHA::7} (${VERSION_NAME}, code ${VERSION_CODE}).
+          NOTES="Viz Pick Dev, built from ${GITHUB_SHA::7} (${VERSION_NAME}, code ${VERSION_CODE}).
 
           Install it once. It loads the newest build from main every time it opens, so you only need a new APK when the Android side changes (plugins, permissions, icons)."
-          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Viz Pick Shift Dev" --notes "$NOTES"
+          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Viz Pick Dev" --notes "$NOTES"
           gh release upload dev "$RUNNER_TEMP/viz-pick-shift-dev.apk" --clobber
-          gh release edit dev --prerelease --notes "$NOTES"
+          gh release edit dev --prerelease --title "Viz Pick Dev" --notes "$NOTES"
           gh workflow run dev-web.yml --ref main
 
       - name: Remove keystore
