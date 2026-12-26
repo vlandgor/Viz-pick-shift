@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, ODDS, PALETTE, RAR, SETS } from "../src/config/data";
-import { S, addCopy, batchChance, bookCopy, canGive, chooseSet, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
+import { S, addCopy, batchChance, bookCopy, canGive, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -86,7 +86,7 @@ describe("the bad luck limit", () => {
 
 describe("mixed batches", () => {
   it("draw every label of every set, each as likely as the others of its colour", () => {
-    const n = new Map<number, number>(), runs = 40000; chooseSet(2);
+    const n = new Map<number, number>(), runs = 40000;
     for (let k = 0; k < runs; k++) { S.batch = null; extraBatch(true); S.batch!.labels.forEach(c => n.set(c.id, (n.get(c.id) ?? 0) + 1)); }
     [0, 1, 2, 4].forEach(r => {
       const all = LABELS.filter(l => l.r === r), want = all.reduce((a, l) => a + n.get(l.id)!, 0) / all.length;
@@ -96,7 +96,7 @@ describe("mixed batches", () => {
   it("a book from before there were sets keeps everything", () => {
     const old = { v: 1, name: "Ana", pid: 5, start: 20000, lastDay: 20003, waiting: 0, batch: null, have: { 1: [6], 30: [0, 1] }, offer: null, pending: null, closing: null, last: null, used: [], swaps: 2 };
     expect(loadState({ ...old, have: { ...old.have }, finished: true })).toBe(true);
-    expect([S.set, S.done, owned(0), spareCount(0), S.name]).toEqual([0, [30], 2, 5, "Ana"]);
+    expect([S.done, owned(0), spareCount(0), S.name]).toEqual([[30], 2, 5, "Ana"]);
     loadState({ ...old, finished: false }); expect(S.done).toEqual([]);
   });
 });
