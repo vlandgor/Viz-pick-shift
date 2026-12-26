@@ -1,5 +1,7 @@
 export interface Rarity { n: string; c: string }
-/** one label of the set. r = index into RAR, art = rows of palette letters for a picture label */
+/** a collection. n = full name, short = on a button, from = id of its first label */
+export interface SetDef { n: string; short: string; from: number }
+/** one label of a set. r = index into RAR, art = rows of palette letters for a picture label */
 export interface LabelDef { id: number; n: string; r: number; art?: string[] }
 
 /** one printed label: which one, and which misprint (index into MISPRINTS, 0 = clean) */
@@ -34,7 +36,11 @@ export interface GameState {
   /** offers already swapped, so an old code can't be used twice */
   used: number[];
   swaps: number;
-  finished: boolean;
+  /** the set the next batch is printed from (index into SETS) */
+  set: number;
+  /** for each set, how many labels it had when you finished it (0 or empty = not yet), so a set
+   *  that grows can be finished again */
+  done: number[];
   /** dev option: the book shows every label. `have` stays the real book */
   unlocked?: boolean;
 }

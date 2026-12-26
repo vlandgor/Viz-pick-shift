@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Everything to tune: the labels, the odds and how many batches can wait.
 // ---------------------------------------------------------------------------
-import type { LabelDef, Rarity } from "../core/types";
+import type { LabelDef, Rarity, SetDef } from "../core/types";
 
 export const RAR: Rarity[] = [
   { n: "Common", c: "#6b6f76" },
@@ -40,13 +40,24 @@ export const REPRINT_CHOOSE_MAX = 3;
 export const PALETTE: Record<string, string> = {
   r: "#e03131", m: "#a61e4d", p: "#f783ac", y: "#f5b700", o: "#f76707", g: "#2f9e44", l: "#8ce99a",
   b: "#7c4a1e", w: "#ffffff", v: "#7048e8", k: "#343a40", s: "#868e96", c: "#22b8cf", u: "#1c7ed6",
+  t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
-export const SET_NAME = "Produce cooler";
-/** the first set. to rename a label just change `n` (up to about 13 letters fit).
+/** the collections. each has its own page in the book, and a batch is printed from one of them.
+ *  `from` is the id of its first label: a set runs up to the next one's `from`,
+ *  which leaves room for 50 labels each.
+ *  saves keep a set's place in this list, so add new sets at the end */
+export const SETS: SetDef[] = [
+  { n: "Produce cooler", short: "Produce", from: 1 },
+  { n: "Bakery", short: "Bakery", from: 51 },
+  { n: "Meat", short: "Meat", from: 101 },
+  { n: "Dairy", short: "Dairy", from: 151 },
+];
+/** every label of every set. to rename a label just change `n` (up to about 13 letters fit).
  *  never change or reuse an `id`: saved books and swap codes point at it. it must stay 1-255.
  *  a label with `art` shows a picture (up to 19x8 squares), the others the two-block code */
 export const LABELS: LabelDef[] = [
+  // Produce cooler
   { id: 1, n: "ROMAINE HRTS", r: 0 },
   { id: 2, n: "ICEBERG LTTC", r: 0 },
   { id: 3, n: "BBY SPNCH 5OZ", r: 0 },
@@ -77,4 +88,94 @@ export const LABELS: LabelDef[] = [
   { id: 28, n: "Turtle", r: 3, art: [".....gggggg.....", "....gggggggg....", "...gggggggggg.gg", "..ggggggggggg.gg", ".gggggggggggggg.", "..gggggggggggg..", "...gg.....gg....", "...gg.....gg...."] },
   { id: 29, n: "Whale", r: 4, art: [".........u.u....", "..........u.....", "...uuuuuuuuu....", ".uuuuuuuuuuu...u", "uuuwuuuuuuuuu.uu", "uuuuuuuuuuuuu.u.", ".uuuuuuuuuuuu...", "...uuuuuuu......"] },
   { id: 30, n: "UFO", r: 4, art: [".....ccc.....", "....ccccc....", "..sssssssss..", ".sysssysssys.", "..sssssssss..", "....g...g....", "...g.....g..."] },
+  { id: 31, n: "RUSSET 5LB", r: 0 },
+  { id: 32, n: "YLW ONIONS", r: 0 },
+  { id: 33, n: "ROMA TOMATO", r: 0 },
+  { id: 34, n: "SWT CORN", r: 0 },
+  { id: 35, n: "ZUCCHINI", r: 0 },
+  { id: 36, n: "GRN BEANS", r: 0 },
+  { id: 37, n: "AVOCADO", r: 1 },
+  { id: 38, n: "BRSSL SPRTS", r: 1 },
+  { id: 39, n: "SWT POTATO", r: 1 },
+  { id: 40, n: "Pineapple", r: 2, art: ["...g.g.g...", "....ggg....", "...ggggg...", "...yoyoy...", "..yoyoyoy..", "..oyoyoyo..", "..yoyoyoy..", "...oyoyo..."] },
+  // Bakery
+  { id: 51, n: "WHITE BREAD", r: 0 },
+  { id: 52, n: "WHEAT BREAD", r: 0 },
+  { id: 53, n: "ITALIAN BREAD", r: 0 },
+  { id: 54, n: "FRNCH BREAD", r: 0 },
+  { id: 55, n: "HMBRGR BUNS", r: 0 },
+  { id: 56, n: "HOT DOG BUNS", r: 0 },
+  { id: 57, n: "DINNER ROLLS", r: 0 },
+  { id: 58, n: "SANDWCH ROLLS", r: 0 },
+  { id: 59, n: "BAGELS 6CT", r: 0 },
+  { id: 60, n: "ENGLSH MUFFNS", r: 0 },
+  { id: 61, n: "FLR TORTILLAS", r: 0 },
+  { id: 62, n: "PITA BREAD", r: 0 },
+  { id: 63, n: "SOURDOUGH", r: 1 },
+  { id: 64, n: "CROISSANT 6CT", r: 1 },
+  { id: 65, n: "CINN ROLLS", r: 1 },
+  { id: 66, n: "BLBRY MUFFINS", r: 1 },
+  { id: 67, n: "BANANA BREAD", r: 1 },
+  { id: 68, n: "COFFEE CAKE", r: 1 },
+  { id: 69, n: "ANGEL FOOD", r: 1 },
+  { id: 70, n: "BROWNIE BITES", r: 1 },
+  { id: 71, n: "Donut", r: 2, art: ["....ppppp....", "..ppwpppcpp..", ".pppppppppyp.", ".pyppp.ppppp.", ".pppp...pppp.", ".tpppp.pppwt.", "..ttppppptt..", "....ttttt...."] },
+  { id: 72, n: "Cupcake", r: 2, art: [".....r.....", "....ppp....", "...ppwpp...", "..ppppypp..", ".pcpppppwp.", "..uuuuuuu..", "..ucucucu..", "...cucuc..."] },
+  { id: 73, n: "Pretzel", r: 2, art: ["..nnnn...nnnn..", ".nn..nn.nn..nn.", ".n....nnn....n.", ".nw...nwn...wn.", "..nn.nn.nn.nn..", "...nnn...nnn...", "..nwnnnwnnnwn..", "..nn.nnnnn.nn.."] },
+  { id: 74, n: "Cookie", r: 2, art: ["...tttt....", "..ttbtt....", ".tttttt....", ".tbttttt.t.", ".ttttbttbt.", ".ttttttttt.", "..tbtttbt..", "...ttttt..."] },
+  { id: 75, n: "Birthday Cake", r: 2, art: ["...y...y...y...", "...r...u...g...", "..ppppppppppp..", "..pwppwppwppp..", "..ttttttttttt..", "..ppppppppppp..", "..ttttttttttt..", ".sssssssssssss."] },
+  { id: 76, n: "Duck", r: 3, art: ["...yyyy.......", "..ykyyyy......", "oooyyyyy......", "...yyyy.....y.", "..yyyyyyyyyyy.", ".yyyyyyooyyyy.", ".yyyyyoooyyy..", "...yyyyyyyy..."] },
+  { id: 77, n: "Bee", r: 3, art: ["......cc..cc...", ".....cccc.ccc..", "......ccccc....", "...yykkyykky...", "..ykykkyykkyk..", "..yyykkyykkykk.", "..yyykkyykkyk..", "...yykkyykky..."] },
+  { id: 78, n: "Hedgehog", r: 3, art: [".....b.b.b.b....", "....bbbbbbbbb...", "...bbbbbbbbbbb..", "..ttbbbbbbbbbbb.", ".tktbbbbbbbbbbb.", "kttttbbbbbbbbbb.", ".tttttttttttttt.", "...tt..tt..tt..."] },
+  { id: 79, n: "Gingerbread", r: 4, art: ["....bbb....", "...bkbkb...", "...bbrbb...", ".ibbbbbbbi.", ".ibbbgbbbi.", "...bbrbb...", "..bbb.bbb..", "..iii.iii.."] },
+  { id: 80, n: "Dragon", r: 4, art: [".....g.g....vvv....", "....ggggg..vvvv....", "yo.ggkggg.vvvvv...g", "royggggggggvvv...gg", "yo...ggggggggggggg.", ".....ggllllggggg...", "......gllllggg.....", "......gg...gg......"] },
+
+  // Meat
+  { id: 101, n: "GRND BEEF 1LB", r: 0 },
+  { id: 102, n: "GRND TURKEY", r: 0 },
+  { id: 103, n: "CHKN BREAST", r: 0 },
+  { id: 104, n: "CHKN WINGS", r: 0 },
+  { id: 105, n: "WHOLE CHKN", r: 0 },
+  { id: 106, n: "PORK CHOPS", r: 0 },
+  { id: 107, n: "BRKFST SAUSGE", r: 0 },
+  { id: 108, n: "HOT DOGS 8CT", r: 0 },
+  { id: 109, n: "RIBEYE", r: 1 },
+  { id: 110, n: "SIRLOIN TIP", r: 1 },
+  { id: 111, n: "BEEF BRISKET", r: 1 },
+  { id: 112, n: "BABY BACK RIB", r: 1 },
+  { id: 113, n: "LAMB CHOPS", r: 1 },
+  { id: 114, n: "Steak", r: 2, art: ["...mmmmmm.....", "..mrrrrrrmmm..", ".mrrriirrrrrm.", ".mrrriiirrrrrm", ".mrrrrirrprrrm", ".mrrprirrrrrm.", "..mrrrirrrmm..", "...mmmmmmm...."] },
+  { id: 115, n: "Bacon", r: 2, art: ["mmm...mmm...mmm...", "pppmmmpppmmmpppmmm", "rrrppprrrppprrrppp", "...rrr...rrr...rrr", "mmm...mmm...mmm...", "pppmmmpppmmmpppmmm", "rrrppprrrppprrrppp", "...rrr...rrr...rrr"] },
+  { id: 116, n: "Drumstick", r: 2, art: ["...bbbbb.......", "..bttbbbbb.....", ".bttbbbbbbb..hh", ".btbbbbbbbbb.hh", ".bbbbbbbbbbhhh.", ".bbbbbbbbbb..hh", "..bbbbbbbb...hh", "....bbbb......."] },
+  { id: 117, n: "Ham", r: 2, art: ["....bbbbbb......", "..ppppbbbbbb....", ".ppppppbbtbbb...", ".pphhpppbbbbbbhh", ".pphhpppbbtbbhhh", ".ppppppbbbbbb.hh", "..ppppbbbbbb....", "....bbbbbb......"] },
+  { id: 118, n: "Bulldog", r: 3, art: [".bb.......bb.", ".bbbtttttbbb.", "..ttttttttt..", "..tktttttkt..", "..tttkkkttt..", ".ttttikitttt.", ".ttitttttitt.", "..rrrryrrrr.."] },
+  { id: 119, n: "Crocodile", r: 3, art: [".....ggg...........", "....ggkgg.g.g.g....", ".gggggggggggggggg..", ".gigigiggggggggggg.", ".rrrrrrgggggggggggg", ".igigigggllllggg.gg", ".ggggggggggggggg...", "......gg....gg....."] },
+  { id: 120, n: "T-Rex", r: 4, art: ["..ggggg..........", ".ggkgggg.........", ".ggggggg.........", ".igig.ggg.......g", "..gggggggggg...gg", "....g.gggggggggg.", "......gggggggg...", "......gg..gg....."] },
+
+  // Dairy
+  { id: 151, n: "WHOLE MILK GL", r: 0 },
+  { id: 152, n: "2% MILK GAL", r: 0 },
+  { id: 153, n: "SKIM MILK GAL", r: 0 },
+  { id: 154, n: "HALF AND HALF", r: 0 },
+  { id: 155, n: "LRG EGGS 12CT", r: 0 },
+  { id: 156, n: "SOUR CREAM", r: 0 },
+  { id: 157, n: "COTTAGE CHS", r: 0 },
+  { id: 158, n: "CREAM CHEESE", r: 0 },
+  { id: 159, n: "SHRD CHEDDAR", r: 0 },
+  { id: 160, n: "AMERCN SLICES", r: 0 },
+  { id: 161, n: "GREEK YOGURT", r: 1 },
+  { id: 162, n: "CHOC MILK", r: 1 },
+  { id: 163, n: "COFFEE CRMR", r: 1 },
+  { id: 164, n: "WHIPPED CREAM", r: 1 },
+  { id: 165, n: "STRING CHEESE", r: 1 },
+  { id: 166, n: "BROWN EGGS", r: 1 },
+  { id: 167, n: "Cheese", r: 2, art: ["..........yyy..", ".......yyyyyy..", "....yyyyyyyyy..", ".yyyyyyyyyyyy..", ".oooooooooooo..", ".yyooyyyyyyyy..", ".yyooyyyyooyy..", ".yyyyyyyyooyy.."] },
+  { id: 168, n: "Milk Carton", r: 2, art: ["...uuuuu...", "..uuuuuuu..", ".iiiiiiiii.", ".ikkiiiiii.", ".ikkkiiiii.", ".iiiiikkii.", ".iiiiiikii.", ".uuuuuuuuu."] },
+  { id: 169, n: "Fried Egg", r: 2, art: ["....hhhhh....", "..hhiiiiihh..", ".hiiiyyyiiih.", ".hiiywyyyiih.", "hiiiyyyyyiih.", ".hiiiyyyiiiih", "..hhiiiiihhh.", "....hhhhh...."] },
+  { id: 170, n: "Butter", r: 2, art: ["...eeeeeeeeeeee.", "..eeeeeeeeeeeey.", ".yyyyoyyyyyyyyy.", ".yyyyoyyyyyyyyy.", ".yyyyoyyyyyyyy..", "ssssssssssssssss", "..ssssssssssss.."] },
+  { id: 171, n: "Cow", r: 3, art: ["..s.......s..", "..ss.....ss..", "kkkkkiiiiikkk", "..kkkkiiiii..", "..kikkiikii..", "..iiiiiiiii..", "..ppppppppp..", "..ppkpppkpp.."] },
+  { id: 172, n: "Mouse", r: 3, art: ["....sss.........", "...sppps........", "..ssppppsss.....", ".sskssssssss...p", "psssssssssssss.p", ".sssssssssssss.p", "...ssssssssssspp", "...pp....pp....."] },
+  { id: 173, n: "Chick", r: 3, art: ["...yyyyy...", "..yyyyyyy..", "..ykyyyky..", "..yyyoyyy..", ".yyyyyyyyy.", ".iyiyiyiyi.", ".iiiiiiiii.", "..iiiiiii.."] },
+  { id: 174, n: "Cheese Moon", r: 4, art: ["....yyyy.....", "..yyyoo...y..", "..yoyy.......", ".yyyy......y.", ".yyoy........", ".yyyyy....y..", "..yyoyyyyyy..", "....yyyyy...."] },
+  { id: 175, n: "Yeti", r: 4, art: ["....iiiii....", "...iccccci...", "...ickckci...", "..iicccccii..", ".iiiikkkiiii.", ".ii.iiiii.ii.", ".cc.iiiii.cc.", "....ii.ii...."] },
 ];

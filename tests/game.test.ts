@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH, LABELS, MAX_WAITING, MISPRINTS, PALETTE, RAR } from "../src/config/data";
-import { S, addCopy, bookCopy, canGive, collected, count, dayNo, def, extraBatch, justFinished, loadState, newDay, newGame, owned, print, printing, spareCount, spares, today } from "../src/game/game";
+import { BATCH, LABELS, MAX_WAITING, MISPRINTS, PALETTE, RAR, SETS } from "../src/config/data";
+import { S, addCopy, bookCopy, canGive, chooseSet, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
-describe("the set", () => {
-  it("has 30 labels with unique ids that fit in a swap code", () => {
-    expect(LABELS.length).toBe(30);
-    expect(new Set(LABELS.map(l => l.id)).size).toBe(30);
+describe("the sets", () => {
+  it("have unique ids that fit in a swap code", () => {
+    expect(SETS.length).toBe(4); expect(SETS.map((_, s) => labelsOf(s).length)).toEqual([40, 30, 20, 25]);
+    expect(new Set(LABELS.map(l => l.id)).size).toBe(LABELS.length); expect(new Set(LABELS.map(l => l.n)).size).toBe(LABELS.length);
     LABELS.forEach(l => { expect(l.id).toBeGreaterThan(0); expect(l.id).toBeLessThan(256); });
-    expect(RAR.map((_, r) => LABELS.filter(l => l.r === r).length)).toEqual([12, 8, 5, 3, 2]);
+    expect(SETS.map((_, s) => RAR.map((_, r) => labelsOf(s).filter(l => l.r === r).length))).toEqual([[18, 11, 6, 3, 2], [12, 8, 5, 3, 2], [8, 5, 4, 2, 1], [10, 6, 4, 3, 2]]);
+    expect([1, 40, 51, 80, 101, 120, 151, 175].map(setOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
+  it("names fit the label", () => LABELS.forEach(l => expect(l.n.length).toBeLessThanOrEqual(13)));
   it("pictures fit the label and use known colours", () => {
     LABELS.forEach(l => {
       expect(!!l.art).toBe(l.r >= 2);
@@ -47,6 +49,23 @@ describe("printing", () => {
   });
 });
 
+describe("choosing a set", () => {
+  it("prints the whole batch from the chosen set", () => {
+    SETS.forEach((_, s) => { chooseSet(s); S.waiting = 1; BATCH.forEach(() => expect(setOf(print()!.id)).toBe(s)); expect(owned(s) + spareCount(s)).toBe(5); });
+    expect(owned() + spareCount()).toBe(20);
+  });
+  it("a batch that is already printing keeps its set", () => {
+    print(); chooseSet(2); BATCH.slice(1).forEach(() => expect(setOf(print()!.id)).toBe(0));
+    S.waiting = 1; expect(setOf(print()!.id)).toBe(2);
+  });
+  it("a book from before there were sets keeps everything", () => {
+    const old = { v: 1, name: "Ana", pid: 5, start: 20000, lastDay: 20003, waiting: 0, batch: null, have: { 1: [6], 30: [0, 1] }, offer: null, pending: null, closing: null, last: null, used: [], swaps: 2 };
+    expect(loadState({ ...old, have: { ...old.have }, finished: true })).toBe(true);
+    expect([S.set, S.done, owned(0), spareCount(0), S.name]).toEqual([0, [30], 2, 5, "Ana"]);
+    loadState({ ...old, finished: false }); expect(S.done).toEqual([]);
+  });
+});
+
 describe("an extra batch (dev options)", () => {
   it("leaves the waiting batches and the next free one alone", () => {
     const t = today(); S.waiting = MAX_WAITING;
@@ -71,6 +90,9 @@ describe("a show pack (dev options)", () => {
     }
     expect(S.waiting).toBe(1);
   });
+  it("both packs come from the chosen set", () => SETS.forEach((_, s) => [false, true].forEach(show => {
+    chooseSet(s); extraBatch(show); BATCH.forEach(() => expect(setOf(print()!.id)).toBe(s));
+  })));
 });
 
 describe("unlock everything (dev options)", () => {
@@ -81,7 +103,7 @@ describe("unlock everything (dev options)", () => {
     expect(owned()).toBe(LABELS.length); expect(collected()).toBe(1);
     LABELS.forEach(l => expect(bookCopy(l.id)).toEqual({ id: l.id, v: l.id === 1 ? 2 : 0 }));
     expect(spareCount()).toBe(1); expect(canGive({ id: 30, v: 0 })).toBe(false);
-    expect(spares().every(c => c.id === 1)).toBe(true); expect(justFinished()).toBe(false);
+    expect(spares().every(c => c.id === 1)).toBe(true); expect(justFinished()).toBeNull();
     S.unlocked = false;
     expect(owned()).toBe(1); expect(JSON.stringify(S.have)).toBe(real);
   });
@@ -118,9 +140,16 @@ describe("book and spares", () => {
     expect(bookCopy(2)).toEqual({ id: 2, v: 3 });
     expect(count(2)).toBe(2); expect(spares().length).toBe(2); expect(spareCount()).toBe(1);
   });
-  it("finishing the set is celebrated once", () => {
-    LABELS.slice(1).forEach(l => addCopy({ id: l.id, v: 0 })); expect(justFinished()).toBe(false);
-    addCopy({ id: LABELS[0].id, v: 0 }); expect(justFinished()).toBe(true); expect(justFinished()).toBe(false);
+  it("finishing each set is celebrated once", () => {
+    [1, 0].forEach(set => {
+      const [first, ...rest] = labelsOf(set);
+      rest.forEach(l => addCopy({ id: l.id, v: 0 })); expect(justFinished()).toBeNull();
+      addCopy({ id: first.id, v: 0 }); expect(justFinished()).toBe(set); expect(justFinished()).toBeNull();
+    });
+  });
+  it("a set that has grown can be finished again", () => {
+    S.done = [30]; labelsOf(0).slice(1).forEach(l => addCopy({ id: l.id, v: 0 })); expect(justFinished()).toBeNull();
+    addCopy({ id: 1, v: 0 }); expect(justFinished()).toBe(0); expect(justFinished()).toBeNull();
   });
   it("throws away a save from another version", () => expect(loadState({ v: 99 })).toBe(false));
 });

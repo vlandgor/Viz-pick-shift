@@ -2,17 +2,17 @@
 import { BATCH } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
-import { S, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
+import { S, chooseSet, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
 import { devOptions, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
-import { type Filter, batchDone, deal, feed, render, setDeal, setFilter, setSide, setWanted, wanted } from "./render";
+import { type Filter, batchDone, bookPage, deal, feed, render, setDeal, setFilter, setPage, setSide, setWanted, wanted } from "./render";
 import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, toast } from "./screens";
 import { setSound, sfx, soundOn } from "./sound";
 
-/** celebrate a full book, once */
-const checkFinished = () => { if (justFinished()) { showFinished(); return true; } return false; };
+/** celebrate a finished set, once */
+const checkFinished = () => { const set = justFinished(); if (set === null) return false; showFinished(set); return true; };
 
 /** the sounds of an ordinary label once it is out of the printer */
 function landed(isNew: boolean, r: number) {
@@ -69,15 +69,20 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: openMenu, close: closeOver, stick: () => { sfx.book(); closeOver(); },
   install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: () => { setSound(!soundOn()); sfx.tap(); openMenu(); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); newGame(n); batchDone(); show("home"); },
+  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); setPage(null); newGame(n); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
   version: () => { if (versionTap()) { sfx.tap(); openMenu(); } },
   unlock: () => { S.unlocked = !S.unlocked; hooks.changed(); openMenu(); },
   extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
+  /** the set to print or reprint. the reprint tray holds one set, so it empties */
+  pickSet: b => { resetReprint(); chooseSet(+b.dataset.s!); },
+  otherSet: () => { setSide("batch"); batchDone(); show("print"); },
+  bookSet: b => { setPage(+b.dataset.s!); render(); },
+  openBook: b => { setPage(+b.dataset.s!); show("book"); $("book").scrollTop = 0; },
   side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },
-  toReprint: () => { setSide("reprint"); show("print"); },
+  toReprint: () => { resetReprint(); chooseSet(bookPage()); setSide("reprint"); show("print"); },
   reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); sfx.slip(); render(); },
   reOut: b => { sfx.slip(); trayRemove(+b.dataset.k!); render(); },
   reFill: b => { sfx.slip(); if (!trayFill(+b.dataset.r!)) toast("Misprints only go in if you tap them."); render(); },
