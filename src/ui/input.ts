@@ -8,7 +8,7 @@ import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "..
 import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
+import { type Tab, askCode, askInstall, askName, askSet, closeOver, confirmWipe, nameDone, openLabel, openSet, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
 import { setSound, sfx, soundOn } from "./sound";
@@ -84,10 +84,10 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
   /** the set to reprint in. the reprint tray holds one set, so it empties */
-  pickSet: b => { resetReprint(); chooseSet(+b.dataset.s!); },
-  bookSet: b => { setPage(+b.dataset.s!); render(); },
-  openBook: b => { setPage(+b.dataset.s!); show("book"); $("book").scrollTop = 0; },
-  toReprint: () => { resetReprint(); chooseSet(bookPage()); show("reprint"); },
+  pickSet: b => { closeOver(); resetReprint(); chooseSet(+b.dataset.s!); },
+  askSet,
+  openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
+  toReprint: () => { resetReprint(); chooseSet(bookPage() ?? S.set); show("reprint"); },
   reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
   reBack: () => { reprintBack(); render(); },
   reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); sfx.slip(); render(); },
@@ -129,6 +129,8 @@ export function initInput() {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab],[data-do]"); if (!b) return;
     // the dark area behind a panel is not a button
     if (b.id !== "scrim" && !OWN_SOUND.has(b.dataset.do ?? "")) sfx.tap();
+    // the Book tab always opens the shelf
+    if (b.dataset.tab === "book") setPage(null);
     if (b.dataset.tab) show(b.dataset.tab as Tab); else ACTIONS[b.dataset.do!]?.(b);
   });
   document.addEventListener("submit", e => {

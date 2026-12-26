@@ -4,8 +4,8 @@ import type { Copy } from "../core/types";
 import { S, count, def, labelOf, labelsOf, spareCount } from "../game/game";
 import { canAdd, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
 import { plural } from "../core/util";
-import { labelHTML, miniHTML } from "../render/label";
-import { PRINTER_TOP, foot } from "./render";
+import { coverHTML, labelHTML, miniHTML } from "../render/label";
+import { PRINTER_TOP, backBtn, foot } from "./render";
 
 let tray: Copy[] = [];
 /** the colour being used up. null = still choosing what to make */
@@ -64,17 +64,16 @@ function menu() {
  <button class="${ok ? "pri" : ""}" data-do="reFrom" data-r="${r}" aria-label="${ok ? "Make" : "Open"} 1 ${RAR[r + 1].n}">${ok ? "Make" : "Open"}</button></div>`;
   }).join("");
   return `<h1>Make a better label</h1><div class="yl"></div><p class="lead">Trade in your spares and print one label a color higher. Your book stays safe.</p>
- ${spareSets()}${rows}`;
+ ${spareSet()}${rows}`;
 }
-const spareSets = () => `<div class="sets" role="group" aria-label="Collection">${SETS.map((s, k) =>
-  `<button data-do="pickSet" data-s="${k}" aria-pressed="${k === S.set}"><b>${s.short}</b><span>${plural(spareCount(k), "spare")}</span></button>`).join("")}</div>`;
+/** the set you reprint in. a tap opens the list of sets (screens.ts, askSet) */
+const spareSet = () => `<button class="cd pick" data-do="askSet">${coverHTML(S.set)}<b>${SETS[S.set].short}</b><em>${plural(spareCount(S.set), "spare")}</em><u>Change</u></button>`;
 
 export function reprintView(): string {
   if (out) return done();
   if (from === null) return menu();
   if (!valid(tray)) { tray = []; pick = null; }
   const k = from, need = REPRINT_COST[k], res = result(tray), left = need - tray.length, cs = usable(S.set, k, tray), better = RAR[k + 1].n;
-  const back = `<button class="back" data-do="reBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`;
   const body = res?.choose
     ? `<div class="sh">${dot(res.r)}<b>Pick your ${better} label</b></div><p class="hint">${need} of the same label, so you choose what comes out.</p>
  <div class="gr">${labelsOf(S.set).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, count(l.id) - 1, `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
@@ -87,6 +86,6 @@ export function reprintView(): string {
   const go = !res ? `<button class="pri" disabled>${tray.length ? `Add ${left} more` : `Tap ${need} spares to add them`}</button>`
     : res.choose && pick === null ? `<button class="pri" disabled>Pick a label above</button>`
     : `<button class="pri" data-do="reGo">${res.choose ? `Reprint as ${labelOf(pick!)!.n}` : `Reprint for a random ${better}`}</button>`;
-  return `<div class="wide"><div class="bh">${back}<h1>Make 1 ${better}</h1><span>${SETS[S.set].short}</span></div>${body}</div><i class="grow"></i>
+  return `<div class="wide"><div class="bh">${backBtn("reBack")}<h1>Make 1 ${better}</h1><span>${SETS[S.set].short}</span></div>${body}</div><i class="grow"></i>
  <div class="foot dock"><div class="gr five">${slots}</div>${go}</div>`;
 }

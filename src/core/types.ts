@@ -1,6 +1,7 @@
 export interface Rarity { n: string; c: string }
-/** a collection. n = full name, short = on a button, from = id of its first label */
-export interface SetDef { n: string; short: string; from: number }
+/** a collection. n = full name, short = on its cover, from = id of its first label,
+ *  cover = id of the picture label on its cover */
+export interface SetDef { n: string; short: string; from: number; cover: number }
 /** one label of a set. r = index into RAR, art = rows of palette letters for a picture label */
 export interface LabelDef { id: number; n: string; r: number; art?: string[] }
 

@@ -5,7 +5,7 @@ import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, dayNo, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
-import { copyName, labelHTML, miniHTML } from "../render/label";
+import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
 import { reprintView } from "./reprint";
 import { type Tab, tab } from "./screens";
@@ -18,12 +18,20 @@ const ARROWS = icon('<path d="M8.500 20V5M4.500 9l4-4 4 4M15.500 4v15M11.500 15l
 const PRINTER = `<svg class="art" viewBox="0 0 130 110" aria-hidden="true"><circle cx="86" cy="36" r="72" fill="#cfe4f8"/><rect x="42" y="34" width="68" height="42" rx="7" fill="#2b2f36"/><rect x="42" y="34" width="68" height="13" rx="6" fill="#0071dc"/><circle cx="100" cy="56" r="3" fill="#ffc220"/><rect x="50" y="62" width="44" height="4" rx="2" fill="#0d0f12"/><path d="M53 64h38v34H53z" fill="#fff"/><path d="M57 80h13v13H57zM74 80h13v13H74z" fill="#f08c00"/><path d="M57 70h22v4H57z" fill="#2b2f36"/><path d="M60 83h4v3h-4zM65 88h3v3h-3zM77 84h3v5h-3zM82 82h3v3h-3z" fill="#fff"/></svg>`;
 
 const bar = (set: number) => `<div class="pb"><i style="width:${owned(set) / labelsOf(set).length * 100}%"></i></div>`;
+/** the arrow back to the list, next to the title of a screen */
+export const backBtn = (act: string) => `<button class="back" data-do="${act}" aria-label="Back">${icon('<path d="M15 5l-7 7 7 7"/>')}</button>`;
 /** the main button of a screen: always at the bottom, also when the screen scrolls */
 export const foot = (inner: string) => `<i class="grow"></i><div class="foot">${inner}</div>`;
 const pill = (set: number) => !owned(set) ? `<span class="pill none">0 of ${labelsOf(set).length}</span>` : S.done[set] ? `<span class="pill gold">★ ${owned(set) < labelsOf(set).length ? `${owned(set)} of ${labelsOf(set).length}` : "Finished"}</span>` : `<span class="pill">${owned(set)} of ${labelsOf(set).length}</span>`;
-/** one button for each set, with how much of it you have. act = what a tap does */
-const setPicker = (on: number, act: "pickSet" | "bookSet") => `<div class="sets" role="group" aria-label="Collection">${SETS.map((s, k) =>
-  `<button data-do="${act}" data-s="${k}" aria-pressed="${k === on}"><b>${s.short}</b><span>${S.done[k] && owned(k) === labelsOf(k).length ? "★" : `${owned(k)}/${labelsOf(k).length}`}</span></button>`).join("")}</div>`;
+/** how much of a set you have, short. a star once it is finished */
+const tally = (k: number) => S.done[k] && owned(k) === labelsOf(k).length ? "★" : `${owned(k)}/${labelsOf(k).length}`;
+/** Home has room for this many sets. with more, it shows the ones closest to finished */
+const HOME_SETS = 4;
+function homeSets(): number[] {
+  const all = SETS.map((_, k) => k); if (all.length <= HOME_SETS) return all;
+  const part = (k: number) => { const p = owned(k) / labelsOf(k).length; return p === 1 ? -1 : p; };
+  return all.sort((a, b) => part(b) - part(a) || a - b).slice(0, HOME_SETS);
+}
 
 function home() {
   const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount();
@@ -35,7 +43,8 @@ function home() {
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
  <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
  <div class="cd bk"><div class="rw"><small>Your book</small><b>${owned()} of ${LABELS.length} labels</b></div>
- <div class="tiles">${SETS.map((s, k) => `<button data-do="openBook" data-s="${k}"><span class="rw"><b>${s.short}</b><em>${S.done[k] && owned(k) === labelsOf(k).length ? "★" : `${owned(k)}/${labelsOf(k).length}`}</em></span>${bar(k)}</button>`).join("")}</div>
+ <div class="tiles">${homeSets().map(k => `<button data-do="openBook" data-s="${k}">${coverHTML(k)}<span><span class="rw"><b>${SETS[k].short}</b><em>${tally(k)}</em></span>${bar(k)}</span></button>`).join("")}</div>
+ ${SETS.length > HOME_SETS ? `<button class="all" data-tab="book">All ${SETS.length} collections</button>` : ""}
  <div class="ln2">${BOX}<span>${sp ? plural(sp, "spare") : "No spares yet"}</span><button data-tab="swap">Swap</button></div></div>`;
 }
 
@@ -89,19 +98,23 @@ function print() {
 export type Filter = "all" | "missing" | "spares";
 let filter: Filter = "all";
 export function setFilter(f: Filter) { filter = f; render(); }
-/** the set the book is open at. null = the one chosen for reprinting */
+/** the set the book is open at. null = the shelf with all of them */
 let page: number | null = null;
-export const bookPage = () => page ?? S.set;
-export function setPage(set: number | null) { page = set; }
+export const bookPage = () => page;
+/** opens the book at a set, always with all its labels, or at the shelf */
+export function setPage(set: number | null) { page = set; filter = "all"; }
+const shelf = () => `<h1>Your book</h1><div class="yl"></div><div class="rw tot"><small>${plural(SETS.length, "collection")}</small><b>${owned()} of ${LABELS.length} labels</b></div>
+ <div class="shelf">${SETS.map((s, k) => `<button data-do="openBook" data-s="${k}">${coverHTML(k)}<span class="rw"><b>${s.short}</b><em>${tally(k)}</em></span>${bar(k)}</button>`).join("")}</div>`;
 function book() {
-  const set = bookPage(), labels = labelsOf(set), miss = labels.length - owned(set), sp = spareCount(set);
+  if (page === null) return shelf();
+  const set = page, labels = labelsOf(set), miss = labels.length - owned(set), sp = spareCount(set);
   const chip = (f: Filter, t: string) => `<button data-do="filter" data-f="${f}" aria-pressed="${filter === f}">${t}</button>`;
   const secs = [4, 3, 2, 1, 0].map(r => {
     const all = labels.filter(l => l.r === r), ls = all.filter(l => filter === "all" || (filter === "missing" ? !count(l.id) : count(l.id) > 1));
     return ls.length ? `<div class="sh"><i style="background:${RAR[r].c}"></i><b>${RAR[r].n}</b><span>${all.filter(l => count(l.id)).length} of ${all.length}</span></div>
  <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), count(l.id) - 1, `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
   }).join("");
-  return `${setPicker(set, "bookSet")}<div class="rw"><h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint(set) ? `<button class="mt1" data-do="toReprint">Reprint into a better label</button>` : ""}
+  return `<div class="bh">${backBtn("bookBack")}<h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint(set) ? `<button class="mt1" data-do="toReprint">Reprint into a better label</button>` : ""}
  ${secs || `<p class="empty">${filter === "missing" ? "Nothing missing. You finished the set!" : "No spares yet. Print a few more batches."}</p>`}`;
 }
 

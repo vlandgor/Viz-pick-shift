@@ -44,10 +44,10 @@ export const PALETTE: Record<string, string> = {
  *  which leaves room for 50 labels each.
  *  saves keep a set's place in this list, so add new sets at the end */
 export const SETS: SetDef[] = [
-  { n: "Produce cooler", short: "Produce", from: 1 },
-  { n: "Bakery", short: "Bakery", from: 51 },
-  { n: "Meat", short: "Meat", from: 101 },
-  { n: "Dairy", short: "Dairy", from: 151 },
+  { n: "Produce cooler", short: "Produce", from: 1, cover: 21 },
+  { n: "Bakery", short: "Bakery", from: 51, cover: 71 },
+  { n: "Meat", short: "Meat", from: 101, cover: 114 },
+  { n: "Dairy", short: "Dairy", from: 151, cover: 168 },
 ];
 /** every label of every set. to rename a label just change `n` (up to about 13 letters fit).
  *  never change or reuse an `id`: saved books and swap codes point at it. it must stay 1-255.

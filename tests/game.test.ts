@@ -12,6 +12,9 @@ describe("the sets", () => {
     expect(SETS.map((_, s) => RAR.map((_, r) => labelsOf(s).filter(l => l.r === r).length))).toEqual([[18, 11, 6, 3, 2], [12, 8, 5, 3, 2], [8, 5, 4, 2, 1], [10, 6, 4, 3, 2]]);
     expect([1, 40, 51, 80, 101, 120, 151, 175].map(setOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
+  it("have a picture label of their own on the cover", () => SETS.forEach((s, k) => {
+    expect(setOf(s.cover)).toBe(k); expect(LABELS.find(l => l.id === s.cover)?.art).toBeTruthy();
+  }));
   it("names fit the label", () => LABELS.forEach(l => expect(l.n.length).toBeLessThanOrEqual(13)));
   it("pictures fit the label and use known colours", () => {
     LABELS.forEach(l => {

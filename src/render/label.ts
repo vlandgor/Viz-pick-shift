@@ -2,7 +2,7 @@
 import { MISPRINTS, PALETTE, RAR, SETS } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
 import { plural, rng } from "../core/util";
-import { def, labelsOf, setOf } from "../game/game";
+import { def, labelOf, labelsOf, setOf } from "../game/game";
 
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
 
@@ -16,6 +16,12 @@ function picture(l: LabelDef, ghost: boolean) {
     if (PALETTE[ch] && !(ghost && ch === "w")) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
   }));
   return svg((ghost ? `<rect width="21" height="10" fill="#eef1f5"/>` : "") + px);
+}
+/** the picture on the cover of a set, cropped to its squares */
+export function coverHTML(set: number) {
+  const rows = labelOf(SETS[set].cover)!.art!, w = Math.max(...rows.map(r => r.length));
+  const px = rows.map((row, y) => [...row].map((ch, x) => PALETTE[ch] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${PALETTE[ch]}"/>` : "").join("")).join("");
+  return `<span class="cover"><svg viewBox="0 0 ${w} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${px}</svg></span>`;
 }
 /** which squares of the two blocks are white: 6 by 6 inside a dark edge, like the printed ones,
  *  about half of them. always the same for the same label */
