@@ -43,7 +43,7 @@ export const PALETTE: Record<string, string> = {
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
-/** the collections. each has its own page in the book, and a batch is printed from one of them.
+/** the collections. each has its own page in the book, and a batch is a mix of all of them.
  *  `from` is the id of its first label: a set runs up to the next one's `from`,
  *  which leaves room for 50 labels each.
  *  saves keep a set's place in this list, so add new sets at the end */

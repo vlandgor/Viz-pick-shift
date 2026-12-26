@@ -88,21 +88,22 @@ export function addCopy(c: Copy): boolean {
 export function removeCopy(c: Copy) { S.have[c.id][c.v]--; }
 
 // ---- printing ----
-export function rollLabel(odds: number[], set: number): Copy {
+export function rollLabel(odds: number[], set?: number): Copy {
   let x = Math.random() * odds.reduce((a, b) => a + b, 0), r = 0;
   while (r < odds.length - 1 && x >= odds[r]) { x -= odds[r]; r++; }
   return rollOf(r, set);
 }
-/** a random label of one rarity from one set */
-export function rollOf(r: number, set: number): Copy {
-  const pool = BY_SET[set].filter(l => l.r === r);
+/** a random label of one rarity, every label with the same chance: of all sets, or of one */
+export function rollOf(r: number, set?: number): Copy {
+  const pool = (set === undefined ? LABELS : BY_SET[set]).filter(l => l.r === r);
   return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollMisprint() };
 }
 export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor(Math.random() * (MISPRINTS.length - 1)) : 0;
 /** a batch is on the printer and not all of it is out yet */
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 
-const rollBatch = (odds = BATCH) => ({ labels: odds.map(o => rollLabel(o, S.set)), out: 0, isNew: [] });
+/** every batch is mixed: each label can come from any set */
+const rollBatch = (odds = BATCH) => ({ labels: odds.map(o => rollLabel(o)), out: 0, isNew: [] });
 /** dev option: put a batch on the printer that is not one of the daily ones. show = the last
  *  label is a legendary, never a misprint. the waiting
  *  batches and the day of the next free one stay as they are. false = finish the open batch first */
@@ -113,7 +114,7 @@ export function extraBatch(show = false): boolean {
   return true;
 }
 
-/** choose the set to print from. a batch that is already printing keeps its own */
+/** choose the set to reprint in */
 export function chooseSet(set: number) { if (SETS[set]) { S.set = set; hooks.changed(); } }
 
 /** print the next label: starts a waiting batch if none is running. the whole batch is rolled

@@ -84,7 +84,7 @@ export function openMenu() {
  <button data-do="showPack"><span>Get a show pack</span><em>Legendary last</em></button></div>` : ""}
  <h3>How it works</h3><ul class="how">
  <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
- <li>You choose the collection each batch comes from: ${SETS.map(s => s.short).join(", ")}.</li>
+ <li>Every batch is a random mix of all collections: ${SETS.map(s => s.short).join(", ")}.</li>
  <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
  <li>New labels go in your book. Extra copies are spares.</li>
  <li>Reprint ${REPRINT_COST} spares of one color into a random label a color higher. With ${REPRINT_COST} of the same label you choose it, except for a legendary. The spares and the new label are from the same collection.</li>

@@ -1,6 +1,6 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
-import { MISPRINTS, RAR, SETS } from "../config/data";
+import { LABELS, MISPRINTS, RAR, SETS } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, dayNo, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
@@ -27,14 +27,14 @@ const setPicker = (on: number, act: "pickSet" | "bookSet") => `<div class="sets"
   `<button data-do="${act}" data-s="${k}" aria-pressed="${k === on}"><b>${s.short}</b><span>${S.done[k] && owned(k) === labelsOf(k).length ? "★" : `${owned(k)}/${labelsOf(k).length}`}</span></button>`).join("")}</div>`;
 
 function home() {
-  const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount(), set = mid ? setOf(S.batch!.labels[0].id) : S.set;
+  const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount();
   const date = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const [h, p, b] = mid ? ["Still printing", `${plural(S.batch!.labels.length - S.batch!.out, "label")} to go`, "Keep printing"]
-    : w ? ["Ready to print", w > 1 ? `${SETS[set].short}, ${w} batches of 5` : `5 ${SETS[set].short} labels`, "Print my labels"]
+    : w ? ["Ready to print", w > 1 ? `${w} batches of 5 labels` : "5 random labels", "Print my labels"]
     : ["All printed", "Your next batch comes tomorrow.", ""];
-  return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="loc">${CRATE}<button class="link" data-do="openBook" data-s="${set}">${SETS[set].n}</button></div><div class="yl"></div>
+  return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="loc">${CRATE}<button class="link" data-tab="book">${owned()} of ${LABELS.length} labels collected</button></div><div class="yl"></div>
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
- <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}${w && !mid ? `<button class="link other" data-do="otherSet">Print another collection</button>` : ""}</div>
+ <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
  <div class="cd"><small>Your book</small>${SETS.map((s, k) => `<button class="setrow" data-do="openBook" data-s="${k}"><span class="rw"><b>${s.n}</b>${pill(k)}</span>${bar(k)}</button>`).join("")}
  <div class="ln2">${BOX}<span>${sp ? `${plural(sp, "spare")} to swap or reprint` : "No spares yet"}</span></div><button data-tab="swap">Swap</button></div>`;
 }
@@ -71,9 +71,9 @@ function print() {
     const fresh = b ? b.isNew.filter(Boolean).length : 0, sp = spareCount();
     const got = b ? `<h1>Batch printed</h1><p class="sub">${[[fresh, "new label"] as const, [b.labels.length - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
  ${rows(run[0] === b ? run : [b], (x, k) => x.isNew[k] ? "fresh" : "")}`
-      : `<h1>Today's batch</h1><p class="sub">5 ${SETS[S.set].short} labels, the best one last</p>`;
-    return `${sides()}${S.waiting ? setPicker(S.set, "pickSet") : ""}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
-      ? `<button class="pri" data-do="print">${b ? `Print 5 ${SETS[S.set].short} labels (${S.waiting} waiting)` : "Print my labels"}</button>`
+      : `<h1>Today's batch</h1><p class="sub">5 random labels, the best one last</p>`;
+    return `${sides()}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
+      ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
       : `<p class="sub">Your next batch comes tomorrow.</p><div class="bt">${sp
         ? `<button data-tab="book">Open book</button><button class="pri" data-tab="swap">Swap spares</button>`
         : `<button data-tab="swap">Swap spares</button><button class="pri" data-tab="book">Open book</button>`}</div>`)}`;
@@ -92,7 +92,7 @@ function print() {
 export type Filter = "all" | "missing" | "spares";
 let filter: Filter = "all";
 export function setFilter(f: Filter) { filter = f; render(); }
-/** the set the book is open at. null = the one you print from */
+/** the set the book is open at. null = the one chosen for reprinting */
 let page: number | null = null;
 export const bookPage = () => page ?? S.set;
 export function setPage(set: number | null) { page = set; }
