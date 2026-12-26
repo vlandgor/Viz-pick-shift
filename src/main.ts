@@ -13,6 +13,7 @@ import { loadGame, saveGame } from "./storage/save";
 import { initDev } from "./platform/dev";
 import { inIosBrowser } from "./platform/ios";
 import { initNative } from "./platform/native";
+import { initWeb } from "./platform/web";
 import { initInput } from "./ui/input";
 import { render, tick } from "./ui/render";
 import { initTilt } from "./ui/shine";
@@ -24,7 +25,7 @@ hooks.changed = () => { saveGame(S); render(); };
 initInput(); initTilt(); initNative();
 if (!loadState(loadGame())) newGame();
 if (!S.name) { if (inIosBrowser()) askInstall(true); else askName(true); }
-initDev();
+initDev(); initWeb();
 
 // a new day can start while the app is open or in the background
 const checkDay = () => { const d = S.lastDay; newDay(); if (S.lastDay !== d) hooks.changed(); else tick(); };

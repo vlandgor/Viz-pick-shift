@@ -1,0 +1,22 @@
+# Viz Pick Web lives on this branch, `web`. Every push to it puts the newest version at
+# https://vlandgor.github.io/Viz-pick-shift/web/
+#
+# The page is shared with Viz Pick Dev and the Android downloads, so main's "Dev web build" does the
+# deploy: it builds main as always and adds this branch in the web/ folder.
+name: Viz Pick Web
+
+on:
+  push:
+    branches: [web]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run dev-web.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

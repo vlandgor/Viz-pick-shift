@@ -3,6 +3,7 @@ import qrcode from "qrcode-generator";
 import { BATCH_SIZE, LABELS, MISPRINTS, RAR, SETS } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
+import { APP_NAME } from "../platform/channel";
 import { S, bookCopy, count, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
@@ -182,7 +183,7 @@ function swap() {
 }
 
 const DRAW: Record<Tab, () => string> = { home, print, book, reprint: reprintView, swap };
-const TITLE: Record<Tab, string> = { home: "Viz Pick", print: "Print", book: "Book", reprint: "Reprint", swap: "Swap" };
+const TITLE: Record<Tab, string> = { home: APP_NAME, print: "Print", book: "Book", reprint: "Reprint", swap: "Swap" };
 export function render() {
   $(tab).innerHTML = DRAW[tab](); shine($(tab));
   $("title").textContent = TITLE[tab];
