@@ -55,12 +55,14 @@ const card = (r: number, x: number, y: number, rot: number, secret = false) => `
   : `<path d="M4 4h14v14H4zM20 4h14v14H20z" fill="${RAR[r].c}"/><path d="M7 7h4v3H7zM12 12h3v3h-3zM23 11h3v4h-3zM28 7h3v4h-3z" fill="#fff"/>`}</g>`;
 const recipe = (r: number) => `<svg class="rcp" viewBox="0 0 132 46" aria-hidden="true">${card(r, 4, 9, -9)}${card(r, 12, 8, 7)}${card(r, 9, 7, -1)}<path d="M61 23h16M71 17l6 6-6 6" fill="none" stroke="#2e2f32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${card(r + 1, 88, 7, 0, true)}</svg>`;
 
-/** first: which better label to make. any of them opens, also without enough spares */
+const ARROW = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+
+/** first: which better label to make. a tap on the card opens it, also without
+ *  enough spares: then it has an arrow in place of Make */
 function menu() {
   const rows = [0, 1, 2, 3].map(r => {
     const n = usableCount(r), need = REPRINT_COST, ok = n >= need;
-    return `<div class="cd rcd">${recipe(r)}<div><b>1 ${RAR[r + 1].n}</b><small>${ok ? `from ${need}` : `${n} of ${need}`} ${RAR[r].n}</small>${ok ? "" : `<div class="pb"><i style="width:${n / need * 100}%"></i></div>`}</div>
- <button class="${ok ? "pri" : ""}" data-do="reFrom" data-r="${r}" aria-label="${ok ? "Make" : "Open"} 1 ${RAR[r + 1].n}">${ok ? "Make" : "Open"}</button></div>`;
+    return `<button class="cd rcd" data-do="reFrom" data-r="${r}">${recipe(r)}<span><b>1 ${RAR[r + 1].n}</b><small>${ok ? `from ${need}` : `${n} of ${need}`} ${RAR[r].n}</small>${ok ? "" : `<div class="pb"><i style="width:${n / need * 100}%"></i></div>`}</span>${ok ? `<em>Make</em>` : ARROW}</button>`;
   }).join("");
   return `<h1>Make a better label</h1><div class="yl"></div><p class="lead">Trade in your spares and print one label a color higher. Your book stays safe.</p>
  ${rows}`;
