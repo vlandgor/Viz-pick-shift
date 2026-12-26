@@ -13,8 +13,12 @@
 html,body{height:100%;overflow:hidden}
 body{font:400 16px/1.35 "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
+/* a phone scrolls by touch: no gray bar on the side */
+@media (pointer:coarse){*{scrollbar-width:none}}
 .app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden}
 header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 16px 0 4px;height:calc(56px + max(8px,env(safe-area-inset-top)));font-size:20px;box-shadow:0 1px 5px #0003;z-index:2}
+/* on the Home Screen the phone's status bar is already above the page: no extra space, like the Android app */
+@media (display-mode:standalone){header{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}}
 header b{font-weight:800}
 .burger{all:unset;cursor:pointer;width:48px;height:48px;display:grid;place-items:center}
 main{flex:1;min-height:0;position:relative}
