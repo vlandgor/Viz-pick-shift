@@ -1,4 +1,4 @@
-import { back, busy } from "../ui/screens";
+import { back, busy, redrawInstall, toast } from "../ui/screens";
 import { IS_WEB } from "./channel";
 import { inIosBrowser, standalone } from "./ios";
 
@@ -6,22 +6,43 @@ import { inIosBrowser, standalone } from "./ios";
 // VIZ PICK WEB — the build people add to their Home Screen. In every other build this does nothing.
 // ---------------------------------------------------------------------------
 
-/** Chrome's own install question, kept until someone asks for it. Not every browser has one */
-interface InstallPrompt extends Event { prompt(): Promise<unknown> }
+/** Chrome's own install question, kept until someone asks for it. Not every browser has one, and Chrome
+ *  has it only after a tap and about 30 seconds on the page, so it often comes after the game's tip */
+interface InstallPrompt extends Event { prompt(): Promise<unknown>; userChoice?: Promise<{ outcome: string }> }
 let question: InstallPrompt | null = null;
 if (IS_WEB) {
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); question = e as InstallPrompt; });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); question = e as InstallPrompt; redrawInstall(); });
   window.addEventListener("appinstalled", () => { question = null; });
 }
-/** how this browser adds the game to the Home Screen. null = it is there already, or it can't */
-export function installWay(): "ios" | "button" | "menu" | null {
+const UA = navigator.userAgent, ANDROID = /Android/.test(UA);
+/** the page is open inside another app (a QR scanner, a chat), which can't add it to the Home Screen */
+const IN_APP = ANDROID && /; wv\)|FBAN|FBAV|Instagram|\bLine\//.test(UA);
+export const SAMSUNG = /SamsungBrowser/.test(UA);
+export const CHROME = ANDROID && !IN_APP && /Chrome\//.test(UA) && !/SamsungBrowser|EdgA|OPR\/|DuckDuckGo|YaBrowser/.test(UA);
+
+/** how this browser adds the game to the Home Screen: its button, its menu, or only in Chrome ("inapp").
+ *  null = it is there already, or it can't */
+export function installWay(): "ios" | "button" | "menu" | "inapp" | null {
   if (inIosBrowser()) return "ios";
   if (!IS_WEB || standalone()) return null;
-  return question ? "button" : /Android/.test(navigator.userAgent) ? "menu" : null;
+  return question ? "button" : IN_APP ? "inapp" : ANDROID ? "menu" : null;
 }
-export function askBrowserToInstall() {
+/** Chrome takes a while to add the app and shows little of it, so say that it is on its way */
+export async function askBrowserToInstall() {
   const q = question; question = null;           // it can be asked only once
-  void q?.prompt();
+  try {
+    await q?.prompt();
+    if ((await q?.userChoice)?.outcome === "accepted") toast("Adding it. It can take a minute to show up.");
+  } catch (e) { redrawInstall(true); }
+}
+const page = () => location.origin + location.pathname;
+/** an Android link that opens this page in Chrome */
+export function openChrome() {
+  location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+export async function copyLink() {
+  try { await navigator.clipboard.writeText(page()); toast("Link copied. Paste it in Chrome."); }
+  catch (e) { toast(`Type this in Chrome: ${page().replace("https://", "")}`); }
 }
 
 const AWAY = 60000;

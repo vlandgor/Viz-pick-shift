@@ -2,7 +2,7 @@
 // menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import { APP_NAME } from "../platform/channel";
-import { installWay } from "../platform/web";
+import { CHROME, SAMSUNG, installWay } from "../platform/web";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
@@ -107,11 +107,21 @@ export function confirmLeave() {
 /** in a browser: how to add the game to the Home Screen. first = before the book is started (iPhone) */
 export function askInstall(first = false) {
   const way = installWay();
+  const inChrome = `<div class="bt"><button data-do="copyLink">Copy link</button><button class="pri" data-do="openChrome">Open in Chrome</button></div>`;
+  if (way === "inapp") {
+    openSheet(`<h2>Open ${APP_NAME} in Chrome</h2><p>This page is open inside another app, so it can't be added to your Home Screen from here.</p>
+ ${first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`}${inChrome}
+ <button class="link mid" data-do="${first ? "playHere" : "close"}">${first ? "Play here instead" : "Close"}</button>`, "Open in Chrome");
+    locked = first;
+    return;
+  }
   if (way === "button" || way === "menu") {
     // on Android the app and the browser it came from share the sign-in
-    openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2><p>It opens full screen like an app. Your labels come along.</p>
- ${way === "menu" ? `<ol class="how"><li>Open your browser's menu.</li><li>Tap Add to Home screen or Install app.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
- <button data-do="close">Close</button>` : `<div class="bt"><button data-do="close">Not now</button><button class="pri" data-do="addHome">Add</button></div>`}`, "Add to Home Screen");
+    openSheet(`<div data-install><h2>Add ${APP_NAME} to your Home Screen</h2><p>It opens full screen like an app. Your labels come along.</p>
+ ${way === "button" ? `<div class="bt"><button data-do="close">Not now</button><button class="pri" data-do="addHome">Add</button></div>`
+  : `<ol class="how"><li>${CHROME ? "Tap ⋮ in the top corner." : SAMSUNG ? "Tap ☰ in the bottom corner." : "Open your browser's menu."}</li><li>${SAMSUNG
+    ? "Tap Add page to, then Home screen." : "Tap Add to Home screen or Install app."}</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
+ ${CHROME ? "" : `<p>Can't find it? Open the game in Chrome and sign in with the same name and password.</p>${inChrome}`}<button${CHROME ? "" : ` class="link mid"`} data-do="close">Close</button>`}</div>`, "Add to Home Screen");
     return;
   }
   openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2>
@@ -120,6 +130,11 @@ export function askInstall(first = false) {
  ${first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`}
  <button data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`, "Add to Home Screen");
   locked = first;
+}
+/** the browser's own install question came while the steps are open: show its button instead.
+ *  again = that button failed, so show the steps */
+export function redrawInstall(again = false) {
+  if (again || (isOn("sheet") && $("sheet").querySelector("[data-install]"))) askInstall();
 }
 export function nameDone() { locked = false; closeOver(); }
 
