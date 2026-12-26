@@ -12,6 +12,10 @@
 # and the production app, Viz Pick, from the `prod` pre-release or else release/viz-pick.apk:
 # https://vlandgor.github.io/Viz-pick-shift/viz-pick.apk
 #
+# and Viz Pick Web, the game people add to their Home Screen, built from the `web` branch. A push
+# to `web` starts this workflow on main, so the rest of the page stays what main has:
+# https://vlandgor.github.io/Viz-pick-shift/web/
+#
 # One-time setup: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
 name: Dev web build
 
@@ -68,6 +72,22 @@ jobs:
           else
             cp release/viz-pick.apk dist/
           fi
+
+      # Pages has one site per repository, so every deploy has to carry this folder too. If it can't be
+      # built, nothing is deployed and the page stays as it was
+      - uses: actions/checkout@v7
+        with:
+          ref: web
+          path: web-src
+
+      - name: Add Viz Pick Web to the page
+        working-directory: web-src
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+          VITE_COMMIT=$(git rev-parse HEAD) npm run build:web
+          cp -r dist ../dist/web
 
       - uses: actions/configure-pages@v5
 
