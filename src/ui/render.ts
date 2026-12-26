@@ -11,7 +11,7 @@ import { reprintView } from "./reprint";
 import { type Tab, tab } from "./screens";
 import { shine } from "./shine";
 
-const icon = (d: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+export const icon = (d: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const BOX = icon('<path d="M3 8.500 12 4l9 4.500v8L12 21l-9-4.500zM3 8.500l9 4.500 9-4.500M12 13v8"/>');
 const CAM = icon('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>');
 const ARROWS = icon('<path d="M8.500 20V5M4.500 9l4-4 4 4M15.500 4v15M11.500 15l4 4 4-4"/>');
