@@ -26,6 +26,8 @@ export interface GameState {
   waiting: number;
   /** the batch being printed, or the last one printed */
   batch: Batch | null;
+  /** batches in a row without a legendary (empty = none yet). swaps and reprints don't count */
+  dry?: number;
   /** label id -> how many copies of each print (index = misprint) */
   have: Record<number, number[]>;
   /** the label on offer, with the number its code carries */

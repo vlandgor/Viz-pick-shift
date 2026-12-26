@@ -1,6 +1,6 @@
 // What is on screen: the four tabs, and what can open over them (a panel from the bottom, a
 // full-screen reveal, the scanner).
-import { BATCH, LABELS, MAX_WAITING, RAR, REPRINT_COST, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { BUILD, devOptions } from "../platform/dev";
@@ -56,7 +56,7 @@ function openSheet(html: string, label: string) {
 /** the first start, or a change of name. the name is what a coworker sees in a swap */
 export function askName(first = false) {
   openSheet(`<form id="nameForm"><h2>${first ? "Welcome to Viz Pick" : "Your name"}</h2>
- <p>${first ? "Print 5 labels a day, fill your book and swap spares with coworkers. " : ""}What should coworkers call you?</p>
+ <p>${first ? "Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. " : ""}What should coworkers call you?</p>
  <input id="nameIn" maxlength="14" autocomplete="off" placeholder="First name or nickname" aria-label="Name" value="${esc(S.name)}">
  <button class="pri">${first ? "Start" : "Save"}</button></form>`, "Your name");
   locked = first;
@@ -73,7 +73,12 @@ export function askInstall(first = false) {
 }
 export function nameDone() { locked = false; closeOver(); }
 
-const pctLast = (r: number) => BATCH[BATCH.length - 1][r];
+/** the dev options are behind a code outside the Dev build */
+export function askCode() {
+  openSheet(`<form id="devForm"><h2>Dev options</h2><p>Type the code to turn them on.</p>
+ <input id="devIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code"><button class="pri">Turn on</button></form>`, "Dev options");
+  $("devIn").focus();
+}
 export function openMenu() {
   openSheet(`<h2>Viz Pick</h2><div class="menu">
  <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
@@ -85,14 +90,17 @@ export function openMenu() {
  <button data-do="extra"><span>Get a regular pack</span><em>Random labels</em></button>
  <button data-do="showPack"><span>Get a show pack</span><em>Legendary last</em></button></div>` : ""}
  <h3>How it works</h3><ol class="steps">
- <li><b>Print</b>${BATCH.length} free labels every day. The last one is always the best.</li>
+ <li><b>Print</b>${BATCH_SIZE} random labels every day. Any of them can be the big one.</li>
  <li><b>Collect</b>New labels fill your book. Extra copies are spares.</li>
- <li><b>Swap</b>Trade spares with a coworker, or reprint ${REPRINT_COST} into a better one.</li></ol>
+ <li><b>Swap</b>Trade spares with a coworker, or reprint them into a better one.</li></ol>
  <details class="more"><summary>Odds and details</summary><ul class="how">
- <li>Last label: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
+ <li>Each label: ${RAR.map((x, r) => `${x.n} ${ODDS[r]}%`).join(", ")}.</li>
+ <li>A batch is never all Common.</li>
+ <li>After ${LEGENDARY_AFTER} batches in a row without a Legendary, the next one has one. Yours so far: ${S.dry ?? 0}.</li>
  <li>Every batch is a random mix of all collections.</li>
  <li>Missed days wait, up to ${MAX_WAITING} batches.</li>
- <li>A reprint stays in one collection. With ${REPRINT_COST} of the same label you choose the new one, except for a legendary.</li>
+ <li>A reprint takes ${REPRINT_COST.map((n, r) => `${n} ${RAR[r].n}`).join(", ")}.</li>
+ <li>It stays in one collection. If they're all the same label, you choose the new one, except for a legendary.</li>
  <li>A swap is one for one, any color for any color.</li>
  <li>About 1 label in 20 is a misprint, marked ★.</li></ul></details>
  <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>

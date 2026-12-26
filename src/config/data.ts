@@ -11,17 +11,13 @@ export const RAR: Rarity[] = [
   { n: "Legendary", c: "#f08c00" },
 ];
 
-/** a batch is one print run: one entry per label, in reveal order. each entry is the chance
- *  (out of 100) of every rarity in RAR order. the best label always comes last */
-export const BATCH: number[][] = [
-  [100, 0, 0, 0, 0],
-  [100, 0, 0, 0, 0],
-  [100, 0, 0, 0, 0],
-  [0, 100, 0, 0, 0],
-  [0, 0, 65, 25, 10],
-];
-/** the show pack (dev options): a normal batch, but the last label is always a legendary */
-export const SHOW_BATCH: number[][] = [...BATCH.slice(0, -1), [0, 0, 0, 0, 100]];
+/** a batch is one print run: this many labels, in the order they were rolled */
+export const BATCH_SIZE = 5;
+/** the chance (out of 100) of every rarity in RAR order. each label of a batch rolls on its own,
+ *  but a batch is never all commons */
+export const ODDS = [60, 25, 12, 2.5, 0.5];
+/** bad luck has a limit: after this many batches in a row without a legendary, the next one has one */
+export const LEGENDARY_AFTER = 69;
 /** one free batch a day. missed days wait, up to this many batches */
 export const MAX_WAITING = 3;
 
@@ -30,8 +26,8 @@ export const MAX_WAITING = 3;
 export const MISPRINTS = ["", "Faded", "Crooked", "Cut off", "Double printed"];
 export const MISPRINT_ODDS = 0.05;
 
-/** a reprint: this many spares of one colour become one label a colour higher */
-export const REPRINT_COST = 5;
+/** a reprint: this many spares of one colour (index into RAR) become one label a colour higher */
+export const REPRINT_COST = [5, 5, 8, 10];
 /** spares of one single label let you choose the new one, up to this colour (index into RAR).
  *  anything above it is always random, so the legendaries stay special */
 export const REPRINT_CHOOSE_MAX = 3;

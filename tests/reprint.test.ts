@@ -31,10 +31,18 @@ describe("reprint", () => {
     expect(reprint(tray, 17)!.c.id).toBe(17); expect(count(1)).toBe(1);
   });
   it("legendaries are always random, and can't go in", () => {
-    add(26, 6); add(29, 6);
-    expect(result(of(26, 5))).toEqual({ r: 4, choose: false });
-    expect(canAdd([], { id: 29, v: 0 })).toBe(false); expect(reprint(of(29, 5))).toBeNull();
-    expect(def(reprint(of(26, 5))!.c).r).toBe(4);
+    add(26, 11); add(29, 11);
+    expect(result(of(26, 10))).toEqual({ r: 4, choose: false });
+    expect(canAdd([], { id: 29, v: 0 })).toBe(false); expect(reprint(of(29, 10))).toBeNull();
+    expect(def(reprint(of(26, 10))!.c).r).toBe(4);
+  });
+  it("costs 5 commons, 5 uncommons, 8 rares and 10 epics", () => {
+    [[1, 5], [13, 5], [21, 8], [26, 10]].forEach(([id, n], r) => {
+      newGame(); add(id, n); expect(canReprint(0)).toBe(false); expect(fill(0, r).length).toBe(n - 1); expect(reprint(of(id, n - 1))).toBeNull();
+      add(id, 3); expect(canReprint(0)).toBe(true); const tray = fill(0, r);
+      expect(tray).toEqual(of(id, n)); expect(canAdd(tray, { id, v: 0 })).toBe(false); expect(result(tray)).toEqual({ r: r + 1, choose: r < 3 });
+      const pick = r < 3 ? [13, 21, 26][r] : undefined; expect(def(reprint(tray, pick)!.c).r).toBe(r + 1); expect(count(id)).toBe(3);
+    });
   });
   it("never takes the last copy, mixes colours or uses fewer than 5", () => {
     add(1, 5); add(13, 5);

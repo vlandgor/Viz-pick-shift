@@ -1,6 +1,6 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
-import { LABELS, MISPRINTS, RAR, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, MISPRINTS, RAR, SETS } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, dayNo, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
@@ -29,7 +29,7 @@ function home() {
   const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount();
   const date = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const [h, p, b] = mid ? ["Still printing", `${plural(S.batch!.labels.length - S.batch!.out, "label")} to go`, "Keep printing"]
-    : w ? ["Ready to print", w > 1 ? `${w} batches of 5 labels` : "5 random labels", "Print my labels"]
+    : w ? ["Ready to print", w > 1 ? `${w} batches of ${BATCH_SIZE} labels` : `${BATCH_SIZE} random labels`, "Print my labels"]
     : ["All printed", "Next batch at midnight.", ""];
   return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="yl"></div>
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
@@ -71,7 +71,7 @@ function print() {
     const fresh = b ? b.isNew.filter(Boolean).length : 0, sp = spareCount();
     const got = b ? `<h1>Batch printed</h1><p class="sub">${[[fresh, "new label"] as const, [b.labels.length - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
  ${rows(run[0] === b ? run : [b], (x, k) => x.isNew[k] ? "fresh" : "")}`
-      : `<h1>Today's batch</h1><p class="sub">5 random labels, the best one last</p>`;
+      : `<h1>Today's batch</h1><p class="sub">${BATCH_SIZE} random labels, in any order</p>`;
     return `${sides()}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
       ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
       : `<p class="sub">Next batch at midnight.</p><div class="bt">${sp
@@ -106,7 +106,7 @@ function book() {
     return ls.length ? `<div class="sh"><i style="background:${RAR[r].c}"></i><b>${RAR[r].n}</b><span>${all.filter(l => count(l.id)).length} of ${all.length}</span></div>
  <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), count(l.id) - 1, `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
   }).join("");
-  return `${setPicker(set, "bookSet")}<div class="rw"><h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint(set) ? `<button class="mt1" data-do="toReprint">Reprint 5 into a better label</button>` : ""}
+  return `${setPicker(set, "bookSet")}<div class="rw"><h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint(set) ? `<button class="mt1" data-do="toReprint">Reprint into a better label</button>` : ""}
  ${secs || `<p class="empty">${filter === "missing" ? "Nothing missing. You finished the set!" : "No spares yet. Print a few more batches."}</p>`}`;
 }
 

@@ -1,14 +1,14 @@
 // Every tap goes through one place: [data-tab] opens a tab, [data-do] runs an action.
-import { BATCH } from "../config/data";
+import { REPRINT_COST } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
-import { S, chooseSet, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
-import { devOptions, versionTap } from "../platform/dev";
+import { S, batchChance, chooseSet, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
+import { devOptions, tryCode, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
 import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setSide, setWanted, wanted } from "./render";
 import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
+import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { setSound, sfx, soundOn } from "./sound";
 
@@ -29,7 +29,7 @@ function printNext() {
   sfx.print();
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
   if (r >= 3) setTimeout(() => reveal(c, last ? "Last label" : "Look at that", isNew,
-    `Only 1 batch in ${Math.round(100 / BATCH[BATCH.length - 1][r])} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), 1100);
+    `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), 1100);
   else setTimeout(() => landed(isNew, r), 800);
 }
 
@@ -37,7 +37,7 @@ function runReprintNow() {
   const res = runReprint(); render(); if (!res) return;
   const { c, isNew } = res, r = def(c).r;
   $("print").scrollTop = 0; sfx.print();
-  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, "Made from 5 of your spares.", () => { resetReprint(); render(); checkFinished(); }), 1100);
+  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, `Made from ${REPRINT_COST[r - 1]} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
   else setTimeout(() => landed(isNew, r), 800);
 }
 
@@ -75,7 +75,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
-  version: () => { if (versionTap()) { sfx.tap(); openMenu(); } },
+  version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else openMenu(); } },
   unlock: () => { S.unlocked = !S.unlocked; hooks.changed(); openMenu(); },
   extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
@@ -133,6 +133,12 @@ export function initInput() {
   document.addEventListener("submit", e => {
     e.preventDefault();
     if ((e.target as HTMLElement).id === "typed") { onCode(($("codeIn") as HTMLInputElement).value); return; }
+    if ((e.target as HTMLElement).id === "devForm") {
+      void tryCode(($("devIn") as HTMLInputElement).value).then(ok => {
+        if (ok) { sfx.tap(); openMenu(); } else { sfx.no(); toast("That isn't the code."); }
+      });
+      return;
+    }
     const n = ($("nameIn") as HTMLInputElement).value.trim(); if (!n) { $("nameIn").focus(); return; }
     sfx.tap(); S.name = n.slice(0, 14); nameDone(); hooks.changed();
   });
