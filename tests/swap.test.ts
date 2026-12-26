@@ -33,7 +33,7 @@ const vladConfirms = (yes: string) => on("vlad", () => {
 describe("codes", () => {
   it("are 12 letters and survive a round trip, also typed with dashes and lookalikes", () => {
     for (let k = 0; k < 500; k++) {
-      const c = { t: k % 3, nonce: Math.floor(Math.random() * 2 ** 20), id: 1 + k % 30, v: k % 5, pid: Math.floor(Math.random() * 2 ** 20) };
+      const c = { t: k % 3, nonce: Math.floor(Math.random() * 2 ** 20), id: 1 + k % 120, v: k % 5, pid: Math.floor(Math.random() * 2 ** 20) };
       const s = encode(c); expect(s).toHaveLength(12);
       expect(decode(s)).toEqual(c);
       expect(decode(spell(s).toLowerCase().replace(/0/g, "o").replace(/1/g, "l"))).toEqual(c);

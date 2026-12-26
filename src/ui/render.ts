@@ -1,9 +1,9 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
-import { LABELS, MISPRINTS, RAR, SET_NAME } from "../config/data";
+import { MISPRINTS, RAR, SETS } from "../config/data";
 import type { Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, count, dayNo, def, labelOf, owned, printing, spareCount, spares } from "../game/game";
+import { S, bookCopy, count, dayNo, def, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
@@ -18,22 +18,25 @@ const CAM = icon('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>');
 const ARROWS = icon('<path d="M8.500 20V5M4.500 9l4-4 4 4M15.500 4v15M11.500 15l4 4 4-4"/>');
 const PRINTER = `<svg class="art" viewBox="0 0 130 110" aria-hidden="true"><circle cx="86" cy="36" r="72" fill="#cfe4f8"/><rect x="42" y="34" width="68" height="42" rx="7" fill="#2b2f36"/><rect x="42" y="34" width="68" height="13" rx="6" fill="#0071dc"/><circle cx="100" cy="56" r="3" fill="#ffc220"/><rect x="50" y="62" width="44" height="4" rx="2" fill="#0d0f12"/><path d="M53 64h38v34H53z" fill="#fff"/><path d="M57 80h13v13H57zM74 80h13v13H74z" fill="#f08c00"/><path d="M57 70h22v4H57z" fill="#2b2f36"/><path d="M60 83h4v3h-4zM65 88h3v3h-3zM77 84h3v5h-3zM82 82h3v3h-3z" fill="#fff"/></svg>`;
 
-const bar = () => `<div class="pb"><i style="width:${owned() / LABELS.length * 100}%"></i></div>`;
+const bar = (set: number) => `<div class="pb"><i style="width:${owned(set) / labelsOf(set).length * 100}%"></i></div>`;
 /** the main button of a screen: always at the bottom, also when the screen scrolls */
 export const foot = (inner: string) => `<i class="grow"></i><div class="foot">${inner}</div>`;
-const pill = () => `<span class="pill">${owned()} of ${LABELS.length}</span>`;
+const pill = (set: number) => S.done.includes(set) ? `<span class="pill gold">★ Finished</span>` : `<span class="pill">${owned(set)} of ${labelsOf(set).length}</span>`;
+/** one button for each set, with how much of it you have. act = what a tap does */
+const setPicker = (on: number, act: "pickSet" | "bookSet") => `<div class="sets" role="group" aria-label="Collection">${SETS.map((s, k) =>
+  `<button data-do="${act}" data-s="${k}" aria-pressed="${k === on}"><b>${s.short}</b><span>${S.done.includes(k) ? "★" : `${owned(k)}/${labelsOf(k).length}`}</span></button>`).join("")}</div>`;
 
 function home() {
-  const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount();
+  const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount(), set = mid ? setOf(S.batch!.labels[0].id) : S.set;
   const date = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const [h, p, b] = mid ? ["Still printing", `${plural(S.batch!.labels.length - S.batch!.out, "label")} to go`, "Keep printing"]
-    : w ? ["Ready to print", w > 1 ? `${w} batches of 5 labels` : "5 new labels", "Print my labels"]
+    : w ? ["Ready to print", w > 1 ? `${SETS[set].short}, ${w} batches of 5` : `5 ${SETS[set].short} labels`, "Print my labels"]
     : ["All printed", "Your next batch comes tomorrow.", ""];
-  return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="loc">${CRATE}<button class="link" data-tab="book">${SET_NAME}</button></div><div class="yl"></div>
+  return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="loc">${CRATE}<button class="link" data-do="openBook" data-s="${set}">${SETS[set].n}</button></div><div class="yl"></div>
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
- <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
- <div class="cd"><small>Your book</small><div class="rw"><h3>${SET_NAME}</h3>${S.finished ? `<span class="pill gold">★ Finished</span>` : pill()}</div>${bar()}
- <div class="ln2">${BOX}<span>${sp ? `${plural(sp, "spare")} to swap or reprint` : "No spares yet"}</span></div><div class="bt"><button data-tab="book">Open book</button><button data-tab="swap">Swap</button></div></div>`;
+ <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}${w && !mid ? `<button class="link other" data-do="otherSet">Print another collection</button>` : ""}</div>
+ <div class="cd"><small>Your book</small>${SETS.map((s, k) => `<button class="setrow" data-do="openBook" data-s="${k}"><span class="rw"><b>${s.n}</b>${pill(k)}</span>${bar(k)}</button>`).join("")}
+ <div class="ln2">${BOX}<span>${sp ? `${plural(sp, "spare")} to swap or reprint` : "No spares yet"}</span></div><button data-tab="swap">Swap</button></div>`;
 }
 
 /** a label is coming out: the slide plays once, and the last label stays up until Done */
@@ -49,16 +52,16 @@ let side: "batch" | "reprint" = "batch";
 export function setSide(s: typeof side) { side = s; }
 const sides = () => `<div class="chips two">${([["batch", "Today's batch"], ["reprint", "Reprint spares"]] as const).map(([k, t]) => `<button data-do="side" data-s="${k}" aria-pressed="${side === k}">${t}</button>`).join("")}</div>`;
 function print() {
-  if (side === "reprint") return (reprintOut() ? "" : sides()) + reprintView();
+  if (side === "reprint") return (reprintOut() ? "" : sides() + setPicker(S.set, "pickSet")) + reprintView();
   const b = S.batch;
   if (!b || (!printing() && !live)) {
     // nothing on the printer: what the last batch gave, and what comes next
     const fresh = b ? b.isNew.filter(Boolean).length : 0, sp = spareCount();
     const got = b ? `<h1>Batch printed</h1><p class="sub">${[[fresh, "new label"] as const, [b.labels.length - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
  <div class="gr five">${b.labels.map((c, k) => miniHTML(def(c), c, 1, `data-do="label" data-id="${c.id}"`, b.isNew[k] ? "fresh" : "")).join("")}</div>`
-      : `<h1>Today's batch</h1><p class="sub">5 labels, the best one last</p>`;
-    return `${sides()}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
-      ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
+      : `<h1>Today's batch</h1><p class="sub">5 ${SETS[S.set].short} labels, the best one last</p>`;
+    return `${sides()}${S.waiting ? setPicker(S.set, "pickSet") : ""}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
+      ? `<button class="pri" data-do="print">${b ? `Print 5 ${SETS[S.set].short} labels (${S.waiting} waiting)` : "Print my labels"}</button>`
       : `<p class="sub">Your next batch comes tomorrow.</p><div class="bt">${sp
         ? `<button data-tab="book">Open book</button><button class="pri" data-tab="swap">Swap spares</button>`
         : `<button data-tab="swap">Swap spares</button><button class="pri" data-tab="book">Open book</button>`}</div>`)}`;
@@ -74,15 +77,19 @@ function print() {
 export type Filter = "all" | "missing" | "spares";
 let filter: Filter = "all";
 export function setFilter(f: Filter) { filter = f; render(); }
+/** the set the book is open at. null = the one you print from */
+let page: number | null = null;
+export const bookPage = () => page ?? S.set;
+export function setPage(set: number | null) { page = set; }
 function book() {
-  const miss = LABELS.length - owned(), sp = spareCount();
+  const set = bookPage(), labels = labelsOf(set), miss = labels.length - owned(set), sp = spareCount(set);
   const chip = (f: Filter, t: string) => `<button data-do="filter" data-f="${f}" aria-pressed="${filter === f}">${t}</button>`;
   const secs = [4, 3, 2, 1, 0].map(r => {
-    const all = LABELS.filter(l => l.r === r), ls = all.filter(l => filter === "all" || (filter === "missing" ? !count(l.id) : count(l.id) > 1));
+    const all = labels.filter(l => l.r === r), ls = all.filter(l => filter === "all" || (filter === "missing" ? !count(l.id) : count(l.id) > 1));
     return ls.length ? `<div class="sh"><i style="background:${RAR[r].c}"></i><b>${RAR[r].n}</b><span>${all.filter(l => count(l.id)).length} of ${all.length}</span></div>
  <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), count(l.id), `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
   }).join("");
-  return `<div class="rw"><h1>${SET_NAME}</h1>${pill()}</div>${bar()}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint() ? `<button class="mt1" data-do="toReprint">Reprint 5 into a better label</button>` : ""}
+  return `${setPicker(set, "bookSet")}<div class="rw"><h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint(set) ? `<button class="mt1" data-do="toReprint">Reprint 5 into a better label</button>` : ""}
  ${secs || `<p class="empty">${filter === "missing" ? "Nothing missing. You finished the set!" : "No spares yet. Print a few more batches."}</p>`}`;
 }
 
@@ -123,11 +130,14 @@ function swap() {
  <div class="cd qc"><small>Let ${who} scan this last code</small>${qr(doneCode(p))}<p>${who} gets your label when this is scanned.</p></div>${foot(`<button class="pri" data-do="closeSwap">${who} has scanned it</button>`)}`;
   }
   const o = S.offer;
-  if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · you have ${count(o.id)}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
+  if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · ${SETS[setOf(o.id)].n} · you have ${count(o.id)}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
  <div class="cd qc"><small>Let them scan this</small>${qr(offerCode())}<p>They pick a label and say yes. Then scan the code on their phone.</p></div>${foot(scanBtn("Scan their code"))}`;
 
   const sp = spares();
-  const grid = sp.length ? `<div class="gr">${sp.map(c => miniHTML(labelOf(c.id)!, c, c.n, `data-do="offer" data-id="${c.id}" data-v="${c.v}"`)).join("")}</div>`
+  const grid = sp.length ? SETS.map((s, k) => {
+    const cs = sp.filter(c => setOf(c.id) === k);
+    return cs.length ? `<div class="sh"><b>${s.n}</b><span>${plural(spareCount(k), "spare")}</span></div><div class="gr">${cs.map(c => miniHTML(labelOf(c.id)!, c, c.n, `data-do="offer" data-id="${c.id}" data-v="${c.v}"`)).join("")}</div>` : "";
+  }).join("")
     : `<p class="empty">You have no spares yet. When you print a label you already have, it shows up here.</p>`;
   if (wanted) return `${head(`${esc(wanted.name)} offers`)}${offering(wanted.get, "You'd get", count(wanted.get.id) ? " · you already have it" : " · new for your book")}</div></div></div>
  <h3 class="mt0">Which spare do you give?</h3>${grid}${foot(`<button data-do="noDeal">No thanks</button>`)}`;
