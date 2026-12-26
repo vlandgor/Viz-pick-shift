@@ -11,6 +11,10 @@ const total = () => LABELS.reduce((a, l) => a + count(l.id), 0);
 beforeEach(() => newGame("Vlad"));
 
 describe("reprint", () => {
+  it("lists misprints after the plain spares, so none goes in by accident", () => {
+    add(1, 1); add(1, 1, 2); add(5, 3); add(2, 1); add(2, 1, 1);
+    expect(usable(0, 0).map(c => c.v > 0)).toEqual([false, false, false, true, true]);
+  });
   it("turns 5 mixed spares into one random label a colour higher", () => {
     add(1, 4); add(2, 3);
     const tray = [...of(1, 3), ...of(2, 2)];

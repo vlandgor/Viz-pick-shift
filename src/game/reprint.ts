@@ -25,9 +25,10 @@ export const canAdd = (tray: Copy[], c: Copy) => tray.length < REPRINT_COST && d
 /** false when the tray holds something that is no longer a spare */
 export const valid = (tray: Copy[]) => tray.every((c, k) => canAdd(tray.slice(0, k), c));
 
-/** the spares of one colour of a set that can still go in */
+/** the spares of one colour of a set that can still go in, misprints last so none goes in by accident */
 export const usable = (set: number, r: number, tray: Copy[] = []) =>
-  spares().filter(c => def(c).r === r && setOf(c.id) === set).map(c => ({ ...c, n: free(c, tray) })).filter(c => c.n > 0);
+  spares().filter(c => def(c).r === r && setOf(c.id) === set).map(c => ({ ...c, n: free(c, tray) })).filter(c => c.n > 0)
+    .sort((a, b) => Math.sign(a.v) - Math.sign(b.v));
 /** how many labels of one colour you could put in, counting every label once */
 export const usableCount = (set: number, r: number) => labelsOf(set).filter(l => l.r === r)
   .reduce((a, l) => a + Math.max(0, count(l.id) - 1 - (promised()?.id === l.id ? 1 : 0)), 0);

@@ -19,7 +19,7 @@ header b{font-weight:800}
 .burger{all:unset;cursor:pointer;width:48px;height:48px;display:grid;place-items:center}
 main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column;padding:16px;overflow:auto;background:var(--bg)}
-.view.on{display:flex}.view>*{flex:none}.grow{flex:1 0 16px!important}
+.view.on{display:flex;animation:fade .16s}@keyframes fade{from{opacity:0}}.view>*{flex:none}.grow{flex:1 0 16px!important}
 /* the main button: in the same place on every screen, and in reach when the screen scrolls */
 .foot{position:sticky;bottom:-16px;z-index:2;align-self:stretch;margin:0 -16px -16px;padding:0 16px 16px;background:var(--bg)}
 .foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:16px;background:linear-gradient(#fff0,var(--bg));pointer-events:none}
@@ -36,20 +36,21 @@ small{font-size:14px;color:var(--soft);display:block}
 button{font:700 16px "Nunito Sans",sans-serif;min-height:48px;border-radius:99px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);width:100%;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button.danger{color:#b80d0d;border-color:#b80d0d}
 button:active{transform:scale(.98)}
-button.link{all:unset;cursor:pointer;text-decoration:underline;padding:4px 0}button.link.mid{align-self:center;padding:8px 16px}
+button.link{all:unset;cursor:pointer;text-decoration:underline;padding:12px 0;margin:-8px 0}button.link.mid{align-self:center;padding:12px 16px;margin:-12px 0}
 button:focus-visible,button.link:focus-visible,nav button:focus-visible,.burger:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px solid #74767c;border-radius:8px;padding:0 16px;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text}
 .bt{display:flex;gap:12px}.rw{display:flex;justify-content:space-between;align-items:center;gap:8px}
 
 /* home */
-.loc{display:flex;gap:8px;align-items:center;margin-top:4px}.yl{width:48px;height:4px;background:var(--yellow);margin-top:4px}
+.yl{width:48px;height:4px;background:var(--yellow);margin-top:4px}
 .dt{display:flex;justify-content:space-between;gap:8px;margin:16px 0 8px;color:#000}
 .cd{border-radius:8px;box-shadow:0 0 2px #0002,0 2px 6px #0000002e;padding:16px;margin-bottom:16px;position:relative;overflow:hidden;background:#fff}
 .cd p{color:#46474a}.art{position:absolute;right:0;top:0;width:150px}
 .hero h2,.hero p{max-width:calc(100% - 128px)}.hero h2{margin:4px 0}.hero button{margin-top:24px;position:relative}
-.pill,.tg{background:var(--green-bg);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}.pill.gold{background:#fff1c9;font-weight:700}
+.pill,.tg{background:var(--green-bg);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}.pill.none{background:#f0f1f4;color:var(--soft)}.pill.gold{background:#fff1c9;font-weight:700}
 .pb{height:8px;border-radius:99px;background:#e6eaf0;margin-top:12px;overflow:hidden}.pb i{display:block;height:100%;background:var(--yellow);border-radius:99px;transition:width .5s}
-.ln2{display:flex;gap:8px;align-items:center;margin:16px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.tiles button{display:block;min-height:56px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:400;text-align:left}.tiles .pb{height:4px;margin-top:8px}.tiles em{font-style:normal;font-size:14px;color:var(--soft)}
+.ln2{display:flex;gap:8px;align-items:center}.ln2 button{width:auto;padding:0 32px;margin-left:auto}
 
 /* a printed label */
 .lab{--fs:26px;--em:92px;text-align:left;background:#fff;border-radius:8px;border:1px solid #d5dae2;padding:14px 15px 11px;box-shadow:0 4px 14px #0000001f;font:700 13px "Roboto Condensed",sans-serif;color:#1b1b1b}
@@ -99,6 +100,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .feed .lab{border-top:0;border-radius:0 0 8px 8px;padding-top:26px;background:linear-gradient(#0003,#fff0 14px),#fff}
 .feed .lab.r4{background:linear-gradient(#0003,#fff0 14px) padding-box,linear-gradient(#fff,#fff) padding-box,var(--gold) 50% 0/220% 100% border-box}
 .slide{animation:feed .8s steps(9) both}@keyframes feed{from{transform:translateY(-101%)}}
+.peek{transform:translateY(-80%)}.peek .lf span+span{visibility:hidden}
 .note{text-align:center;margin-top:8px;display:flex;flex-direction:column;gap:4px}.note b{font-size:20px;line-height:1.25}.note span{color:var(--soft)}
 .late{animation:late .3s .8s both}@keyframes late{from{opacity:0}}
 /* every label printed in a row, small, under the big one */
@@ -117,22 +119,21 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 /* book */
 .chips{display:flex;gap:8px;margin:16px 0 0}.chips button{width:auto;min-height:40px;border-color:#74767c;font-size:14px;font-weight:600}.chips [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;margin-bottom:16px}.sets button{width:auto;min-height:52px;padding:4px 0;border-radius:8px;border-color:#c5cbd5;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.3}.sets span{font-size:12px;font-weight:600;color:var(--soft)}.sets [aria-pressed=true]{background:#e9f1fe;border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
-.setrow{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:4px 0 8px}.setrow:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}.setrow b{font-size:16px}
 .sh{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.sh i{width:12px;height:12px;border-radius:50%}.sh span{margin-left:auto;color:var(--soft);font-size:14px}
 .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}.gr.five{grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
 .mi{display:block;min-height:0;width:auto;text-align:left;border:1px solid var(--line);border-bottom:4px solid var(--r);border-radius:8px;padding:4px;position:relative;box-shadow:0 1px 3px #0001;container-type:inline-size}
-.mi span{display:block;font:700 10px/16px "Roboto Condensed",sans-serif;font-size:min(12px,100cqw/var(--w));margin-top:4px;white-space:nowrap;text-transform:uppercase}
+/* a long name takes two lines; it only shrinks when one word is too wide */
+.mi span{display:flex;align-items:center;font:700 12px/12px "Roboto Condensed",sans-serif;font-size:min(12px,100cqw/var(--ww));height:24px;margin-top:4px;text-transform:uppercase}
 .mi>i{position:absolute;right:-4px;top:-8px;background:var(--blue);color:#fff;font:800 12px/16px "Nunito Sans";padding:0 6px;border-radius:99px;border:1.5px solid #fff}
 .mi>u{position:absolute;left:-4px;top:-8px;background:var(--yellow);font:800 12px/18px "Nunito Sans";width:20px;height:20px;border:1px solid #fff;border-radius:50%;text-align:center;text-decoration:none}
 .mi.no{border:1.5px dashed #bcc4d0;box-shadow:none;background:#fafbfc;color:#6b7280}.mi.fresh{box-shadow:0 0 0 2.5px var(--yellow)}
-/* five in a row: too narrow for one line, so a name takes two */
-.five .mi span{font-size:min(11px,100cqw/var(--ww));line-height:12px;height:24px;white-space:normal}
+.five .mi span{font-size:min(11px,100cqw/var(--ww))}
 .empty{text-align:center;color:var(--soft);padding:32px 16px}
 
 /* swap */
 #swap>.yl{margin-bottom:16px}.lead{margin-bottom:16px}.mt0{margin-bottom:12px}
 .or{display:flex;gap:16px;align-items:center;margin-top:8px}.or>div{flex:1}.or .ol{flex:0 0 min(142px,42%)}
-.qc{text-align:center}.qr{width:min(206px,56vw);margin:8px auto;display:block}.qc code{font:700 16px ui-monospace,monospace;letter-spacing:.06em;user-select:text;-webkit-user-select:text}.qc p{margin-top:8px}
+.qc{text-align:center}.qr{width:min(206px,56vw);margin:8px auto;display:block}.qc code{font:700 16px ui-monospace,monospace;letter-spacing:.06em;user-select:text;-webkit-user-select:text}.qc p{margin-top:4px}
 .dl{margin:0}.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .tg{font-weight:700;background:#f0f1f4}.tg.g{background:var(--green-bg);color:var(--green)}
 .sw{align-self:center;width:40px;height:40px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;margin:-8px 0;z-index:1}
@@ -143,13 +144,18 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .sheet{position:fixed;left:50%;bottom:0;width:min(480px,100%);max-height:88dvh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}
 .sheet.on{transform:translate(-50%,0);visibility:visible}.sheet p{margin:8px 0 16px;color:#46474a}.sheet h3{margin-top:24px}.sheet input{margin-bottom:12px}
 .menu{margin-top:12px;border-top:1px solid var(--line)}.menu button{border:0;border-bottom:1px solid var(--line);border-radius:0;justify-content:space-between;padding:0;font-weight:600}.menu em{font-style:normal;color:var(--soft)}
+.steps{list-style:none;counter-reset:n;padding:0;margin:12px 0}.steps li{counter-increment:n;position:relative;padding:0 0 12px 44px;min-height:44px;color:#46474a}.steps b{display:block;color:var(--ink)}.steps li::before{content:counter(n);position:absolute;left:0;top:4px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;line-height:32px;text-align:center}
+.more summary{cursor:pointer;padding:12px 0;font-weight:600;text-decoration:underline}
 .how{padding-left:20px;margin:8px 0 16px}.how li{margin:4px 0}.sheet .fine{font-size:12px;margin:12px 0 0}
 .full{position:fixed;inset:0;margin:0 auto;max-width:480px;display:none;z-index:7;color:#fff}.full.on{display:flex}
-#reveal{flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 43%,#1a4fc4 0,var(--navy) 58%);animation:late .25s}
+.fly{position:fixed;z-index:8;pointer-events:none;will-change:transform}
+#reveal{flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 43%,var(--glow,#1a4fc4) 0,var(--deep,var(--navy)) 58%);animation:late .25s}
+/* gold is only for a legendary, an epic is purple, anything else (a swap) is plain blue */
+#reveal.t3{--glow:#7a35d1;--deep:#2b0f56}#reveal.t3 h1{color:#dcc2ff}#reveal:is(.t0,.t1,.t2) h1{color:#fff}
 #reveal>*{flex:none}#reveal p{opacity:.92}#reveal h1{font-size:40px;color:var(--yellow);margin:4px 0 min(40px,5dvh)}
-.halo{width:100%;animation:late .3s}#reveal .lab{box-shadow:0 0 0 5px var(--g),0 0 70px var(--g)}#reveal .lab.r4{box-shadow:0 0 70px var(--g)}@keyframes drop{from{transform:rotate(7deg) scale(.5);opacity:0}}
+.halo{width:100%;animation:late .3s}#reveal .lab{box-shadow:0 0 0 5px var(--g),0 0 70px var(--g)}#reveal .lab.r4{box-shadow:0 0 70px var(--g)}
 .new{margin-top:min(48px,5dvh);font-weight:700;font-size:20px}#reveal .odd{margin:8px 0 16px}#reveal button{border-color:#fff;color:var(--navy)}
-.medal{width:150px;height:150px;border-radius:50%;background:var(--yellow);color:var(--navy);font-size:92px;line-height:142px;box-shadow:0 0 70px #ffb000b0;animation:drop .5s}
+.best{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 8px;margin:24px 0 8px;max-width:344px;color:var(--ink)}.best .mi{width:72px;pointer-events:none}.best .mi.top{width:136px}.best .top span{font-size:16px}#reveal .best button{border-color:var(--line);border-bottom-color:var(--r);color:var(--ink)}#reveal .best .top{border-color:#f0b000}.fin .new{margin-top:0}
 .scan{background:#000;flex-direction:column;justify-content:space-between}.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .frame{position:absolute;left:50%;top:42%;width:min(250px,66%);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid var(--yellow);border-radius:16px;box-shadow:0 0 0 999px #0006}.nocam .frame,.nocam video{display:none}
 .scan{overflow:hidden}.scantop,.scanbox{position:relative;z-index:1}.scantop{display:flex;justify-content:space-between;align-items:center;padding:max(8px,env(safe-area-inset-top)) 4px 0 16px;font-size:20px}
@@ -157,14 +163,17 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .scanbox{background:#fff;color:var(--ink);padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0}.scanbox p{text-align:center;margin-bottom:12px;min-height:40px}.scanbox div{display:flex;gap:8px}.scanbox button{width:80px}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:8px;padding:12px 16px;width:max-content;max-width:88%;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+/* the whole swap card stays above the scan button */
+@media(max-height:850px){.qr{width:176px}.off,.qc{padding:12px 16px}.dl .lab.md{width:172px;--em:0px}.dl .ln em{display:none}.dl{padding:8px 16px}}
 /* less tall phones: a swap fits without scrolling */
-@media(max-height:760px){.dl .lab.md{width:172px;--em:0px}.dl .ln em{display:none}.dl,.off,.qc{padding:8px 16px}.off,.qc{margin-bottom:12px}.qr{width:150px;margin:4px auto}.qc p{margin-top:4px}#swap>.yl{margin-bottom:12px}.wt{margin-top:12px}}
+@media(max-height:760px){.off,.qc{padding:8px 16px}.off,.qc{margin-bottom:12px}.qr{width:150px;margin:4px auto}.qc p{margin-top:4px}#swap>.yl{margin-bottom:12px}.wt{margin-top:12px}}
 /* and the first row of small labels stays above the print button */
 @media(max-height:760px){
 .mach{height:64px;border-top-width:20px}.mt{padding:6px 16px}.slot{bottom:8px}
 .feedbox{width:272px}.feed .lab{padding:22px 12px 8px}.feed .lab{--fs:20px}.feed .ink{margin:6px 0}.note{margin-top:0}.note b{font-size:16px}}
 /* short phones: the printed label and both sides of a swap stay above the button */
 @media(max-height:680px){
+.dt{margin-top:8px}.hero button{margin-top:12px}
 #print .cen{margin-bottom:8px}.feedbox{width:248px}.ses{margin-top:8px}
 .dl{display:flex;gap:12px;align-items:center}.dl .dh{flex:1;flex-direction:column;align-items:flex-start;margin:0}.dl .lab.md{width:132px;margin:0}.dl .lf{display:none}
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}

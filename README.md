@@ -24,8 +24,9 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 ## Shine and tilt
 
 Rare labels are glossy, Epic ones are a hologram, Legendary ones a hologram in a gold frame. In the
-big reveal, and when a label is opened from the book, it leans up to 12 degrees towards a finger
-and the light moves with it. Labels never move by themselves. The numbers are in `src/ui/shine.ts` and the "shine" part of
+big reveal (blue and gold for a Legendary, purple for an Epic), and when a label is opened from the book, it leans up to 12 degrees towards a finger
+and the light moves with it. Labels never move by themselves; only
+closing the big reveal sends one off to its tab. The numbers are in `src/ui/shine.ts` and the "shine" part of
 `src/styles/app.css`.
 
 ## Changing the labels
@@ -73,7 +74,7 @@ The camera only works on `localhost` or over https.
 | `src/game/reprint.ts` | Reprinting spares into a better label. No DOM. |
 | `src/game/swap.ts` | The swap codes and the steps of a swap. No DOM. |
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
-| `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds. |
+| `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds, vibration. |
 | `src/storage/` | The save (the whole game) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, the dev channel, and the iPhone Home Screen check. |
 | `src/styles/app.css` | The look. Light only. |

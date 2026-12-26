@@ -89,7 +89,7 @@ jobs:
           APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
           unzip -l "$APK" | grep -q "assets/public/index.html" || { echo "::error title=APK check::The game is missing from the APK"; exit 1; }
-          unzip -p "$APK" assets/public/index.html | grep -q "Viz Pick Shift" || { echo "::error title=APK check::Bundled index.html is not the game"; exit 1; }
+          unzip -p "$APK" assets/public/index.html | grep -q "<title>Viz Pick</title>" || { echo "::error title=APK check::Bundled index.html is not the game"; exit 1; }
           unzip -l "$APK" | grep -q "assets/public/assets/index-.*\.js" || { echo "::error title=APK check::The game bundle is missing from the APK"; exit 1; }
           PKG=$("$AAPT" dump badging "$APK" | grep -o "package: name='[^']*' versionCode='[^']*' versionName='[^']*'")
           SDK=$("$AAPT" dump badging "$APK" | grep -o "targetSdkVersion:'[^']*'")

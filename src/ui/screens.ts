@@ -6,11 +6,12 @@ import { $, esc, plural } from "../core/util";
 import { BUILD, devOptions } from "../platform/dev";
 import { inIosBrowser } from "../platform/ios";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
-import { copyName, labelHTML } from "../render/label";
+import { copyName, labelHTML, miniHTML } from "../render/label";
 import { render } from "./render";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
 import { sfx, soundOn } from "./sound";
+import { buzz, buzzOn, canBuzz } from "./buzz";
 
 export type Tab = "home" | "print" | "book" | "swap";
 export const TABS: Tab[] = ["home", "print", "book", "swap"];
@@ -76,20 +77,24 @@ const pctLast = (r: number) => BATCH[BATCH.length - 1][r];
 export function openMenu() {
   openSheet(`<h2>Viz Pick</h2><div class="menu">
  <button data-do="rename"><span>Name</span><em>${esc(S.name)}</em></button>
- <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button>${inIosBrowser() ? `
+ <button data-do="sound"><span>Sounds</span><em>${soundOn() ? "On" : "Off"}</em></button>${canBuzz() ? `
+ <button data-do="buzz"><span>Vibration</span><em>${buzzOn() ? "On" : "Off"}</em></button>` : ""}${inIosBrowser() ? `
  <button data-do="install"><span>Add to Home Screen</span></button>` : ""}</div>
  ${devOptions() ? `<h3>Dev options</h3><div class="menu">
  <button data-do="unlock" role="switch" aria-checked="${!!S.unlocked}"><span>Unlock everything</span><em>${S.unlocked ? "On" : "Off"}</em></button>
  <button data-do="extra"><span>Get a regular pack</span><em>Random labels</em></button>
  <button data-do="showPack"><span>Get a show pack</span><em>Legendary last</em></button></div>` : ""}
- <h3>How it works</h3><ul class="how">
- <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
- <li>Every batch is a random mix of all collections: ${SETS.map(s => s.short).join(", ")}.</li>
- <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
- <li>New labels go in your book. Extra copies are spares.</li>
- <li>Reprint ${REPRINT_COST} spares of one color into a random label a color higher. With ${REPRINT_COST} of the same label you choose it, except for a legendary. The spares and the new label are from the same collection.</li>
- <li>Swap a spare with a coworker, one for one, any color for any color.</li>
- <li>About 1 label in 20 is a misprint, marked ★.</li></ul>
+ <h3>How it works</h3><ol class="steps">
+ <li><b>Print</b>${BATCH.length} free labels every day. The last one is always the best.</li>
+ <li><b>Collect</b>New labels fill your book. Extra copies are spares.</li>
+ <li><b>Swap</b>Trade spares with a coworker, or reprint ${REPRINT_COST} into a better one.</li></ol>
+ <details class="more"><summary>Odds and details</summary><ul class="how">
+ <li>Last label: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
+ <li>Every batch is a random mix of all collections.</li>
+ <li>Missed days wait, up to ${MAX_WAITING} batches.</li>
+ <li>A reprint stays in one collection. With ${REPRINT_COST} of the same label you choose the new one, except for a legendary.</li>
+ <li>A swap is one for one, any color for any color.</li>
+ <li>About 1 label in 20 is a misprint, marked ★.</li></ul></details>
  <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>
  <p class="fine" data-do="version">Made for fun by Playcebo Games. This is not a work app. Version ${__APP_VERSION__}.${BUILD ? `<br>${esc(BUILD)}` : ""}</p>`, "Menu");
 }
@@ -121,16 +126,35 @@ export function reveal(c: Copy, small: string, isNew: boolean, note: string, the
   const r = def(c).r;
   $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo tilt" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl")}</div>
  <div class="new">${isNew ? "✓ New for your book" : "You already have this one"}</div><p class="odd">${note}</p><i class="grow"></i>
- <button data-do="stick">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
-  $("reveal").setAttribute("aria-label", copyName(c));
+ <button data-do="stick" data-to="${isNew ? "book" : "swap"}">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
+  $("reveal").className = `full t${r}`; $("reveal").setAttribute("aria-label", copyName(c));
   afterReveal = then ?? null;
-  $("reveal").classList.add("on"); shine($("reveal")); chime();
+  $("reveal").classList.add("on"); shine($("reveal")); chime(); buzz("great");
 }
+/** the label on the big screen shrinks into its tab: the book, or Swap for a spare */
+export function stick(to: string) {
+  const lab = $("reveal").querySelector<HTMLElement>(".lab"), icon = document.querySelector(`#nav [data-tab="${to}"] svg`);
+  const from = lab?.parentElement!.getBoundingClientRect();
+  closeOver();
+  // the next big screen is up already (a finished set), or the phone asks for no motion
+  if (!lab || !from || !icon || isOn("reveal") || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const end = icon.getBoundingClientRect(), fly = document.createElement("div");
+  fly.className = "fly"; fly.setAttribute("aria-hidden", "true");
+  fly.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px`;
+  lab.style.removeProperty("--u"); lab.style.removeProperty("--v");
+  fly.append(lab); document.body.append(fly);
+  const x = end.left + end.width / 2 - from.left - from.width / 2, y = end.top + end.height / 2 - from.top - from.height / 2;
+  const a = fly.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .8 }, { transform: `translate(${x}px,${y}px) scale(.08)`, opacity: 0 }], { duration: 480, easing: "cubic-bezier(.5,0,.3,1)" });
+  a.onfinish = a.oncancel = () => fly.remove();
+}
+/** a full set: its picture labels, the best first */
 export function showFinished(set: number) {
-  $("reveal").innerHTML = `<p>All ${labelsOf(set).length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>
- <div class="new">${SETS[set].n}</div><p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
-  $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = null;
-  $("reveal").classList.add("on"); sfx.rare(4);
+  const best = labelsOf(set).filter(l => l.art).sort((a, b) => b.r - a.r);
+  $("reveal").innerHTML = `<p>All ${labelsOf(set).length} labels</p><h1>Set finished!</h1><div class="new">${SETS[set].n}</div>
+ <div class="best">${best.map(l => miniHTML(l, bookCopy(l.id), 0, `tabindex="-1"`, l.r === 4 ? "top" : "")).join("")}</div>
+ <p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
+  $("reveal").className = "full t4 fin"; $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = null;
+  $("reveal").classList.add("on"); shine($("reveal")); sfx.rare(4); buzz("great");
 }
 
 let toastTimer = 0;

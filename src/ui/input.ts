@@ -8,7 +8,8 @@ import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "..
 import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setSide, setWanted, wanted } from "./render";
 import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, toast } from "./screens";
+import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
+import { buzz, buzzOn, setBuzz } from "./buzz";
 import { setSound, sfx, soundOn } from "./sound";
 
 /** celebrate a finished set, once */
@@ -16,6 +17,7 @@ const checkFinished = () => { const set = justFinished(); if (set === null) retu
 
 /** the sounds of an ordinary label once it is out of the printer */
 function landed(isNew: boolean, r: number) {
+  buzz("label");
   if (isNew) sfx.book();
   if (!checkFinished() && r === 2) sfx.rare(2);
 }
@@ -51,9 +53,9 @@ function onCode(text: string): boolean {
   if (res.k === "done") got(res.deal.get, res.deal.name); else sfx.slip();
   return true;
 }
-function got(c: Copy, from: string) {
+function got(c: Copy, from: string, note = "Swap done. Nice trade!") {
   // the label is already in: it is new if this is the only copy
-  reveal(c, `From ${esc(from)}`, count(c.id) === 1, "Swap done. Nice trade!", checkFinished, sfx.swap);
+  reveal(c, `From ${esc(from)}`, count(c.id) === 1, note, checkFinished, sfx.swap);
 }
 
 /** dev options: a pack on top of the daily ones */
@@ -66,9 +68,10 @@ function extraPack(legendary: boolean) {
 /** a printed label has to be seen before the next one: ignore taps while it slides out */
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
-  menu: openMenu, close: closeOver, stick: () => { sfx.book(); closeOver(); },
+  menu: openMenu, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
   install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: () => { setSound(!soundOn()); sfx.tap(); openMenu(); },
+  buzz: () => { setBuzz(!buzzOn()); buzz("label"); openMenu(); },
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
@@ -106,8 +109,8 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
     if (!deal) return;
     const { d, yes } = deal; setDeal(null);
     if (!(yes ? confirm(d) : sayYes(d))) { toast("That label isn't a spare any more."); sfx.no(); render(); return; }
-    if (!yes) sfx.tap(); else if (!checkFinished()) sfx.swap();
     $("swap").scrollTop = 0;
+    if (yes) got(d.get, d.name, `Now let ${esc(d.name)} scan your last code.`); else sfx.tap();
   },
   cancelSwap: () => { cancelPending(); toast("Swap cancelled. You kept your label."); },
   closeSwap: closeClosing,
@@ -123,6 +126,10 @@ export function initInput() {
     if (b.id !== "scrim" && !OWN_SOUND.has(b.dataset.do ?? "")) sfx.tap();
     if (b.dataset.tab) show(b.dataset.tab as Tab); else ACTIONS[b.dataset.do!]?.(b);
   });
+  // the menu's details open below the edge of the panel: bring them into view
+  document.addEventListener("toggle", e => {
+    const d = e.target as HTMLDetailsElement; if (d.open) d.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, true);
   document.addEventListener("submit", e => {
     e.preventDefault();
     if ((e.target as HTMLElement).id === "typed") { onCode(($("codeIn") as HTMLInputElement).value); return; }
