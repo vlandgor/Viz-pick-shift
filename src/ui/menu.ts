@@ -33,10 +33,8 @@ function top() {
  <div class="cd rows big">${row('data-do="menuPage" data-p="settings"', "Settings", GEAR)}${row('data-do="menuPage" data-p="how"', "How to play", BOOK)}</div>
  <p class="fine">Made for fun by Playcebo Games.<br>This is not a work app.</p>`;
 }
-/** off until the server has the start_over function: its migration is not applied yet */
-const START_OVER = false;
 const settings = () => `<div class="cd rows">${toggle("sound", "Sounds", soundOn())}${canBuzz() ? toggle("buzz", "Vibration", buzzOn()) : ""}${installWay()
-  ? row('data-do="install"', "Add to Home Screen") : ""}${row('data-do="password"', "Change password")}${row('data-do="leave"', "Sign out")}${START_OVER ? `<button class="danger" data-do="wipe"><span>Start over</span></button>` : ""}</div>${S.dev
+  ? row('data-do="install"', "Add to Home Screen") : ""}${row('data-do="password"', "Change password")}${row('data-do="leave"', "Sign out")}<button class="danger" data-do="wipe"><span>Start over</span></button></div>${S.dev
   ? `<h3>Dev options</h3><div class="cd rows">${toggle("unlock", "Unlock everything", !!S.unlocked)}
  ${row('data-do="extra"', "Get a regular pack<small>Random labels</small>")}${row('data-do="showPack"', "Get a show pack<small>Legendary last</small>")}</div>` : ""}<i class="grow"></i>`;
 const how = () => `<div class="cd"><ol class="steps">
