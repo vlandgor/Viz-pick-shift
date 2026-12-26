@@ -3,7 +3,7 @@ import { BATCH } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
 import { S, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
-import { IS_DEV } from "../platform/dev";
+import { devOptions, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
 import { type Filter, batchDone, deal, feed, render, setDeal, setFilter, setSide, setWanted, wanted } from "./render";
 import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
@@ -56,6 +56,13 @@ function got(c: Copy, from: string) {
   reveal(c, `From ${esc(from)}`, count(c.id) === 1, "Swap done. Nice trade!", checkFinished, sfx.swap);
 }
 
+/** dev options: a pack on top of the daily ones */
+function extraPack(legendary: boolean) {
+  if (!devOptions() || Date.now() < quiet) return;
+  const ok = extraBatch(legendary); setSide("batch"); show("print");
+  if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then get another pack."); }
+}
+
 /** a printed label has to be seen before the next one: ignore taps while it slides out */
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
@@ -65,12 +72,9 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); newGame(n); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
-  /** Dev build only (the menu has no button for it elsewhere) */
-  extra: () => {
-    if (!IS_DEV || Date.now() < quiet) return;
-    const ok = extraBatch(); setSide("batch"); show("print");
-    if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then print an extra one."); }
-  },
+  version: () => { if (versionTap()) { sfx.tap(); openMenu(); } },
+  unlock: () => { S.unlocked = !S.unlocked; hooks.changed(); openMenu(); },
+  extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
   side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },
   toReprint: () => { setSide("reprint"); show("print"); },
@@ -106,7 +110,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
 };
 
 /** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
-const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
+const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
 
 export function initInput() {
   document.addEventListener("click", e => {

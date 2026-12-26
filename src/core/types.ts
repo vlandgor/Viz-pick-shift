@@ -35,4 +35,6 @@ export interface GameState {
   used: number[];
   swaps: number;
   finished: boolean;
+  /** dev option: the book shows every label. `have` stays the real book */
+  unlocked?: boolean;
 }

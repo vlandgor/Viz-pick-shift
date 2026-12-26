@@ -2,7 +2,7 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH, LABELS, MAX_WAITING, MISPRINTS, MISPRINT_ODDS } from "../config/data";
+import { BATCH, LABELS, MAX_WAITING, MISPRINTS, MISPRINT_ODDS, SHOW_BATCH } from "../config/data";
 import type { Copy, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
@@ -47,9 +47,14 @@ export const dayNo = () => Math.max(1, S.lastDay - S.start + 1);
 const BY_ID = new Map(LABELS.map(l => [l.id, l]));
 export const labelOf = (id: number): LabelDef | undefined => BY_ID.get(id);
 export const def = (c: Copy) => BY_ID.get(c.id)!;
-export const count = (id: number) => (S.have[id] ?? []).reduce((a, n) => a + (n || 0), 0);
+/** how many copies you really have */
+export const held = (id: number) => (S.have[id] ?? []).reduce((a, n) => a + (n || 0), 0);
+/** the same, but "unlock everything" shows one of each. that one is never a spare */
+export const count = (id: number) => Math.max(held(id), S.unlocked ? 1 : 0);
 export const countOf = (c: Copy) => S.have[c.id]?.[c.v] ?? 0;
 export const owned = () => LABELS.filter(l => count(l.id) > 0).length;
+/** the same without "unlock everything" */
+export const collected = () => LABELS.filter(l => held(l.id) > 0).length;
 export const spareCount = () => LABELS.reduce((a, l) => a + Math.max(0, count(l.id) - 1), 0);
 /** a copy can be swapped away as long as one of that label stays in the book */
 export const canGive = (c: Copy) => count(c.id) > 1 && countOf(c) > 0;
@@ -57,7 +62,7 @@ export const canGive = (c: Copy) => count(c.id) > 1 && countOf(c) > 0;
 export function bookCopy(id: number): Copy | null {
   const h = S.have[id] ?? [];
   for (let v = MISPRINTS.length - 1; v >= 0; v--) if (h[v] > 0) return { id, v };
-  return null;
+  return S.unlocked ? { id, v: 0 } : null;
 }
 /** everything you could offer in a swap, best first */
 export function spares(): (Copy & { n: number })[] {
@@ -65,7 +70,7 @@ export function spares(): (Copy & { n: number })[] {
     .filter(c => c.n > 0).sort((a, b) => def(b).r - def(a).r || b.v - a.v || a.id - b.id);
 }
 export function addCopy(c: Copy): boolean {
-  const isNew = count(c.id) === 0;
+  const isNew = held(c.id) === 0;
   const h = S.have[c.id] ??= []; h[c.v] = (h[c.v] ?? 0) + 1;
   for (let k = 0; k < h.length; k++) h[k] ??= 0;
   return isNew;
@@ -87,12 +92,14 @@ export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor
 /** a batch is on the printer and not all of it is out yet */
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 
-const rollBatch = () => ({ labels: BATCH.map(rollLabel), out: 0, isNew: [] });
-/** Dev build only: put a batch on the printer that is not one of the daily ones. the waiting
+const rollBatch = (odds = BATCH) => ({ labels: odds.map(rollLabel), out: 0, isNew: [] });
+/** dev option: put a batch on the printer that is not one of the daily ones. show = the last
+ *  label is a legendary, never a misprint. the waiting
  *  batches and the day of the next free one stay as they are. false = finish the open batch first */
-export function extraBatch(): boolean {
+export function extraBatch(show = false): boolean {
   if (printing()) return false;
-  S.batch = rollBatch();
+  S.batch = rollBatch(show ? SHOW_BATCH : BATCH);
+  if (show) S.batch.labels[SHOW_BATCH.length - 1].v = 0;
   return true;
 }
 
@@ -111,7 +118,7 @@ export function print(): Copy | null {
 
 /** true once, when the last missing label has just arrived */
 export function justFinished(): boolean {
-  if (S.finished || owned() < LABELS.length) return false;
+  if (S.finished || collected() < LABELS.length) return false;
   S.finished = true; hooks.changed();
   return true;
 }

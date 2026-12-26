@@ -20,6 +20,8 @@ export const BATCH: number[][] = [
   [0, 100, 0, 0, 0],
   [0, 0, 65, 25, 10],
 ];
+/** the show pack (dev options): a normal batch, but the last label is always a legendary */
+export const SHOW_BATCH: number[][] = [...BATCH.slice(0, -1), [0, 0, 0, 0, 100]];
 /** one free batch a day. missed days wait, up to this many batches */
 export const MAX_WAITING = 3;
 
