@@ -60,13 +60,9 @@ export function labelHTML(c: Copy, size = "") {
  <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SETS[setOf(l.id)].n}</span><span>${no(l)}</span></div></div>`;
 }
 
-/** about how wide a name is, in em of the label font, and when split over two lines. the
- *  small labels shrink their name by it, so no name is ever cut off */
+/** about how wide a name is, in em of the label font: a long one shrinks by it to fit its line */
 const em = (s: string) => [...s].reduce((a, ch) => a + (ch === " " ? .25 : /[MW]/i.test(ch) ? .78 : /I/i.test(ch) ? .29 : /[EFL\d]/i.test(ch) ? .52 : /[AGHNO]/i.test(ch) ? .62 : .59), 0);
-const fit = (n: string) => {
-  const w = n.split(" "), two = Math.min(em(n), ...w.slice(1).map((_, k) => Math.max(em(w.slice(0, k + 1).join(" ")), em(w.slice(k + 1).join(" ")))));
-  return `--w:${em(n).toFixed(2)};--ww:${two.toFixed(2)}`;
-};
+const fit = (n: string) => `--w:${em(n).toFixed(2)}`;
 
 /** a label in the book or in a list of spares. c = null for a missing one, extra = how
  *  many spares, shown in the corner */
