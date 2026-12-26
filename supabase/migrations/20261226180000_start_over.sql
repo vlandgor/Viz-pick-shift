@@ -1,5 +1,6 @@
+-- run by hand in the SQL editor on 2026-12-26, so the server's migration list does not have it. running it again is safe
 -- an empty book. it gives no new batch, or starting over would be a way to get free labels
-create function public.start_over() returns jsonb language plpgsql security definer set search_path = '' as $$
+create or replace function public.start_over() returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me game.players := game.enter();
 begin
   if exists (select 1 from game.swaps where status = 'agreed' and me.id in (a, b)) then perform game.fail('Finish or cancel your open swap first.'); end if;
