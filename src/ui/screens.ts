@@ -1,11 +1,11 @@
 // What is on screen: the four tabs, and what can open over them (a panel from the bottom, a
 // full-screen reveal, the scanner).
-import { BATCH, LABELS, MAX_WAITING, RAR, REPRINT_COST, SET_NAME } from "../config/data";
+import { BATCH, LABELS, MAX_WAITING, RAR, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { BUILD, devOptions } from "../platform/dev";
 import { inIosBrowser } from "../platform/ios";
-import { S, bookCopy, canGive, count, def, dayNo, labelOf, collected } from "../game/game";
+import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
 import { copyName, labelHTML } from "../render/label";
 import { render } from "./render";
 import { stopScan } from "./scan";
@@ -84,9 +84,10 @@ export function openMenu() {
  <button data-do="showPack"><span>Get a show pack</span><em>Legendary last</em></button></div>` : ""}
  <h3>How it works</h3><ul class="how">
  <li>You get one free batch of ${BATCH.length} labels a day. Missed days wait, up to ${MAX_WAITING} batches.</li>
+ <li>You choose the collection each batch comes from: ${SETS.map(s => s.short).join(", ")}.</li>
  <li>The last label is always Rare or better: ${[2, 3, 4].map(r => `${RAR[r].n} ${pctLast(r)}%`).join(", ")}.</li>
  <li>New labels go in your book. Extra copies are spares.</li>
- <li>Reprint ${REPRINT_COST} spares of one color into a random label a color higher. With ${REPRINT_COST} of the same label you choose it, except for a legendary.</li>
+ <li>Reprint ${REPRINT_COST} spares of one color into a random label a color higher. With ${REPRINT_COST} of the same label you choose it, except for a legendary. The spares and the new label are from the same collection.</li>
  <li>Swap a spare with a coworker, one for one, any color for any color.</li>
  <li>About 1 label in 20 is a misprint, marked ★.</li></ul>
  <div class="menu"><button class="danger" data-do="wipe"><span>Start over</span></button></div>
@@ -101,7 +102,7 @@ export function confirmWipe() {
 export function openLabel(id: number) {
   const c = bookCopy(id), l = labelOf(id)!;
   if (!c) {
-    openSheet(`<h2 class="cap">${l.n}</h2><p>${RAR[l.r].n}. You're still missing this one. Ask your coworkers if someone has a spare.</p><button data-do="close">Close</button>`, l.n);
+    openSheet(`<h2 class="cap">${l.n}</h2><p>${SETS[setOf(id)].n}, ${RAR[l.r].n}. You're still missing this one. Ask your coworkers if someone has a spare.</p><button data-do="close">Close</button>`, l.n);
     return;
   }
   const n = count(id);
@@ -125,9 +126,9 @@ export function reveal(c: Copy, small: string, isNew: boolean, note: string, the
   afterReveal = then ?? null;
   $("reveal").classList.add("on"); shine($("reveal")); chime();
 }
-export function showFinished() {
-  $("reveal").innerHTML = `<p>All ${LABELS.length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>
- <div class="new">${SET_NAME}</div><p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
+export function showFinished(set: number) {
+  $("reveal").innerHTML = `<p>All ${labelsOf(set).length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>
+ <div class="new">${SETS[set].n}</div><p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
   $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = null;
   $("reveal").classList.add("on"); sfx.rare(4);
 }

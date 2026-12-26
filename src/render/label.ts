@@ -1,8 +1,8 @@
 // Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
-import { LABELS, MISPRINTS, PALETTE, RAR, SET_NAME } from "../config/data";
+import { MISPRINTS, PALETTE, RAR, SETS } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
 import { rng } from "../core/util";
-import { def } from "../game/game";
+import { def, labelsOf, setOf } from "../game/game";
 
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
 
@@ -44,14 +44,15 @@ function ink(l: LabelDef, v: number) {
   return `<div class="ink shiny v${v}">${paper(l)}<div class="shade" aria-hidden="true">${code(l)}</div><div class="pic">${print}</div><i class="glint"></i></div>`;
 }
 
-const no = (l: LabelDef) => String(LABELS.indexOf(l) + 1).padStart(2, "0");
+/** its number in its own set */
+const no = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return `No. ${String(all.indexOf(l) + 1).padStart(2, "0")} / ${all.length}`; };
 export const copyName = (c: Copy) => def(c).n + (c.v ? ` (${MISPRINTS[c.v].toLowerCase()})` : "");
 
 /** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in a deal, "sm" on offer */
 export function labelHTML(c: Copy, size = "") {
   const l = def(c);
   return `<div class="lab r${l.r} ${size}" style="--r:${RAR[l.r].c};${fit(l.n)}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
- <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SET_NAME}</span><span>No. ${no(l)} / ${LABELS.length}</span></div></div>`;
+ <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SETS[setOf(l.id)].n}</span><span>${no(l)}</span></div></div>`;
 }
 
 /** about how wide a name is, in em of the label font, and when split over two lines. the
