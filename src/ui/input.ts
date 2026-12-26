@@ -38,7 +38,7 @@ function runReprintNow() {
   const res = runReprint(); render(); if (!res) return;
   const { c, isNew } = res, r = def(c).r;
   $("reprint").scrollTop = 0; sfx.print();
-  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, `Made from ${REPRINT_COST[r - 1]} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
+  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
   else setTimeout(() => landed(isNew, r), 800);
 }
 

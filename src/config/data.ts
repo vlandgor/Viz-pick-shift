@@ -26,8 +26,8 @@ export const MAX_WAITING = 3;
 export const MISPRINTS = ["", "Faded", "Crooked", "Cut off", "Double printed"];
 export const MISPRINT_ODDS = 0.05;
 
-/** a reprint: this many spares of one colour (index into RAR) become one label a colour higher */
-export const REPRINT_COST = [5, 5, 8, 10];
+/** a reprint: this many spares of one colour become one label a colour higher */
+export const REPRINT_COST = 7;
 /** spares of one single label let you choose the new one, up to this colour (index into RAR).
  *  anything above it is always random, so the legendaries stay special */
 export const REPRINT_CHOOSE_MAX = 3;

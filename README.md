@@ -13,7 +13,7 @@ with the labels you print for the produce cooler. In the app it is just called *
   five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
   double printed).
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
-  higher, of any set. It takes 5 commons, 5 uncommons, 8 rares or 10 epics. All of the same label let you choose it from the set of that label, except for a legendary. The last
+  higher, of any set. It takes 7 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
   copy in the book can never go in.
 - **Swap.** Face to face, one spare for one spare. The phones scan each other's codes; there is
   no account and no server.

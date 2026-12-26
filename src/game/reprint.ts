@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Reprinting: spares of one colour go into the printer and one label a colour higher comes out.
-// The better the colour, the more it takes (REPRINT_COST). Mixed spares give a random label; all of
+// It takes the same number for every colour (REPRINT_COST). Mixed spares give a random label; all of
 // the same label let you choose it (not for a legendary). All of them come from one set, and so does the new label. Only spares can go in,
 // never the last copy in the book. No DOM here.
 // ---------------------------------------------------------------------------
@@ -12,9 +12,6 @@ const same = (a: Copy, b: Copy) => a.id === b.id && a.v === b.v;
 /** a label promised in an open swap is not free to use */
 const promised = () => S.pending?.give ?? null;
 
-/** how many labels a tray needs. an empty one shows the lowest price */
-export const cost = (tray: Copy[]) => REPRINT_COST[tray.length ? def(tray[0]).r : 0];
-
 /** how many more of this copy can go in, next to what is in the tray already */
 export function free(c: Copy, tray: Copy[] = []): number {
   const taken = [...tray, ...(promised() ? [promised()!] : [])];
@@ -23,7 +20,7 @@ export function free(c: Copy, tray: Copy[] = []): number {
     count(c.id) - 1 - taken.filter(t => t.id === c.id).length));
 }
 /** can this copy join the tray? a tray holds one colour, and legendaries have nothing above them */
-export const canAdd = (tray: Copy[], c: Copy) => def(c).r < RAR.length - 1 && tray.length < REPRINT_COST[def(c).r]
+export const canAdd = (tray: Copy[], c: Copy) => def(c).r < RAR.length - 1 && tray.length < REPRINT_COST
   && (!tray.length || def(tray[0]).r === def(c).r) && free(c, tray) > 0;
 /** false when the tray holds something that is no longer a spare */
 export const valid = (tray: Copy[]) => tray.every((c, k) => canAdd(tray.slice(0, k), c));
@@ -36,12 +33,12 @@ export const usable = (r: number, tray: Copy[] = []) =>
 export const usableCount = (r: number) => LABELS.filter(l => l.r === r)
   .reduce((a, l) => a + Math.max(0, count(l.id) - 1 - (promised()?.id === l.id ? 1 : 0)), 0);
 /** is there any reprint to make right now? */
-export const canReprint = () => RAR.some((_, r) => r < RAR.length - 1 && usableCount(r) >= REPRINT_COST[r]);
+export const canReprint = () => RAR.some((_, r) => r < RAR.length - 1 && usableCount(r) >= REPRINT_COST);
 
 /** top up the tray with spares of one colour, from the biggest piles first. misprints are left
  *  out: those only go in by hand */
 export function fill(r: number, tray: Copy[] = []): Copy[] {
-  const out = [...tray], need = REPRINT_COST[r];
+  const out = [...tray], need = REPRINT_COST;
   const piles = () => LABELS.filter(l => l.r === r).map(l => ({ id: l.id, v: 0 })).filter(c => canAdd(out, c))
     .sort((a, b) => free(b, out) - free(a, out));
   // enough of a single label: use only that one, so the new label can be chosen
@@ -56,7 +53,7 @@ export function fill(r: number, tray: Copy[] = []): Copy[] {
 
 /** what a full tray makes: the colour, and whether you choose the label. null = not full */
 export function result(tray: Copy[]): { r: number; choose: boolean } | null {
-  if (!tray.length || tray.length !== cost(tray) || !valid(tray)) return null;
+  if (tray.length !== REPRINT_COST || !valid(tray)) return null;
   const r = def(tray[0]).r + 1;
   return { r, choose: r <= REPRINT_CHOOSE_MAX && tray.every(c => c.id === tray[0].id) };
 }

@@ -24,8 +24,8 @@ export function trayRemove(k: number) { tray.splice(k, 1); pick = null; }
 /** put in every plain spare that fits. returns what to tell the player if the tray isn't full */
 export function trayFill(r: number): string {
   tray = fill(r, tray);
-  if (tray.length === REPRINT_COST[r]) return "";
-  return usable(r, tray).length ? "Misprints only go in if you tap them." : `That's all you have. It takes ${REPRINT_COST[r]}.`;
+  if (tray.length === REPRINT_COST) return "";
+  return usable(r, tray).length ? "Misprints only go in if you tap them." : `That's all you have. It takes ${REPRINT_COST}.`;
 }
 export function setPick(id: number) { pick = id; }
 export function runReprint() {
@@ -58,7 +58,7 @@ const recipe = (r: number) => `<svg class="rcp" viewBox="0 0 132 46" aria-hidden
 /** first: which better label to make. any of them opens, also without enough spares */
 function menu() {
   const rows = [0, 1, 2, 3].map(r => {
-    const n = usableCount(r), need = REPRINT_COST[r], ok = n >= need;
+    const n = usableCount(r), need = REPRINT_COST, ok = n >= need;
     return `<div class="cd rcd">${recipe(r)}<div><b>1 ${RAR[r + 1].n}</b><small>${ok ? `from ${need}` : `${n} of ${need}`} ${RAR[r].n}</small>${ok ? "" : `<div class="pb"><i style="width:${n / need * 100}%"></i></div>`}</div>
  <button class="${ok ? "pri" : ""}" data-do="reFrom" data-r="${r}" aria-label="${ok ? "Make" : "Open"} 1 ${RAR[r + 1].n}">${ok ? "Make" : "Open"}</button></div>`;
   }).join("");
@@ -70,7 +70,7 @@ export function reprintView(): string {
   if (out) return done();
   if (from === null) return menu();
   if (!valid(tray)) { tray = []; pick = null; }
-  const k = from, need = REPRINT_COST[k], res = result(tray), left = need - tray.length, cs = usable(k, tray), better = RAR[k + 1].n;
+  const k = from, need = REPRINT_COST, res = result(tray), left = need - tray.length, cs = usable(k, tray), better = RAR[k + 1].n;
   const body = res?.choose
     ? `<div class="sh">${dot(res.r)}<b>Pick your ${better} label</b></div><p class="hint">${need} of the same label, so you choose one from its collection, ${SETS[setOf(tray[0].id)].short}.</p>
  <div class="gr">${labelsOf(setOf(tray[0].id)).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, count(l.id) - 1, `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
@@ -84,5 +84,5 @@ export function reprintView(): string {
     : res.choose && pick === null ? `<button class="pri" disabled>Pick a label above</button>`
     : `<button class="pri" data-do="reGo">${res.choose ? `Reprint as ${labelOf(pick!)!.n}` : `Reprint for a random ${better}`}</button>`;
   return `<div class="wide"><div class="bh">${backBtn("reBack")}<h1>Make 1 ${better}</h1></div>${body}</div><i class="grow"></i>
- <div class="foot dock"><div class="gr five">${slots}</div>${go}</div>`;
+ <div class="foot dock"><div class="gr tray">${slots}</div>${go}</div>`;
 }
