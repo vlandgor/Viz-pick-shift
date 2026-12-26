@@ -1,4 +1,4 @@
-// What is on screen: the four tabs, and what can open over them (a panel from the bottom, a
+// What is on screen: the five tabs, and what can open over them (a panel from the bottom, a
 // full-screen reveal, the scanner).
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
@@ -8,13 +8,14 @@ import { inIosBrowser } from "../platform/ios";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { render } from "./render";
+import { reprintBack } from "./reprint";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
 import { sfx, soundOn } from "./sound";
 import { buzz, buzzOn, canBuzz } from "./buzz";
 
-export type Tab = "home" | "print" | "book" | "swap";
-export const TABS: Tab[] = ["home", "print", "book", "swap"];
+export type Tab = "home" | "print" | "book" | "reprint" | "swap";
+export const TABS: Tab[] = ["home", "print", "book", "reprint", "swap"];
 export let tab: Tab = "home";
 
 export function show(t: Tab) {
@@ -44,6 +45,7 @@ export const busy = () => ["sheet", "reveal", "scan"].some(isOn);
 export function back(): boolean {
   if (locked) return false;
   if (busy()) { closeOver(); return true; }
+  if (tab === "reprint" && reprintBack()) { render(); return true; }
   if (tab !== "home") { show("home"); return true; }
   return false;
 }

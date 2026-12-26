@@ -7,7 +7,7 @@ import { S, bookCopy, count, dayNo, def, held, labelOf, labelsOf, owned, printin
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
-import { reprintOut, reprintView } from "./reprint";
+import { reprintView } from "./reprint";
 import { type Tab, tab } from "./screens";
 import { shine } from "./shine";
 
@@ -59,12 +59,7 @@ function track(b: Batch) {
 const rows = (bs: Batch[], cls: (b: Batch, k: number) => string, hide?: Batch) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
   k < b.out && !(b === hide && k === b.out - 1) ? miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
 export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
-/** the Print tab has two sides: the daily batch, and reprinting spares */
-let side: "batch" | "reprint" = "batch";
-export function setSide(s: typeof side) { side = s; }
-const sides = () => `<div class="chips two">${([["batch", "Today's batch"], ["reprint", "Reprint spares"]] as const).map(([k, t]) => `<button data-do="side" data-s="${k}" aria-pressed="${side === k}">${t}</button>`).join("")}</div>`;
 function print() {
-  if (side === "reprint") return (reprintOut() ? "" : sides() + setPicker(S.set, "pickSet")) + reprintView();
   const b = S.batch;
   if (!b || (!printing() && !live)) {
     // nothing on the printer: what the last batch gave, and what comes next
@@ -72,7 +67,7 @@ function print() {
     const got = b ? `<h1>Batch printed</h1><p class="sub">${[[fresh, "new label"] as const, [b.labels.length - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
  ${rows(run[0] === b ? run : [b], (x, k) => x.isNew[k] ? "fresh" : "")}`
       : `<h1>Today's batch</h1><p class="sub">${BATCH_SIZE} random labels, in any order</p>`;
-    return `${sides()}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
+    return `${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
       ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
       : `<p class="sub">Next batch at midnight.</p><div class="bt">${sp
         ? `<button data-tab="book">Open book</button><button class="pri" data-tab="swap">Swap spares</button>`
@@ -161,8 +156,8 @@ function swap() {
   return `${head("Swap with a coworker")}<p class="lead">Pick a spare to offer, or scan a coworker's code to see what they offer.</p>${grid}${foot(scanBtn("Scan their code", !sp.length))}`;
 }
 
-const DRAW: Record<Tab, () => string> = { home, print, book, swap };
-const TITLE: Record<Tab, string> = { home: "Viz Pick", print: "Print", book: "Book", swap: "Swap" };
+const DRAW: Record<Tab, () => string> = { home, print, book, reprint: reprintView, swap };
+const TITLE: Record<Tab, string> = { home: "Viz Pick", print: "Print", book: "Book", reprint: "Reprint", swap: "Swap" };
 export function render() {
   $(tab).innerHTML = DRAW[tab](); shine($(tab));
   $("title").textContent = TITLE[tab];

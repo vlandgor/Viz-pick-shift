@@ -1,21 +1,25 @@
-// The Reprint side of the Print tab: pick the spares, see what they make, print it.
-import { MISPRINTS, RAR, REPRINT_COST, SETS } from "../config/data";
+// The Reprint tab: choose what to make, pick the spares, see what they make, print it.
+import { MISPRINTS, RAR, REPRINT_CHOOSE_MAX, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
-import { S, count, def, labelOf, labelsOf } from "../game/game";
-import { canAdd, cost, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
+import { S, count, def, labelOf, labelsOf, spareCount } from "../game/game";
+import { canAdd, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
+import { plural } from "../core/util";
 import { labelHTML, miniHTML } from "../render/label";
 import { PRINTER_TOP, foot } from "./render";
 
 let tray: Copy[] = [];
+/** the colour being used up. null = still choosing what to make */
+let from: number | null = null;
+export function setFrom(r: number | null) { tray = []; pick = null; from = r; }
 /** the label chosen, when all of the tray is the same label */
 let pick: number | null = null;
 /** the label that just came out. fresh = its slide hasn't played yet */
 let out: { c: Copy; isNew: boolean; fresh: boolean } | null = null;
 
-/** a reprinted label is on screen, until Done */
-export const reprintOut = () => !!out;
+/** back to the list of what to make. false = it is on screen already, or a new label is */
+export function reprintBack(): boolean { if (out || from === null) return false; setFrom(null); return true; }
 
-export function resetReprint() { tray = []; pick = null; out = null; }
+export function resetReprint() { tray = []; pick = null; out = null; from = null; }
 export function trayAdd(c: Copy) { if (canAdd(tray, c)) tray.push(c); }
 export function trayRemove(k: number) { tray.splice(k, 1); pick = null; }
 /** false if there weren't enough plain spares to fill it */
@@ -42,29 +46,42 @@ function done() {
  ${foot(`<button class="pri" data-do="reDone">Done</button>`)}`;
 }
 
+/** a small drawing: a pile of labels of one colour, or the one that comes out, still a secret */
+const card = (r: number, x: number, y: number, rot: number, secret = false) => `<g transform="translate(${x} ${y}) rotate(${rot} 19 15)"><rect width="38" height="30" rx="4" fill="#fff" stroke="#d5dae2"/><path d="M0 26h38a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill="${RAR[r].c}"/>${secret
+  ? `<rect x="4" y="4" width="30" height="19" rx="2" fill="${RAR[r].c}"/><text x="19" y="18.500" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">?</text>`
+  : `<path d="M4 4h14v14H4zM20 4h14v14H20z" fill="${RAR[r].c}"/><path d="M7 7h4v3H7zM12 12h3v3h-3zM23 11h3v4h-3zM28 7h3v4h-3z" fill="#fff"/>`}</g>`;
+const recipe = (r: number) => `<svg class="rcp" viewBox="0 0 132 46" aria-hidden="true">${card(r, 4, 9, -9)}${card(r, 12, 8, 7)}${card(r, 9, 7, -1)}<path d="M61 23h16M71 17l6 6-6 6" fill="none" stroke="#2e2f32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${card(r + 1, 88, 7, 0, true)}</svg>`;
+
+/** first: which better label to make */
+function menu() {
+  const rows = [0, 1, 2, 3].map(r => {
+    const n = usableCount(S.set, r), need = REPRINT_COST[r], ok = n >= need;
+    return `<div class="cd rcd">${recipe(r)}<div><b>1 ${RAR[r + 1].n}</b><small>from ${need} ${RAR[r].n}</small></div>${ok
+      ? `<button class="pri" data-do="reFrom" data-r="${r}" aria-label="Make 1 ${RAR[r + 1].n}">Make</button>` : `<div class="hv"><span>${n} of ${need}</span><div class="pb"><i style="width:${n / need * 100}%"></i></div></div>`}</div>`;
+  }).join("");
+  return `<h1>Make a better label</h1><div class="yl"></div><p class="lead">Trade in your spares and print one label a color higher. Your book stays safe.</p>
+ ${spareSets()}${rows}`;
+}
+const spareSets = () => `<div class="sets" role="group" aria-label="Collection">${SETS.map((s, k) =>
+  `<button data-do="pickSet" data-s="${k}" aria-pressed="${k === S.set}"><b>${s.short}</b><span>${plural(spareCount(k), "spare")}</span></button>`).join("")}</div>`;
+
 export function reprintView(): string {
   if (out) return done();
+  if (from === null) return menu();
   if (!valid(tray)) { tray = []; pick = null; }
-  const res = result(tray), r = tray.length ? def(tray[0]).r : -1;
-  let body: string;
-  if (res?.choose) {
-    body = `<div class="sh">${dot(res.r)}<b>Pick your ${RAR[res.r].n} label</b></div><p class="hint">${tray.length} of the same label, so you choose what comes out.</p>
- <div class="gr">${labelsOf(S.set).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, count(l.id) - 1, `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`;
-  } else {
-    body = [0, 1, 2, 3].filter(k => r < 0 || k === r).map(k => {
-      const n = usableCount(S.set, k), cs = usable(S.set, k, tray); if (!n) return "";
-      const need = REPRINT_COST[k], enough = n >= need;
-      return `<div class="sh">${dot(k)}<b>${RAR[k].n}</b><em>${need} make 1 ${RAR[k + 1].n}</em>${enough ? tray.length < need ? `<button class="fillb" data-do="reFill" data-r="${k}">Fill for me</button>` : "" : `<span>${n} of ${need} spares</span>`}</div>
- <div class="gr ${enough && tray.length < need ? "" : "dim"}">${cs.map(c => miniHTML(labelOf(c.id)!, c, c.n, `data-do="reAdd" data-id="${c.id}" data-v="${c.v}"${enough ? "" : " disabled"}`)).join("")}</div>`;
-    }).join("") || `<p class="empty">You have no ${SETS[S.set].short} spares to reprint yet. When you print a label you already have, it shows up here.</p>`;
-  }
-  const need = cost(tray), left = need - tray.length;
-  const slots = Array.from({ length: need }, (_, k) => tray[k]
-    ? miniHTML(def(tray[k]), tray[k], 0, `data-do="reOut" data-k="${k}"`) : `<div class="slotx"></div>`).join("");
-  const go = !res ? `<button class="pri" disabled>${tray.length ? `Add ${left} more` : "Pick spares of one color"}</button>`
+  const k = from, need = REPRINT_COST[k], res = result(tray), left = need - tray.length, better = RAR[k + 1].n;
+  const back = `<button class="back" data-do="reBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`;
+  const body = res?.choose
+    ? `<div class="sh">${dot(res.r)}<b>Pick your ${better} label</b></div><p class="hint">${need} of the same label, so you choose what comes out.</p>
+ <div class="gr">${labelsOf(S.set).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, count(l.id) - 1, `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
+    : `<div class="cd rcd">${recipe(k)}<p>${need} ${RAR[k].n} spares make 1 random ${better}.${k + 1 <= REPRINT_CHOOSE_MAX ? ` <b>All the same label? You choose it.</b>` : ""}</p></div>
+ <div class="sh">${dot(k)}<b>Your ${RAR[k].n} spares</b>${left ? `<button class="fillb" data-do="reFill" data-r="${k}">Fill for me</button>` : ""}</div>
+ <div class="gr ${left ? "" : "dim"}">${usable(S.set, k, tray).map(c => miniHTML(labelOf(c.id)!, c, c.n, `data-do="reAdd" data-id="${c.id}" data-v="${c.v}"`)).join("")}</div>`;
+  const slots = Array.from({ length: need }, (_, i) => tray[i]
+    ? miniHTML(def(tray[i]), tray[i], 0, `data-do="reOut" data-k="${i}"`) : `<div class="slotx"></div>`).join("");
+  const go = !res ? `<button class="pri" disabled>${tray.length ? `Add ${left} more` : `Tap ${need} spares to add them`}</button>`
     : res.choose && pick === null ? `<button class="pri" disabled>Pick a label above</button>`
-    : `<button class="pri" data-do="reGo">${res.choose ? `Reprint as ${labelOf(pick!)!.n}` : `Reprint for a random ${RAR[res.r].n}`}</button>`;
-  const lead = `<p class="lead">Spares of one color make 1 label a color higher. All the same label? You choose it.</p>`;
-  return `<div class="wide">${res?.choose ? "" : lead}${body}</div><i class="grow"></i>
+    : `<button class="pri" data-do="reGo">${res.choose ? `Reprint as ${labelOf(pick!)!.n}` : `Reprint for a random ${better}`}</button>`;
+  return `<div class="wide"><div class="bh">${back}<h1>Make 1 ${better}</h1><span>${SETS[S.set].short}</span></div>${body}</div><i class="grow"></i>
  <div class="foot dock"><div class="gr five">${slots}</div>${go}</div>`;
 }
