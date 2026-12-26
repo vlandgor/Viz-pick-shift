@@ -15,7 +15,8 @@ body{font:400 16px/1.35 "Nunito Sans",system-ui,sans-serif;color:var(--ink);back
 [hidden]{display:none!important}
 /* a phone scrolls by touch: no gray bar on the side */
 @media (pointer:coarse){*{scrollbar-width:none}}
-.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden}
+/* iPhones before iOS 15.4 don't know dvh. without the 100% the whole game had no height there */
+.app{height:100%;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden}
 header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 16px 0 4px;height:calc(56px + max(8px,env(safe-area-inset-top)));font-size:20px;box-shadow:0 1px 5px #0003;z-index:2}
 /* on the Home Screen the phone's status bar is already above the page: no extra space, like the Android app */
 @media (display-mode:standalone){header{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}}
@@ -153,7 +154,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 
 /* over the tabs */
 .scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}.scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:50%;bottom:0;width:min(480px,100%);max-height:88dvh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}
+.sheet{position:fixed;left:50%;bottom:0;width:min(480px,100%);max-height:88%;max-height:88dvh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}
 .sheet.on{transform:translate(-50%,0);visibility:visible}.sheet p{margin:8px 0 16px;color:#46474a}.sheet h3{margin-top:24px}.sheet input{margin-bottom:12px}
 /* the menu */
 .drawer{position:absolute;left:0;top:0;bottom:0;width:min(89%,400px);background:#f4f6fa;display:flex;flex-direction:column;transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}.drawer.on{transform:none;visibility:visible;box-shadow:4px 0 24px #0003}
@@ -172,9 +173,9 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 #reveal{flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 43%,var(--glow,#1a4fc4) 0,var(--deep,var(--navy)) 58%);animation:late .25s}
 /* gold is only for a legendary, an epic is purple, anything else (a swap) is plain blue */
 #reveal.t3{--glow:#7a35d1;--deep:#2b0f56}#reveal.t3 h1{color:#dcc2ff}#reveal:is(.t0,.t1,.t2) h1{color:#fff}
-#reveal>*{flex:none}#reveal p{opacity:.92}#reveal h1{font-size:40px;color:var(--yellow);margin:4px 0 min(40px,5dvh)}
+#reveal>*{flex:none}#reveal p{opacity:.92}#reveal h1{font-size:40px;color:var(--yellow);margin:4px 0 24px;margin-bottom:min(40px,5dvh)}
 .halo{width:100%;animation:late .3s}#reveal .lab{box-shadow:0 0 0 5px var(--g),0 0 70px var(--g)}#reveal .lab.r4{box-shadow:0 0 70px var(--g)}
-.new{margin-top:min(48px,5dvh);font-weight:700;font-size:20px}#reveal .odd{margin:8px 0 16px}#reveal button{border-color:#fff;color:var(--navy)}
+.new{margin-top:32px;margin-top:min(48px,5dvh);font-weight:700;font-size:20px}#reveal .odd{margin:8px 0 16px}#reveal button{border-color:#fff;color:var(--navy)}
 .best{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 8px;margin:24px 0 8px;max-width:344px;color:var(--ink)}.best .mi{width:72px;pointer-events:none}.best .mi.top{width:136px}.best .top span{font-size:16px}#reveal .best button{border-color:var(--line);border-bottom-color:var(--r);color:var(--ink)}#reveal .best .top{border-color:#f0b000}.fin .new{margin-top:0}
 .scan{background:#000;flex-direction:column;justify-content:space-between}.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .frame{position:absolute;left:50%;top:42%;width:min(250px,66%);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid var(--yellow);border-radius:16px;box-shadow:0 0 0 999px #0006}.nocam .frame,.nocam video{display:none}

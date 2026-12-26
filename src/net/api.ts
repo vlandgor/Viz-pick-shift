@@ -30,8 +30,14 @@ let line: Promise<unknown> = Promise.resolve();
 function inLine<T>(f: () => Promise<T>): Promise<T> { const p = line.then(f, f); line = p.catch(() => {}); return p; }
 
 const TIMEOUT = 12000;
+// iPhones before iOS 16 and 15.4 don't have AbortSignal.timeout and crypto.randomUUID
+function after(ms: number): AbortSignal { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
+function newId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+  return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
+}
 async function rpc<T>(fn: string, args: object): Promise<T> {
-  const { data, error, status } = await db.rpc(fn, args).abortSignal(AbortSignal.timeout(TIMEOUT));
+  const { data, error, status } = await db.rpc(fn, args).abortSignal(after(TIMEOUT));
   if (!error) return data as T;
   if (error.code === "PT401" || status === 401) { await signOut(); throw new ApiError("Please sign in again."); }
   // P0001 = one of the server's own messages, written for the player
@@ -43,7 +49,7 @@ const call = (fn: string, args: object = {}) => inLine(() => rpc<Answer>(fn, arg
  *  number, and the server gives the same label instead of a second one */
 const open = new Map<string, string>();
 async function once(fn: string, args: object = {}): Promise<Answer> {
-  const key = fn + JSON.stringify(args), p_req = open.get(key) ?? crypto.randomUUID();
+  const key = fn + JSON.stringify(args), p_req = open.get(key) ?? newId();
   open.set(key, p_req);
   const send = () => call(fn, { ...args, p_req });
   try {

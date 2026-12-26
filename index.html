@@ -13,15 +13,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
-  // Viz Pick Dev loads this page from GitHub Pages, which lets the phone cache it for up
-  // to 10 minutes. a cached page can point at game files a newer deploy already replaced: the
-  // script 404s and the screen stays blank. so if the game hasn't started within 8 s, reload
-  // once with a URL the cache has never seen. (Pages only: the Play build ships its files.)
-  if(/github\.io$/.test(location.hostname)) setTimeout(function(){
-    if(window.__vpBooted) return;
-    try{ if(sessionStorage.getItem("vpBootRetry")) return; sessionStorage.setItem("vpBootRetry","1"); }catch(e){ return; }
-    location.replace(location.pathname + "?r=" + Date.now());
-  }, 8000);
+  // until the game starts, this small script (old JavaScript on purpose) watches over it. GitHub Pages lets
+  // a phone keep the page for up to 10 minutes, so it can ask for game files that a newer version already
+  // replaced: then load it once more with an address the phone has never seen. if it still doesn't
+  // start, say so and why, instead of an empty screen.
+  (function(){
+    var why = "";
+    function again(){ location.replace(location.pathname + "?r=" + Date.now()); }
+    function say(title, text){
+      var h = document.getElementById("home"); if(window.__vpBooted || !h) return;
+      h.innerHTML = "<h1></h1><p style='margin:8px 0 16px'></p><button class='pri'>Try again</button><p class='fine'></p>";
+      h.children[0].textContent = title; h.children[1].textContent = text; h.children[2].onclick = again;
+      h.children[3].textContent = why + (why ? " \u00b7 " : "") + navigator.userAgent;
+    }
+    addEventListener("error", function(e){
+      if(window.__vpBooted) return;
+      var t = e.target, file = t && (t.src || t.href);
+      why = file ? "Missing: " + file.split("/").pop() : String(e.message);
+      if(file) try{ if(!sessionStorage.getItem("vpBootRetry")){ sessionStorage.setItem("vpBootRetry","1"); again(); return; } }catch(x){}
+      say("The game couldn't start", "Try again. If it keeps happening, send a screenshot of this page to the person who gave you the link.");
+    }, true);
+    setTimeout(function(){ if(!why) say("Still loading", "The internet looks slow here. Keep this page open, or try again."); }, 10000);
+  })();
 </script>
 </head>
 <body>
@@ -31,7 +44,7 @@
  <b id="title">%VITE_APP_NAME%</b>
 </header>
 <main>
- <section class="view on" id="home"></section>
+ <section class="view on" id="home"><p>Loading…</p></section>
  <section class="view" id="print"></section>
  <section class="view" id="book"></section>
  <section class="view" id="reprint"></section>
