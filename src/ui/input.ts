@@ -76,9 +76,8 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   unlock: () => { S.unlocked = !S.unlocked; hooks.changed(); openMenu(); },
   extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
-  /** the set to print or reprint. the reprint tray holds one set, so it empties */
+  /** the set to reprint in. the reprint tray holds one set, so it empties */
   pickSet: b => { resetReprint(); chooseSet(+b.dataset.s!); },
-  otherSet: () => { setSide("batch"); batchDone(); show("print"); },
   bookSet: b => { setPage(+b.dataset.s!); render(); },
   openBook: b => { setPage(+b.dataset.s!); show("book"); $("book").scrollTop = 0; },
   side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },

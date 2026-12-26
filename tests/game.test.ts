@@ -49,14 +49,14 @@ describe("printing", () => {
   });
 });
 
-describe("choosing a set", () => {
-  it("prints the whole batch from the chosen set", () => {
-    SETS.forEach((_, s) => { chooseSet(s); S.waiting = 1; BATCH.forEach(() => expect(setOf(print()!.id)).toBe(s)); expect(owned(s) + spareCount(s)).toBe(5); });
-    expect(owned() + spareCount()).toBe(20);
-  });
-  it("a batch that is already printing keeps its set", () => {
-    print(); chooseSet(2); BATCH.slice(1).forEach(() => expect(setOf(print()!.id)).toBe(0));
-    S.waiting = 1; expect(setOf(print()!.id)).toBe(2);
+describe("mixed batches", () => {
+  it("draw every label of every set, each as likely as the others of its colour", () => {
+    const n = new Map<number, number>(), runs = 40000; chooseSet(2);
+    for (let k = 0; k < runs; k++) { S.batch = null; extraBatch(true); S.batch!.labels.forEach(c => n.set(c.id, (n.get(c.id) ?? 0) + 1)); }
+    [[0, 3], [1, 1], [4, 1]].forEach(([r, per]) => {
+      const all = LABELS.filter(l => l.r === r), want = runs * per / all.length;
+      all.forEach(l => expect(Math.abs(n.get(l.id)! / want - 1)).toBeLessThan(.15));
+    });
   });
   it("a book from before there were sets keeps everything", () => {
     const old = { v: 1, name: "Ana", pid: 5, start: 20000, lastDay: 20003, waiting: 0, batch: null, have: { 1: [6], 30: [0, 1] }, offer: null, pending: null, closing: null, last: null, used: [], swaps: 2 };
@@ -90,9 +90,6 @@ describe("a show pack (dev options)", () => {
     }
     expect(S.waiting).toBe(1);
   });
-  it("both packs come from the chosen set", () => SETS.forEach((_, s) => [false, true].forEach(show => {
-    chooseSet(s); extraBatch(show); BATCH.forEach(() => expect(setOf(print()!.id)).toBe(s));
-  })));
 });
 
 describe("unlock everything (dev options)", () => {

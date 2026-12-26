@@ -39,7 +39,7 @@ export interface GameState {
   /** offers already swapped, so an old code can't be used twice */
   used: number[];
   swaps: number;
-  /** the set the next batch is printed from (index into SETS) */
+  /** the set chosen on the Reprint side (index into SETS) */
   set: number;
   /** for each set, how many labels it had when you finished it (0 or empty = not yet), so a set
    *  that grows can be finished again */
