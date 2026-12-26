@@ -2,7 +2,9 @@
 // little label printer on a desk, not like an arcade: short, quiet, rounded off, nothing buzzy.
 // Noise is paper and buttons; soft bell notes are kept for a great label, a swap and a full book.
 // The menu turns them off; the choice is kept on the device.
-const KEY = "vizpick-sound";
+import { storageKey } from "../platform/channel";
+
+const KEY = storageKey("sound");
 let ctx: AudioContext | null = null;
 let out: AudioNode;
 let hiss: AudioBuffer;

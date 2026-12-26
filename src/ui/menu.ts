@@ -2,8 +2,9 @@
 // and How to play open as pages inside it.
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST } from "../config/data";
 import { $, esc } from "../core/util";
+import { APP_NAME } from "../platform/channel";
 import { BUILD, devOptions } from "../platform/dev";
-import { inIosBrowser } from "../platform/ios";
+import { installWay } from "../platform/web";
 import { S, dayNo, owned, spareCount } from "../game/game";
 import { buzzOn, canBuzz } from "./buzz";
 import { icon } from "./render";
@@ -32,7 +33,7 @@ function top() {
  <div class="cd rows big">${row('data-do="menuPage" data-p="settings"', "Settings", GEAR)}${row('data-do="menuPage" data-p="how"', "How to play", BOOK)}</div>
  <p class="fine">Made for fun by Playcebo Games.<br>This is not a work app.</p>`;
 }
-const settings = () => `<div class="cd rows">${toggle("sound", "Sounds", soundOn())}${canBuzz() ? toggle("buzz", "Vibration", buzzOn()) : ""}${inIosBrowser()
+const settings = () => `<div class="cd rows">${toggle("sound", "Sounds", soundOn())}${canBuzz() ? toggle("buzz", "Vibration", buzzOn()) : ""}${installWay()
   ? row('data-do="install"', "Add to Home Screen") : ""}<button class="danger" data-do="wipe"><span>Start over</span></button></div>${devOptions()
   ? `<h3>Dev options</h3><div class="cd rows">${toggle("unlock", "Unlock everything", !!S.unlocked)}
  ${row('data-do="extra"', "Get a regular pack<small>Random labels</small>")}${row('data-do="showPack"', "Get a show pack<small>Legendary last</small>")}</div>` : ""}<i class="grow"></i>`;
@@ -53,7 +54,7 @@ const odds = () => `<div class="cd"><small>The chance for each label</small>${RA
  <li>About 1 label in 20 is a misprint, marked ★.</li></ul></div>`;
 
 const DRAW: Record<Page, () => string> = { top, settings, how, odds };
-const TITLE: Record<Page, string> = { top: "Viz Pick", settings: "Settings", how: "How to play", odds: "Odds and details" };
+const TITLE: Record<Page, string> = { top: APP_NAME, settings: "Settings", how: "How to play", odds: "Odds and details" };
 
 export function openMenu(p: Page = "top") {
   page = p;

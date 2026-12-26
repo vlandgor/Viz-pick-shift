@@ -4,6 +4,7 @@ import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
 import { S, batchChance, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
 import { devOptions, tryCode, versionTap } from "../platform/dev";
+import { askBrowserToInstall, installWay } from "../platform/web";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
 import { type Filter, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
@@ -73,7 +74,7 @@ const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", Str
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
-  install: () => askInstall(), playHere: () => askName(true),
+  install: () => askInstall(), addHome: () => { closeOver(); askBrowserToInstall(); }, playHere: () => askName(true),
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
@@ -140,7 +141,9 @@ export function initInput() {
       return;
     }
     const n = ($("nameIn") as HTMLInputElement).value.trim(); if (!n) { $("nameIn").focus(); return; }
+    const first = !S.name, way = installWay();
     sfx.tap(); S.name = n.slice(0, 14); nameDone(); hooks.changed();
+    if (first && way && way !== "ios") askInstall();
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeOver(); });
 }

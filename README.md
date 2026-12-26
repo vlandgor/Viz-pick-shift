@@ -79,10 +79,10 @@ The camera only works on `localhost` or over https.
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds, vibration. |
 | `src/storage/` | The save (the whole game) in localStorage. |
-| `src/platform/` | Capacitor glue: the Android back button, the dev channel, and the iPhone Home Screen check. |
+| `src/platform/` | Capacitor glue: the Android back button, the dev channel, the iPhone Home Screen check, and Viz Pick Web. |
 | `src/styles/app.css` | The look. Light only. |
 | `tests/` | Vitest tests for the rules and for swaps between two phones. |
-| `tools/` | The dev app's setup script and offline page, and the icon generator. |
+| `tools/` | The dev app's setup script and offline page, the web build's offline part, and the icon generator. |
 
 ## Viz Pick, the production app
 
@@ -120,6 +120,26 @@ code's SHA-256 is in the repo (`src/platform/dev.ts`). For a new code, put the o
 
 Labels from both packs are real and stay in the book. Neither uses up a waiting batch or moves the
 next free one.
+
+## Viz Pick Web
+
+The game as a web page people add to their Home Screen, with nothing to download from unknown
+sources: <https://vlandgor.github.io/Viz-pick-shift/web/>. It is built from the **`web`** branch, and
+its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) and is locked.
+
+- Every push to `web` puts the new version online (`.github/workflows/web.yml`). That starts main's
+  *Dev web build*, because GitHub Pages has one site per repository: it holds the Dev page, both APKs
+  and this in `web/`. Run by hand on a branch without the `web/` steps, that workflow takes this page offline
+  until the next deploy.
+- It works offline: `tools/web/sw.js` keeps the whole game on the phone. A new version downloads in the background
+  and starts the next time the game is opened, or on coming back after a minute away.
+- It has its own save. The Dev page is on the same web address and shares its storage, so every key
+  goes through `storageKey` in `src/platform/channel.ts`.
+- The dev options are hidden behind the code, as in Viz Pick.
+- On iPhone the Home Screen app and Safari keep separate books, so the game asks to be added before the
+  first start. On Android they share one, so it asks after.
+
+`npm run build:web` builds it, and `npm run preview` serves it.
 
 ## Viz Pick Dev
 

@@ -1,6 +1,8 @@
 // What is on screen: the five tabs, and what can open over them (the menu from the left, see
 // menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
+import { APP_NAME } from "../platform/channel";
+import { installWay } from "../platform/web";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
@@ -67,18 +69,26 @@ function openSheet(html: string, label: string) {
 
 /** the first start, or a change of name. the name is what a coworker sees in a swap */
 export function askName(first = false) {
-  openSheet(`<form id="nameForm"><h2>${first ? "Welcome to Viz Pick" : "Your name"}</h2>
+  openSheet(`<form id="nameForm"><h2>${first ? `Welcome to ${APP_NAME}` : "Your name"}</h2>
  <p>${first ? `Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. ` : ""}What should coworkers call you?</p>
  <input id="nameIn" maxlength="14" autocomplete="off" placeholder="First name or nickname" aria-label="Name" value="${esc(S.name)}">
  <button class="pri">${first ? "Start" : "Save"}</button></form>`, "Your name");
   locked = first;
   if (!first) $("nameIn").focus();
 }
-/** iPhone in a browser: how to add the game to the Home Screen. first = before the book is started */
+/** in a browser: how to add the game to the Home Screen. first = before the book is started (iPhone) */
 export function askInstall(first = false) {
-  openSheet(`<h2>Add Viz Pick to your Home Screen</h2>
+  const way = installWay();
+  if (way === "button" || way === "menu") {
+    // on Android the app and the browser it came from share the book
+    openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2><p>It opens full screen like an app, also without internet. Your labels come along.</p>
+ ${way === "menu" ? `<ol class="how"><li>Open your browser's menu.</li><li>Tap Add to Home screen or Install app.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
+ <button data-do="close">Close</button>` : `<div class="bt"><button data-do="close">Not now</button><button class="pri" data-do="addHome">Add</button></div>`}`, "Add to Home Screen");
+    return;
+  }
+  openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2>
  <p>It opens like an app, and your labels stay safe. Safari can delete them if you skip a week.</p>
- <ol class="how"><li>Open this page in Safari.</li><li>Tap Share. If you don't see it, tap ••• first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Viz Pick from your Home Screen.</li></ol>
+ <ol class="how"><li>Open this page in Safari.</li><li>Tap Share. If you don't see it, tap ••• first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
  ${first ? "" : `<p>The Home Screen app starts a new book. The one here stays in this browser.</p>`}
  <button data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`, "Add to Home Screen");
   locked = first;

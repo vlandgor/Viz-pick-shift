@@ -1,6 +1,8 @@
 // A light vibration, on phones that have it (Android; an iPhone ignores it). Very short: it should
 // feel like paper leaving a printer. The menu turns it off; the choice is kept on the device.
-const KEY = "vizpick-buzz";
+import { storageKey } from "../platform/channel";
+
+const KEY = storageKey("buzz");
 let on = (() => { try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; } })();
 
 export const canBuzz = () => typeof navigator.vibrate === "function" && matchMedia("(pointer:coarse)").matches;
