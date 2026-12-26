@@ -91,7 +91,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 
 /* print */
 #print{--bg:#f4f6fa;align-items:center}
-.dots{display:flex;gap:8px;justify-content:center;margin:12px 0 16px}.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--blue)}.dots .d{background:var(--blue)}.dots .c{background:var(--yellow);border-color:var(--yellow)}
+#print .cen{margin-bottom:12px}
 .mach{width:100%;height:92px;background:#2b2f36;border-radius:16px 16px 8px 8px;position:relative;box-shadow:0 8px 18px #0003;border-top:26px solid var(--blue)}
 .mt{display:flex;gap:8px;justify-content:flex-end;padding:9px 18px}.mt i{width:9px;height:9px;border-radius:50%;background:#5b616b}.mt .y{background:#5fd068}
 .slot{position:absolute;left:14px;right:14px;bottom:10px;height:9px;border-radius:99px;background:#0b0c0f}
@@ -101,6 +101,8 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .slide{animation:feed .8s steps(9) both}@keyframes feed{from{transform:translateY(-101%)}}
 .note{text-align:center;margin-top:8px;display:flex;flex-direction:column;gap:4px}.note b{font-size:20px;line-height:1.25}.note span{color:var(--soft)}
 .late{animation:late .3s .8s both}@keyframes late{from{opacity:0}}
+/* every label printed in a row, small, under the big one */
+.ses{width:100%;margin-top:16px;font-size:14px}.ses .rw span{color:var(--soft)}.ses .gr.five{margin-top:8px}.ses .mi.now{box-shadow:0 0 0 2.5px var(--blue)}
 .after{width:100%;margin-top:24px;text-align:center}
 
 /* reprint */
@@ -157,9 +159,12 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 /* less tall phones: a swap fits without scrolling */
 @media(max-height:760px){.dl .lab.md{width:172px;--em:0px}.dl .ln em{display:none}.dl,.off,.qc{padding:8px 16px}.off,.qc{margin-bottom:12px}.qr{width:150px;margin:4px auto}.qc p{margin-top:4px}#swap>.yl{margin-bottom:12px}.wt{margin-top:12px}}
+/* and the first row of small labels stays above the print button */
+@media(max-height:760px){
+.mach{height:64px;border-top-width:20px}.mt{padding:6px 16px}.slot{bottom:8px}
+.feedbox{width:272px}.feed .lab{padding:22px 12px 8px}.feed .lab{--fs:20px}.feed .ink{margin:6px 0}.note{margin-top:0}.note b{font-size:16px}}
 /* short phones: the printed label and both sides of a swap stay above the button */
 @media(max-height:680px){
-.dots{margin:8px 0 12px}.mach{height:64px;border-top-width:20px}.mt{padding:6px 16px}.slot{bottom:8px}
-.feedbox{width:272px}.feed .lab{padding:22px 12px 8px}.feed .lab{--fs:20px}.feed .ink{margin:6px 0}.note{margin-top:0}.note b{font-size:16px}
+#print .cen{margin-bottom:8px}.feedbox{width:248px}.ses{margin-top:8px}
 .dl{display:flex;gap:12px;align-items:center}.dl .dh{flex:1;flex-direction:column;align-items:flex-start;margin:0}.dl .lab.md{width:132px;margin:0}.dl .lf{display:none}
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}

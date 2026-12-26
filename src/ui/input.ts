@@ -5,7 +5,7 @@ import { $, esc } from "../core/util";
 import { S, chooseSet, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
 import { devOptions, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
-import { type Filter, batchDone, bookPage, deal, feed, render, setDeal, setFilter, setPage, setSide, setWanted, wanted } from "./render";
+import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setSide, setWanted, wanted } from "./render";
 import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, toast } from "./screens";
@@ -21,7 +21,7 @@ function landed(isNew: boolean, r: number) {
 }
 
 function printNext() {
-  feed();
+  feed(); $("print").scrollTop = 0;
   const c = print(); if (!c) return;
   const b = S.batch!, last = b.out === b.labels.length, isNew = b.isNew[b.out - 1], r = def(c).r;
   sfx.print();
@@ -69,7 +69,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: openMenu, close: closeOver, stick: () => { sfx.book(); closeOver(); },
   install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: () => { setSound(!soundOn()); sfx.tap(); openMenu(); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); setPage(null); newGame(n); batchDone(); show("home"); },
+  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
   printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
   version: () => { if (versionTap()) { sfx.tap(); openMenu(); } },

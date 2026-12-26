@@ -10,6 +10,9 @@ export interface Copy { id: number; v: number }
 /** a swap both people are looking at. nonce belongs to the first person's offer */
 export interface Deal { nonce: number; pid: number; name: string; give: Copy; get: Copy }
 
+/** one print run: its labels in order, how many are out, and which of those were new */
+export interface Batch { labels: Copy[]; out: number; isNew: boolean[] }
+
 export interface GameState {
   /** save format, bumped when it changes */
   v: number;
@@ -21,8 +24,8 @@ export interface GameState {
   lastDay: number;
   /** batches waiting to be printed */
   waiting: number;
-  /** the batch being printed, or the last one printed: how many are out, and which were new */
-  batch: { labels: Copy[]; out: number; isNew: boolean[] } | null;
+  /** the batch being printed, or the last one printed */
+  batch: Batch | null;
   /** label id -> how many copies of each print (index = misprint) */
   have: Record<number, number[]>;
   /** the label on offer, with the number its code carries */
