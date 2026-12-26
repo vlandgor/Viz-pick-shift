@@ -71,6 +71,27 @@ The camera only works on `localhost` or over https.
 | `tests/` | Vitest tests for the rules and for swaps between two phones. |
 | `tools/` | The dev app's setup script and offline page, and the icon generator. |
 
+## Viz Pick, the production app
+
+The app coworkers play: **Viz Pick** (`com.playcebo.vizpickshift`). The game is inside the app, so
+it works offline, and it only changes when someone installs a newer version. Merges to `main`
+never touch it.
+
+Download link: <https://vlandgor.github.io/Viz-pick-shift/viz-pick.apk>
+
+To release a new version: raise `version` in `package.json`, merge, then Actions → *Android
+build* → *Run workflow* with *publish* ticked. With the signing secrets set (see Android below),
+that puts it at the link. Without them it leaves `viz-pick-unsigned.apk` on the `prod`
+pre-release; sign that with the production key, add it there as `viz-pick.apk`, and run *Dev web
+build*:
+
+```
+apksigner sign --ks viz-pick.keystore --ks-key-alias vizpick --out viz-pick.apk viz-pick-unsigned.apk
+```
+
+Every version must be signed with the same key, or phones refuse the update. The key is not in
+this repository. Its book is separate from the Dev app's; the two can swap labels.
+
 ## Viz Pick Shift Dev
 
 A test app for your phone. It's named **Viz Pick Shift Dev** (`com.playcebo.vizpickshift.dev`),
@@ -124,8 +145,8 @@ build* workflow (`.github/workflows/android.yml`). Download the results from the
 
 - `viz-pick-shift-debug-…`: a debug APK you can install straight onto a phone.
 - `viz-pick-shift-dev-…`: the Dev app described above.
-- `viz-pick-shift-release-…`: a signed AAB for Google Play, plus a signed APK. This
-  appears only once the signing secrets below are set.
+- `viz-pick-shift-release-…`: an AAB for Google Play and an APK. They are signed only once
+  the signing secrets below are set.
 
 To build a specific version, open **Actions → Android build → Run workflow** and enter a
 version name. The version code goes up automatically with every run, as Play requires.
