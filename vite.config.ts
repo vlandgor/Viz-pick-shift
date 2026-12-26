@@ -8,6 +8,6 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },   // shown in the menu
-  build: { target: 'es2020', assetsInlineLimit: 0 },
+  build: { target: ['es2020', 'safari14'], assetsInlineLimit: 0 },
   test: { environment: 'node' },
 });

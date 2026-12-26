@@ -4,9 +4,6 @@ import "@fontsource/nunito-sans/latin-700.css";
 import "@fontsource/nunito-sans/latin-800.css";
 import "@fontsource/roboto-condensed/latin-700.css";
 import "./styles/app.css";
-// the game's script ran: index.html's blank-screen retry can stand down
-(window as unknown as { __vpBooted: boolean }).__vpBooted = true;
-try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 
 import { S, blank, hooks, setState, today } from "./game/game";
 import { loadCopy, saveCopy } from "./storage/save";
@@ -25,8 +22,11 @@ hooks.changed = () => { saveCopy(S.name ? S : null); render(); };
 
 initInput(); initTilt(); initNative();
 setState(loadCopy() ?? blank());
-void signedIn().then(on => { if (on) void refresh(); else if (["ios", "chrome"].includes(installWay()!)) askInstall(true); else welcome(); });
+void signedIn().catch(() => false).then(on => { if (on) void refresh(); else if (["ios", "chrome"].includes(installWay()!)) askInstall(true); else welcome(); });
 initSync(); initDev(); initWeb();
+// the game is up: the small script in index.html can stand down
+(window as unknown as { __vpBooted: boolean }).__vpBooted = true;
+try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 
 // a new day can start while the app is open. the server gives the new batch
 setInterval(() => { if (!document.hidden && S.name && today() > S.lastDay) void refresh(); else tick(); }, 30000);
