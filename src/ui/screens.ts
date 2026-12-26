@@ -9,7 +9,7 @@ import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, owned, setO
 import { copyName, labelHTML } from "../render/label";
 import { render } from "./render";
 import { stopScan } from "./scan";
-import { present } from "./shine";
+import { shine } from "./shine";
 import { sfx, soundOn } from "./sound";
 
 export type Tab = "home" | "print" | "book" | "swap";
@@ -105,7 +105,7 @@ export function openLabel(id: number) {
   const n = count(id);
   openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${n > 1 ? `In your book, plus ${plural(n - 1, "spare")}.` : "In your book. No spares."}</p></div>
  <div class="bt"><button data-do="close">Close</button>${n > 1 ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
-  present($("sheet"), 250);
+  shine($("sheet"));
 }
 /** the copy to offer for a label: a plain one before a misprint */
 export function plainSpare(id: number): Copy | null {
@@ -121,7 +121,7 @@ export function reveal(c: Copy, small: string, isNew: boolean, note: string, the
  <button data-do="stick">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
   $("reveal").setAttribute("aria-label", copyName(c));
   afterReveal = then ?? null;
-  $("reveal").classList.add("on"); present($("reveal"), 500); chime();
+  $("reveal").classList.add("on"); shine($("reveal")); chime();
 }
 export function showFinished(set: number) {
   $("reveal").innerHTML = `<p>All ${labelsOf(set).length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>

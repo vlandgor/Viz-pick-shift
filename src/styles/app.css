@@ -71,15 +71,15 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
    lean of the label, -1 to 1 (ui/shine.ts), so the light moves when the label does */
 .lab,.mi{--u:0;--v:0}
 .shiny{background:#d4ebfb}.shiny .foil{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.pic,.shade{position:relative;transform:translate(calc(var(--u)*var(--up)),calc(var(--v)*var(--up)))}.lab{--up:4px}.lab.r4{--up:7px}.mi{--up:0px}
-.shade{position:absolute;inset:0;opacity:.26;transform:translate(calc(var(--u)*-4px + 2px),calc(var(--v)*-4px + 5px))}.shade svg{filter:brightness(0) blur(2px)}
+.pic,.shade{position:relative;transform:translate(calc(var(--u)*var(--up)),calc(var(--v)*var(--up)))}.lab{--up:4px}.lab.r4{--up:5px}.mi{--up:0px}
+.shade{position:absolute;inset:0;opacity:.17;transform:translate(calc(var(--u)*-4px + 2px),calc(var(--v)*-4px + 5px))}.shade svg{filter:brightness(0) blur(2px)}
 .mi .shade{transform:translate(1px,1.5px)}.mi .shade svg{filter:brightness(0) blur(.6px)}.v1 .shade{opacity:.1}
 /* faded ink still has to read on a hologram */
 :is(.r3,.r4) .v1 .pic svg{opacity:.72;-webkit-mask:linear-gradient(100deg,#000 20%,#0009 45%,#000 60%,#0008);mask:linear-gradient(100deg,#000 20%,#0009 45%,#000 60%,#0008)}
-.glint{position:absolute;top:0;bottom:0;left:-100%;width:300%;pointer-events:none;transform:translateX(calc(var(--u)*17% + var(--v)*5% - 9%));background:linear-gradient(112deg,#fff0 40%,#ffffff61 46%,#ffffffb3 50.500%,#fff0 51%,#fff0 52.300%,#ffffff7a 52.600%,#ffffff7a 53.500%,#fff0 53.900%)}
-.r3 .glint,.r4 .glint{opacity:.6}
-.lab.r4,.mi.r4:not(.no){--gold:linear-gradient(115deg,#c98500 0,#f7b500 18%,#ffe38a 30%,#fffdf0 37%,#ffd34d 43%,#d99400 58%,#ffc220 72%,#ffe9a6 84%,#e0a000 100%)}
-.lab.r4{border:7px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100% border-box}
+.glint{position:absolute;top:0;bottom:0;left:-100%;width:300%;pointer-events:none;transform:translateX(calc(var(--u)*17% + var(--v)*5% - 9%));background:linear-gradient(112deg,#fff0 40%,#ffffff33 46%,#ffffff80 50.500%,#fff0 51%,#fff0 52.300%,#ffffff57 52.600%,#ffffff57 53.500%,#fff0 53.900%)}
+.r3 .glint,.r4 .glint{opacity:.55}
+.lab.r4,.mi.r4:not(.no){--gold:linear-gradient(115deg,#e3a41c 0,#efb52f 30%,#f9d983 44%,#f3c04a 56%,#e3a41c 100%)}
+.lab.r4{border:4px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100% border-box}
 .lab.r4 .ln em{color:#4a2c00;background:var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100%}
 .mi.r4:not(.no){border-color:#f0b000}
 /* a big label leans towards the finger, up to 12 degrees */
@@ -145,7 +145,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .full{position:fixed;inset:0;margin:0 auto;max-width:480px;display:none;z-index:7;color:#fff}.full.on{display:flex}
 #reveal{flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 43%,#1a4fc4 0,var(--navy) 58%);animation:late .25s}
 #reveal>*{flex:none}#reveal p{opacity:.92}#reveal h1{font-size:40px;color:var(--yellow);margin:4px 0 min(40px,5dvh)}
-.halo{width:100%;animation:drop .5s cubic-bezier(.2,1.5,.4,1)}#reveal .lab{box-shadow:0 0 0 5px var(--g),0 0 70px var(--g)}#reveal .lab.r4{box-shadow:0 0 70px var(--g)}@keyframes drop{from{transform:rotate(7deg) scale(.5);opacity:0}}
+.halo{width:100%;animation:late .3s}#reveal .lab{box-shadow:0 0 0 5px var(--g),0 0 70px var(--g)}#reveal .lab.r4{box-shadow:0 0 70px var(--g)}@keyframes drop{from{transform:rotate(7deg) scale(.5);opacity:0}}
 .new{margin-top:min(48px,5dvh);font-weight:700;font-size:20px}#reveal .odd{margin:8px 0 16px}#reveal button{border-color:#fff;color:var(--navy)}
 .medal{width:150px;height:150px;border-radius:50%;background:var(--yellow);color:var(--navy);font-size:92px;line-height:142px;box-shadow:0 0 70px #ffb000b0;animation:drop .5s}
 .scan{background:#000;flex-direction:column;justify-content:space-between}.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

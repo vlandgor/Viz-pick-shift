@@ -24,7 +24,7 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 
 Rare labels are glossy, Epic ones are a hologram, Legendary ones a hologram in a gold frame. In the
 big reveal, and when a label is opened from the book, it leans up to 12 degrees towards a finger
-and the light moves with it. The numbers are in `src/ui/shine.ts` and the "shine" part of
+and the light moves with it. Labels never move by themselves. The numbers are in `src/ui/shine.ts` and the "shine" part of
 `src/styles/app.css`.
 
 ## Changing the labels
