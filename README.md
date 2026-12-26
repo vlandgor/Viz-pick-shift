@@ -4,7 +4,8 @@ A small daily card collecting game by Playcebo Games, made for coworkers: 2000s 
 with the labels you print for the produce cooler. In the app it is just called **Viz Pick**.
 
 - **Print.** One free batch of 5 labels a day. The best one comes last. Missed days wait, up to
-  3 batches.
+  3 batches. Everything
+  printed since the app was opened stays on screen as small labels, a row for each batch.
 - **Collect.** The first set is the Produce cooler: 30 labels in five colours. New labels go in
   the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
   double printed).

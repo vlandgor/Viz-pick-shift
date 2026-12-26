@@ -1,7 +1,7 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
 import { LABELS, MISPRINTS, RAR, SET_NAME } from "../config/data";
-import type { Copy, Deal } from "../core/types";
+import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, dayNo, def, held, labelOf, owned, printing, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
@@ -43,6 +43,18 @@ export function feed() { live = true; }
 /** close the last label and show what the batch gave */
 export function batchDone() { live = false; render(); }
 const key = () => S.batch ? `${S.lastDay}/${S.waiting}/${S.batch.out}` : "";
+/** the batches printed since the app was opened, newest first. a new day starts a new list.
+ *  not saved: it is only what you see under the printer */
+let run: Batch[] = [], runDay = 0;
+export function clearRun() { run = []; }
+function track(b: Batch) {
+  if (run[0] === b) return;
+  if (runDay !== S.lastDay) { run = []; runDay = S.lastDay; }
+  run.unshift(b);
+}
+/** small labels, a row for each batch. labels still to come are empty places */
+const rows = (bs: Batch[], cls: (b: Batch, k: number) => string) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
+  k < b.out ? miniHTML(def(c), c, 1, `data-do="label" data-id="${c.id}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
 export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
 /** the Print tab has two sides: the daily batch, and reprinting spares */
 let side: "batch" | "reprint" = "batch";
@@ -55,7 +67,7 @@ function print() {
     // nothing on the printer: what the last batch gave, and what comes next
     const fresh = b ? b.isNew.filter(Boolean).length : 0, sp = spareCount();
     const got = b ? `<h1>Batch printed</h1><p class="sub">${[[fresh, "new label"] as const, [b.labels.length - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
- <div class="gr five">${b.labels.map((c, k) => miniHTML(def(c), c, 1, `data-do="label" data-id="${c.id}"`, b.isNew[k] ? "fresh" : "")).join("")}</div>`
+ ${rows(run[0] === b ? run : [b], (x, k) => x.isNew[k] ? "fresh" : "")}`
       : `<h1>Today's batch</h1><p class="sub">5 labels, the best one last</p>`;
     return `${sides()}${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
       ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
@@ -65,9 +77,12 @@ function print() {
   }
   const n = b.labels.length, c = b.out ? b.labels[b.out - 1] : null, left = n - b.out;
   const anim = live && drawn !== key(); drawn = key();
-  return `<div class="cen"><h1>Label ${b.out} of ${n}</h1><div class="dots">${b.labels.map((_, k) => `<i class="${k < b.out - 1 ? "d" : k === b.out - 1 ? "c" : ""}"></i>`).join("")}</div></div>
+  track(b);
+  const total = run.reduce((a, x) => a + x.out, 0);
+  return `<div class="cen"><h1>Label ${b.out} of ${n}</h1></div>
  ${PRINTER_TOP}${c ? `<div class="feedbox"><div class="feed ${anim ? "slide" : ""}">${labelHTML(c)}</div></div>
- <div class="note ${anim ? "late" : ""}"><b>${b.isNew[b.out - 1] ? "New for your book" : "You already have this one"}</b><span>${c.v ? `And it's a misprint: ${MISPRINTS[c.v].toLowerCase()}!` : b.isNew[b.out - 1] ? "It's stuck in and safe." : "It goes to your spares, ready to swap."}</span></div>` : ""}
+ <div class="note ${anim ? "late" : ""}"><b>${b.isNew[b.out - 1] ? "New for your book" : "You already have this one"}</b><span>${c.v ? `And it's a misprint: ${MISPRINTS[c.v].toLowerCase()}!` : b.isNew[b.out - 1] ? "It's stuck in and safe." : "It goes to your spares, ready to swap."}</span></div>
+ <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(total, "label")}</span></div>${rows(run, (x, k) => x === b && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "")}</div>` : ""}
  ${foot(left ? `<button class="pri" data-do="print">${left === 1 ? "Print the last label" : "Print the next label"}</button>` : `<button class="pri" data-do="batchDone">Done</button>`)}`;
 }
 
