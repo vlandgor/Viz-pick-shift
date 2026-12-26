@@ -5,8 +5,8 @@ let stream: MediaStream | null = null, timer = 0, run = 0;
 
 export const scanMsg = (msg: string) => { $("scanMsg").textContent = msg; };
 
-/** open the scanner. onCode gets every code it reads and returns true when it is done */
-export async function startScan(onCode: (text: string) => boolean) {
+/** open the scanner. onCode gets every code it reads */
+export async function startScan(onCode: (text: string) => void) {
   stopScan();
   const me = ++run, video = $("cam") as HTMLVideoElement;
   ($("codeIn") as HTMLInputElement).value = "";
@@ -31,7 +31,7 @@ export async function startScan(onCode: (text: string) => boolean) {
   } catch (e) {
     if (me !== run) return;
     stopScan(); $("scan").classList.add("nocam");
-    scanMsg("The camera isn't available. Allow it in your phone's settings, or type the 12 letters under their code.");
+    scanMsg("The camera isn't available. Allow it in your phone's settings, or type the 6 letters under their code.");
   }
 }
 export function stopScan() {

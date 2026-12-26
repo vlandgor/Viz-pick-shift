@@ -5,6 +5,7 @@
   "description": "Viz Pick Shift by Playcebo Games: TypeScript + Vite, wrapped for Android with Capacitor",
   "scripts": {
     "dev": "vite",
+    "backend": "node tools/backend/serve.mjs",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
@@ -23,11 +24,13 @@
     "@capacitor/core": "^8.6.3",
     "@fontsource/nunito-sans": "^5.3.1",
     "@fontsource/roboto-condensed": "^5.3.0",
+    "@supabase/supabase-js": "^2.121.0",
     "jsqr": "^1.4.0",
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@electric-sql/pglite": "^0.6.4",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"

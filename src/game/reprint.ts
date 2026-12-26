@@ -1,16 +1,15 @@
 // ---------------------------------------------------------------------------
 // Reprinting: spares of one colour go into the printer and one label a colour higher comes out.
 // It takes the same number for every colour (REPRINT_COST). Mixed spares give a random label; all of
-// the same label let you choose it (not for a legendary). All of them come from one set, and so does the new label. Only spares can go in,
-// never the last copy in the book. No DOM here.
+// the same label let you choose it (not for a legendary).. Only spares can go in,
+// never the last copy in the book. This picks the spares; the server checks them again and prints the
+// new label. No DOM here.
 // ---------------------------------------------------------------------------
 import { LABELS, RAR, REPRINT_CHOOSE_MAX, REPRINT_COST } from "../config/data";
 import type { Copy } from "../core/types";
-import { S, addCopy, canGive, count, countOf, def, hooks, labelOf, removeCopy, rollMisprint, rollOf, setOf, spares } from "./game";
+import { count, countOf, def, promised, spares } from "./game";
 
 const same = (a: Copy, b: Copy) => a.id === b.id && a.v === b.v;
-/** a label promised in an open swap is not free to use */
-const promised = () => S.pending?.give ?? null;
 
 /** how many more of this copy can go in, next to what is in the tray already */
 export function free(c: Copy, tray: Copy[] = []): number {
@@ -56,16 +55,4 @@ export function result(tray: Copy[]): { r: number; choose: boolean } | null {
   if (tray.length !== REPRINT_COST || !valid(tray)) return null;
   const r = def(tray[0]).r + 1;
   return { r, choose: r <= REPRINT_CHOOSE_MAX && tray.every(c => c.id === tray[0].id) };
-}
-
-/** do it: the spares are gone and the new label is yours at once, so closing the app loses
- *  nothing. pick = the chosen label, when there is a choice. null = not possible */
-export function reprint(tray: Copy[], pick?: number): { c: Copy; isNew: boolean } | null {
-  const res = result(tray); if (!res) return null;
-  if (res.choose && (pick === undefined || labelOf(pick)?.r !== res.r || setOf(pick) !== setOf(tray[0].id))) return null;
-  tray.forEach(removeCopy);
-  const c = res.choose ? { id: pick!, v: rollMisprint() } : rollOf(res.r), isNew = addCopy(c);
-  if (S.offer && !canGive(S.offer)) S.offer = null;
-  hooks.changed();
-  return { c, isNew };
 }

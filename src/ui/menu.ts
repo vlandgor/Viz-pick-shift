@@ -3,7 +3,7 @@
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST } from "../config/data";
 import { $, esc } from "../core/util";
 import { APP_NAME } from "../platform/channel";
-import { BUILD, devOptions } from "../platform/dev";
+import { BUILD } from "../platform/dev";
 import { installWay } from "../platform/web";
 import { S, dayNo, owned, spareCount } from "../game/game";
 import { buzzOn, canBuzz } from "./buzz";
@@ -34,7 +34,7 @@ function top() {
  <p class="fine">Made for fun by Playcebo Games.<br>This is not a work app.</p>`;
 }
 const settings = () => `<div class="cd rows">${toggle("sound", "Sounds", soundOn())}${canBuzz() ? toggle("buzz", "Vibration", buzzOn()) : ""}${installWay()
-  ? row('data-do="install"', "Add to Home Screen") : ""}<button class="danger" data-do="wipe"><span>Start over</span></button></div>${devOptions()
+  ? row('data-do="install"', "Add to Home Screen") : ""}${row('data-do="password"', "Change password")}${row('data-do="leave"', "Sign out")}<button class="danger" data-do="wipe"><span>Start over</span></button></div>${S.dev
   ? `<h3>Dev options</h3><div class="cd rows">${toggle("unlock", "Unlock everything", !!S.unlocked)}
  ${row('data-do="extra"', "Get a regular pack<small>Random labels</small>")}${row('data-do="showPack"', "Get a show pack<small>Legendary last</small>")}</div>` : ""}<i class="grow"></i>`;
 const how = () => `<div class="cd"><ol class="steps">

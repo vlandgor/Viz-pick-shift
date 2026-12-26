@@ -15,8 +15,8 @@ with the labels you print for the produce cooler. In the app it is just called *
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
   higher, of any set. It takes 7 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
   copy in the book can never go in.
-- **Swap.** Face to face, one spare for one spare. The phones scan each other's codes; there is
-  no account and no server.
+- **Swap.** Face to face, one spare for one spare. One phone scans the other's code, both say yes, and
+  the server changes both books at once.
 
 There is no store, money or market any more; that version is in the git history up to PR #10.
 It is not a work app: it uses no company name, logo or real label data.
@@ -35,21 +35,40 @@ closing the big reveal sends one off to its tab. The numbers are in `src/ui/shin
 ## Changing the labels
 
 Everything to tune is in `src/config/data.ts`: label names, pictures, odds and misprints. To
-rename a label, change its `n`. Never change or reuse an `id`, because saved books and swap codes
+rename a label, change its `n`. Never change or reuse an `id`, because saved books
 point at it. A new set goes at the end of `SETS`, with its labels at the end of `LABELS`. Each set has
-room for 50 ids, and ids stop at 255. The number of legendaries decides most how long a set takes. A build that doesn't have a set yet refuses its swap codes.
+room for 50 ids, and ids stop at 255. The number of legendaries decides most how long a set takes.
 
-## How a swap works
+## The server
 
-1. Ana picks a spare. Her phone shows an *offer* code.
-2. Ben scans it, picks what he gives and says yes. His phone shows a *yes* code.
-3. Ana scans it, sees the deal and confirms. Her book changes, and her phone shows a *done* code.
-4. Ben scans that, and his book changes too.
+This branch (Viz Pick Web) has accounts and a server, the [Supabase](https://supabase.com) project
+**Viz Pick**. The phone only draws: the server rolls every label, keeps every book and checks every step.
 
-If someone walks away before step 3, nothing changes. If Ben never scans the last code, Ana can
-scan his *yes* code again to bring it back. A code is also 12 letters that can be typed when a
-camera won't work. Someone determined can cheat by editing their own save; stopping that needs
-accounts and a server.
+- `supabase/migrations/` is the whole database and all the rules. The tables are in the schema `game`,
+  which can't be reached from the web. The functions in `public` are all a phone can call.
+- `supabase/functions/join/` makes a new account. A player has a name and a password, no email. Supabase
+  wants an email, so each account has a made-up one (`<id>@players.invalid`).
+- `src/net/api.ts` is the only file that talks to it. Every answer holds the player's whole state.
+- Without internet the book still opens, from the last copy on the phone. Printing, reprinting and
+  swapping need a connection. If an answer gets lost, the next tap gets the same label, never a second one.
+
+**A swap:** Ana offers a spare and shows her code (QR, or 6 letters to type). Ben scans it, picks what he
+gives and says yes. The deal shows up on Ana's phone, and when she confirms both books change in one step.
+Either can walk away before that. The Android apps can't swap with this version.
+
+**Changing the rules or labels:** `src/config/data.ts` has them for the screens and the tables
+`game.rules` and `game.labels` for the server. Change both, the second with a new migration;
+`tests/db.test.ts` fails when they differ.
+
+**Someone forgot their password:** in the Supabase dashboard's SQL editor, with their name in the game:
+
+```sql
+update auth.users set encrypted_password = extensions.crypt('new password', extensions.gen_salt('bf'))
+where id = public.sign_in_id('Their name');
+```
+
+**The dev options code** is not in the repo. `game.secrets` holds its SHA-256 (`printf %s 'newcode' | sha256sum`,
+small letters) under the key `dev_code`.
 
 ## Running it
 
@@ -57,8 +76,9 @@ Needs Node 22.
 
 ```
 npm ci
-npm run dev        # local server with hot reload
-npm test           # game rules tests (Vitest)
+npm run backend    # the server on this computer, empty at every start (dev options code: dev)
+npm run dev        # the game with hot reload, using that server
+npm test           # tests (Vitest), with the server's rules on a Postgres in memory
 npm run build      # strict type-check, then a production build into dist/
 npm run preview    # serve the production build
 ```
@@ -70,18 +90,20 @@ The camera only works on `localhost` or over https.
 | Path | What it is |
 |---|---|
 | `index.html` | The page: header, the five tabs (Home, Print, Book, Reprint, Swap), the panel, the reveal and the scanner. |
-| `src/main.ts` | Boot: fonts, styles, the save, the new-day check. |
+| `src/main.ts` | Boot: fonts, styles, the sign-in, the new-day check. |
 | `src/config/data.ts` | Every tunable: labels, pictures, odds, misprints. |
 | `src/core/` | Data types and small helpers. |
-| `src/game/game.ts` | The rules: days, printing, book and spares. No DOM. |
-| `src/game/reprint.ts` | Reprinting spares into a better label. No DOM. |
-| `src/game/swap.ts` | The swap codes and the steps of a swap. No DOM. |
+| `src/net/api.ts` | Talking to the server. |
+| `src/game/game.ts` | The book on this phone, as the server sent it. No DOM. |
+| `src/game/reprint.ts` | Picking the spares for a reprint. No DOM. |
+| `src/game/swap.ts` | Reading and writing swap codes. No DOM. |
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds, vibration. |
-| `src/storage/` | The save (the whole game) in localStorage. |
+| `src/storage/` | The last state from the server, in localStorage, for the book without internet. |
 | `src/platform/` | Capacitor glue: the Android back button, the dev channel, the iPhone Home Screen check, and Viz Pick Web. |
 | `src/styles/app.css` | The look. Light only. |
-| `tests/` | Vitest tests for the rules and for swaps between two phones. |
+| `supabase/` | The database, the rules and the sign-up function. |
+| `tests/` | Vitest tests, for the server and the phone. |
 | `tools/` | The dev app's setup script and offline page, the web build's offline part, and the icon generator. |
 
 ## Viz Pick, the production app
@@ -109,7 +131,7 @@ this repository. Its book is separate from the Dev app's; the two can swap label
 
 Both apps have them in the menu (☰), under Settings. In Viz Pick they are hidden: tap the version line at the
 bottom of the menu 5 times and type the code to show them, and tap 5 times more to hide them. Only the
-code's SHA-256 is in the repo (`src/platform/dev.ts`). For a new code, put the output of
+code's SHA-256 is in the repo (`src/platform/dev.ts` on `main`; Viz Pick Web's is on the server, see above). For a new code, put the output of
 `printf %s 'newcode' | sha256sum` there, in small letters.
 
 - *Unlock everything* shows a full book. It is only a view: nothing is added, the extra labels
@@ -131,12 +153,12 @@ its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) a
   *Dev web build*, because GitHub Pages has one site per repository: it holds the Dev page, both APKs
   and this in `web/`. Run by hand on a branch without the `web/` steps, that workflow takes this page offline
   until the next deploy.
-- It works offline: `tools/web/sw.js` keeps the whole game on the phone. A new version downloads in the background
+- It opens offline: `tools/web/sw.js` keeps the game's files on the phone, and the book is a copy. A new version downloads in the background
   and starts the next time the game is opened, or on coming back after a minute away.
-- It has its own save. The Dev page is on the same web address and shares its storage, so every key
+- Its data is on the server. The Dev page is on the same web address and shares its storage, so every key
   goes through `storageKey` in `src/platform/channel.ts`.
 - The dev options are hidden behind the code, as in Viz Pick.
-- On iPhone the Home Screen app and Safari keep separate books, so the game asks to be added before the
+- On iPhone the Home Screen app and Safari keep separate sign-ins, so the game asks to be added before the
   first start. On Android they share one, so it asks after.
 
 `npm run build:web` builds it, and `npm run preview` serves it.

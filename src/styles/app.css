@@ -195,3 +195,6 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}
 /* narrow phones: the names on Home need the room of the pictures */
 @media(max-width:350px){.tiles .cover{display:none}}
+/* waiting for the server: it only shows when it takes a moment */
+[aria-busy=true]{opacity:.55;transition:opacity .2s .15s}
+.sheet .err{color:#b80d0d;font-weight:700;margin:0 0 12px}.sheet .link.mid{display:block;width:max-content;margin:4px auto -8px}

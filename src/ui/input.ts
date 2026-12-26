@@ -1,21 +1,20 @@
 // Every tap goes through one place: [data-tab] opens a tab, [data-do] runs an action.
 import { REPRINT_COST } from "../config/data";
-import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
-import { S, batchChance, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
-import { devOptions, tryCode, versionTap } from "../platform/dev";
+import { S, batchChance, def, hooks, printing } from "../game/game";
+import { type Answer, ApiError, api, join, newPassword, signIn, signOut } from "../net/api";
+import { versionTap } from "../platform/dev";
 import { askBrowserToInstall, installWay } from "../platform/web";
-import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
+import { parse } from "../game/swap";
 import { type Filter, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
-import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
+import { order, reprintBack, reprinted, resetReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openSet, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
+import { type Tab, askCode, askInstall, askName, askPassword, closeOver, confirmLeave, confirmWipe, formMsg, nameDone, openLabel, openSet, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
+import { checkFinished } from "./finish";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
 import { setSound, sfx, soundOn } from "./sound";
-
-/** celebrate a finished set, once */
-const checkFinished = () => { const set = justFinished(); if (set === null) return false; showFinished(set); return true; };
+import { act, refresh } from "./sync";
 
 /** the sounds of an ordinary label once it is out of the printer */
 function landed(isNew: boolean, r: number) {
@@ -24,47 +23,47 @@ function landed(isNew: boolean, r: number) {
   if (!checkFinished() && r === 2) sfx.rare(2);
 }
 
-function printNext() {
-  feed(); $("print").scrollTop = 0;
-  const c = print(); if (!c) return;
-  const b = S.batch!, last = b.out === b.labels.length, isNew = b.isNew[b.out - 1], r = def(c).r;
+/** the server prints the label, then it slides out here */
+const printNext = (b: HTMLElement | null) => act(b, api.print, ({ got }) => {
+  quiet = Date.now() + 1150; $("print").scrollTop = 0;
+  const b = S.batch!, last = b.out === b.labels.length, isNew = !!got!.isNew, r = def(got!).r;
   sfx.print();
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
-  if (r >= 3) setTimeout(() => reveal(c, last ? "Last label" : "Look at that", isNew,
+  if (r >= 3) setTimeout(() => reveal(got!, last ? "Last label" : "Look at that", isNew,
     `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), 1100);
   else setTimeout(() => landed(isNew, r), 800);
+}, feed);
+
+function runReprint(b: HTMLElement) {
+  const { tray, pick } = order(); let a: Answer;
+  void act(b, async () => a = await api.reprint(tray, pick), ({ got }) => {
+    quiet = Date.now() + 1150;
+    const isNew = !!got!.isNew, r = def(got!).r;
+    $("reprint").scrollTop = 0; sfx.print();
+    if (r >= 3) setTimeout(() => reveal(got!, "Reprinted", isNew, `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
+    else setTimeout(() => landed(isNew, r), 800);
+  }, () => reprinted(a.got!, !!a.got!.isNew));
 }
 
-function runReprintNow() {
-  const res = runReprint(); render(); if (!res) return;
-  const { c, isNew } = res, r = def(c).r;
-  $("reprint").scrollTop = 0; sfx.print();
-  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
-  else setTimeout(() => landed(isNew, r), 800);
-}
-
-/** a scanned or typed code. true = the scanner can close */
-function onCode(text: string): boolean {
-  const res = read(text);
-  if (res.k === "error") { scanMsg(res.msg); sfx.no(); return false; }
-  if (res.k === "offer") {
-    if (S.offer) setDeal({ d: { ...res.from, give: { id: S.offer.id, v: S.offer.v } }, yes: false }); else setWanted(res.from);
-  } else if (res.k === "yes") setDeal({ d: res.deal, yes: true });
-  else setDeal(null);
-  show("swap");
-  if (res.k === "done") got(res.deal.get, res.deal.name); else sfx.slip();
-  return true;
-}
-function got(c: Copy, from: string, note = "Swap done. Nice trade!") {
-  // the label is already in: it is new if this is the only copy
-  reveal(c, `From ${esc(from)}`, count(c.id) === 1, note, checkFinished, sfx.swap);
+/** a scanned or typed code: show what they offer. a wrong one leaves the scanner open */
+async function onCode(text: string) {
+  const p = parse(text);
+  if ("msg" in p) { scanMsg(p.msg); sfx.no(); return; }
+  scanMsg("Reading…");
+  try {
+    const { state, offer } = await api.readOffer(p.code); if (!$("scan").classList.contains("on")) return;
+    // your own offer is what you give, unless you change it
+    const mine = state.offer;
+    if (mine) setDeal({ ...offer!, give: { id: mine.id, v: mine.v } }); else setWanted(offer!);
+    show("swap"); sfx.slip();
+  } catch (e) { scanMsg(e instanceof ApiError ? e.message : "Something went wrong. Try again."); sfx.no(); }
 }
 
 /** dev options: a pack on top of the daily ones */
-function extraPack(legendary: boolean) {
-  if (!devOptions() || Date.now() < quiet) return;
-  const ok = extraBatch(legendary); show("print");
-  if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then get another pack."); }
+async function extraPack(legendary: boolean, b: HTMLElement) {
+  if (Date.now() < quiet) return;
+  if (printing()) { show("print"); sfx.no(); toast("Finish this batch first, then get another pack."); return; }
+  if (await act(b, () => api.devPack(legendary), () => show("print"))) void printNext(null);
 }
 
 /** a switch in the menu moves in place */
@@ -74,15 +73,16 @@ const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", Str
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
-  install: () => askInstall(), addHome: () => { closeOver(); askBrowserToInstall(); }, playHere: () => askName(true),
+  install: () => askInstall(), addHome: () => { closeOver(); askBrowserToInstall(); }, playHere: () => welcome(), toSignIn: () => welcome("in"), toJoin: () => welcome(),
+  password: () => askPassword(), leave: () => confirmLeave(), leaveYes: () => { void signOut(); },
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
+  wipe: confirmWipe, wipeYes: b => { void act(b, api.startOver, () => { closeOver(); setDeal(null); resetReprint(); setPage(null); clearRun(); batchDone(); show("home"); }); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
-  print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
-  version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else redrawMenu(); } },
+  print: b => { if (Date.now() >= quiet) void printNext(b); },
+  version: b => { if (!versionTap()) return; sfx.tap(); if (S.dev) void act(b, api.devOff, redrawMenu); else askCode(); },
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
-  extra: () => extraPack(false), showPack: () => extraPack(true),
+  extra: b => { void extraPack(false, b); }, showPack: b => { void extraPack(true, b); },
   batchDone,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
   toReprint: () => { resetReprint(); show("reprint"); },
@@ -92,31 +92,39 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   reOut: b => { sfx.slip(); trayRemove(+b.dataset.k!); render(); },
   reFill: b => { sfx.slip(); const msg = trayFill(+b.dataset.r!); if (msg) toast(msg); render(); },
   rePick: b => { setPick(+b.dataset.id!); render(); },
-  reGo: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; runReprintNow(); },
+  reGo: b => { if (Date.now() >= quiet) runReprint(b); },
   reDone: () => { if (Date.now() < quiet) return; sfx.tap(); resetReprint(); render(); },
   filter: b => setFilter(b.dataset.f as Filter),
   label: b => openLabel(+b.dataset.id!),
   offerOf: b => {
     const c = plainSpare(+b.dataset.id!); show("swap");
-    if (S.pending || S.closing) toast("Finish your open swap first."); else { setDeal(null); setOffer(c); }
+    if (S.pending || S.asked) toast("Finish your open swap first."); else if (c) { setDeal(null); void act(null, () => api.offer(c)); }
   },
   offer: b => {
     const c = { id: +b.dataset.id!, v: +b.dataset.v! };
-    if (wanted) { setDeal({ d: { ...wanted, give: c }, yes: false }); render(); } else setOffer(c);
+    if (wanted) { setDeal({ ...wanted, give: c }); render(); } else void act(b, () => api.offer(c));
     $("swap").scrollTop = 0;
   },
-  unoffer: () => setOffer(null),
+  unoffer: b => { void act(b, api.unoffer); },
   scan: () => { startScan(onCode); },
-  noDeal: () => { setDeal(null); render(); },
-  yesDeal: () => {
-    if (!deal) return;
-    const { d, yes } = deal; setDeal(null);
-    if (!(yes ? confirm(d) : sayYes(d))) { toast("That label isn't a spare any more."); sfx.no(); render(); return; }
-    $("swap").scrollTop = 0;
-    if (yes) got(d.get, d.name, `Now let ${esc(d.name)} scan your last code.`); else sfx.tap();
+  noDeal: b => {
+    setDeal(null);
+    if (S.asked) void act(b, () => api.cancel(S.asked!.swap), () => toast("No swap. You kept your label.")); else render();
   },
-  cancelSwap: () => { cancelPending(); toast("Swap cancelled. You kept your label."); },
-  closeSwap: closeClosing,
+  yesDeal: b => {
+    const asked = S.asked;
+    if (asked) {
+      void act(b, () => api.confirm(asked.swap, asked.get), ({ got }) => {
+        $("swap").scrollTop = 0;
+        reveal(asked.get, `From ${esc(asked.name)}`, !!got!.isNew, "Swap done. Nice trade!", checkFinished, sfx.swap);
+      });
+    } else if (deal) {
+      const d = deal;
+      void act(b, () => api.sayYes(d.swap, d.give), () => { $("swap").scrollTop = 0; sfx.tap(); }, () => setDeal(null))
+        .then(ok => { if (!ok) { setDeal(null); render(); } });
+    }
+  },
+  cancelSwap: b => { const p = S.pending; if (p) void act(b, () => api.cancel(p.swap), () => toast("Swap cancelled. You kept your label.")); },
 };
 
 /** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
@@ -131,19 +139,40 @@ export function initInput() {
     if (b.dataset.tab === "book") setPage(null);
     if (b.dataset.tab) show(b.dataset.tab as Tab); else ACTIONS[b.dataset.do!]?.(b);
   });
-  document.addEventListener("submit", e => {
-    e.preventDefault();
-    if ((e.target as HTMLElement).id === "typed") { onCode(($("codeIn") as HTMLInputElement).value); return; }
-    if ((e.target as HTMLElement).id === "devForm") {
-      void tryCode(($("devIn") as HTMLInputElement).value).then(ok => {
-        if (ok) { sfx.tap(); openMenu("settings"); } else { sfx.no(); toast("That isn't the code."); }
-      });
-      return;
-    }
-    const n = ($("nameIn") as HTMLInputElement).value.trim(); if (!n) { $("nameIn").focus(); return; }
-    const first = !S.name, way = installWay();
-    sfx.tap(); S.name = n.slice(0, 14); nameDone(); hooks.changed();
-    if (first && way && way !== "ios") askInstall();
-  });
+  document.addEventListener("submit", e => { e.preventDefault(); void submit(e.target as HTMLFormElement); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeOver(); });
+}
+
+const val = (id: string) => ($(id) as HTMLInputElement).value;
+/** the account forms: the button waits, and a problem is told without closing the form */
+let sending = false;
+async function account(form: HTMLElement, send: () => Promise<unknown>): Promise<boolean> {
+  if (sending) return false;
+  const b = form.querySelector("button"); sending = true; b?.setAttribute("aria-busy", "true");
+  try { await send(); return true; }
+  catch (e) { sfx.no(); formMsg(form, e instanceof ApiError ? e.message : "Something went wrong. Try again in a moment."); if (!(e instanceof ApiError)) console.error(e); return false; }
+  finally { sending = false; b?.removeAttribute("aria-busy"); }
+}
+async function submit(form: HTMLFormElement) {
+  if (form.id === "typed") { void onCode(val("codeIn")); return; }
+  if (form.id === "devForm") {
+    void act(form.querySelector("button"), () => api.devOn(val("devIn")), a => { if (a.ok) { sfx.tap(); openMenu("settings"); } else { sfx.no(); formMsg(form, "That isn't the code."); } });
+    return;
+  }
+  const name = document.getElementById("nameIn") ? val("nameIn").trim() : "", pass = document.getElementById("passIn") ? val("passIn") : "";
+  if (form.id === "nameForm") {
+    if (!name) $("nameIn").focus(); else void act(form.querySelector("button"), () => api.rename(name), () => { sfx.tap(); closeOver(); });
+    return;
+  }
+  if (form.id === "passForm") {
+    if (pass.length < 6) { formMsg(form, "The password needs 6 letters or more."); $("passIn").focus(); return; }
+    if (await account(form, () => newPassword(pass))) { sfx.tap(); closeOver(); toast("Password changed."); }
+    return;
+  }
+  const fresh = form.id === "joinForm";
+  if (!name) { $("nameIn").focus(); return; }
+  if (!pass || (fresh && pass.length < 6)) { if (pass) formMsg(form, "The password needs 6 letters or more."); $("passIn").focus(); return; }
+  if (!await account(form, () => fresh ? join(name, pass) : signIn(name, pass))) return;
+  sfx.tap(); nameDone(); await refresh();
+  const way = installWay(); if (way && way !== "ios" && S.name) askInstall();
 }

@@ -67,29 +67,57 @@ function openSheet(html: string, label: string) {
   $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("sheet").scrollTop = 0;
 }
 
-/** the first start, or a change of name. the name is what a coworker sees in a swap */
-export function askName(first = false) {
-  openSheet(`<form id="nameForm"><h2>${first ? `Welcome to ${APP_NAME}` : "Your name"}</h2>
- <p>${first ? `Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. ` : ""}What should coworkers call you?</p>
- <input id="nameIn" maxlength="14" autocomplete="off" placeholder="First name or nickname" aria-label="Name" value="${esc(S.name)}">
- <button class="pri">${first ? "Start" : "Save"}</button></form>`, "Your name");
-  locked = first;
-  if (!first) $("nameIn").focus();
+const nameIn = (v = "") => `<input id="nameIn" name="username" maxlength="14" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="First name or nickname" aria-label="Name" value="${esc(v)}">`;
+const passIn = (fresh: boolean) => `<input id="passIn" name="password" type="password" maxlength="72" autocomplete="${fresh ? "new" : "current"}-password" placeholder="Password${fresh ? ", 6 letters or more" : ""}" aria-label="Password">`;
+/** a problem with a form, next to its button: a toast would be under the phone's keyboard */
+export function formMsg(form: HTMLElement, msg: string) {
+  const b = form.querySelector("button")!;
+  let p = form.querySelector<HTMLElement>(".err");
+  if (!p) { p = document.createElement("p"); p.className = "err"; p.setAttribute("role", "alert"); b.before(p); }
+  p.textContent = msg;
+}
+/** nobody is signed in: make an account ("new") or sign in */
+export function welcome(way: "new" | "in" = "new") {
+  // typed already: keep the name when going from one to the other
+  const typed = (document.getElementById("nameIn") as HTMLInputElement | null)?.value ?? "";
+  locked = false;
+  openSheet(way === "new"
+    ? `<form id="joinForm"><h2>Welcome to ${APP_NAME}</h2><p>Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. What should coworkers call you?</p>
+ ${nameIn(typed)}${passIn(true)}<p>Pick a new password, not one you use at work. With your name and password you can open your book on any phone.</p>
+ <button class="pri">Start</button></form><button class="link mid" data-do="toSignIn">I already have a book</button>`
+    : `<form id="signForm"><h2>Welcome back</h2><p>Your name in the game and your password.</p>
+ ${nameIn(typed)}${passIn(false)}<button class="pri">Sign in</button></form><button class="link mid" data-do="toJoin">I'm new here</button>`, way === "new" ? "Welcome" : "Sign in");
+  locked = true;
+}
+/** a change of name. it is what a coworker sees in a swap, and what you sign in with */
+export function askName() {
+  openSheet(`<form id="nameForm"><h2>Your name</h2><p>What should coworkers call you? You also sign in with it.</p>
+ ${nameIn(S.name)}<button class="pri">Save</button></form>`, "Your name");
+  $("nameIn").focus();
+}
+export function askPassword() {
+  openSheet(`<form id="passForm"><h2>Change password</h2><p>You need it to open your book on another phone.</p>
+ <input name="username" autocomplete="username" value="${esc(S.name)}" hidden>${passIn(true)}<button class="pri">Save</button></form>`, "Change password");
+  $("passIn").focus();
+}
+export function confirmLeave() {
+  openSheet(`<h2>Sign out?</h2><p>Your book stays in your account. To open it again you need your name, ${esc(S.name)}, and your password. If you forgot it, change it first.</p>
+ <div class="bt"><button data-do="close">Stay</button><button class="pri" data-do="leaveYes">Sign out</button></div>`, "Sign out?");
 }
 /** in a browser: how to add the game to the Home Screen. first = before the book is started (iPhone) */
 export function askInstall(first = false) {
   const way = installWay();
   if (way === "button" || way === "menu") {
-    // on Android the app and the browser it came from share the book
-    openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2><p>It opens full screen like an app, also without internet. Your labels come along.</p>
+    // on Android the app and the browser it came from share the sign-in
+    openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2><p>It opens full screen like an app. Your labels come along.</p>
  ${way === "menu" ? `<ol class="how"><li>Open your browser's menu.</li><li>Tap Add to Home screen or Install app.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
  <button data-do="close">Close</button>` : `<div class="bt"><button data-do="close">Not now</button><button class="pri" data-do="addHome">Add</button></div>`}`, "Add to Home Screen");
     return;
   }
   openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2>
- <p>It opens like an app, and your labels stay safe. Safari can delete them if you skip a week.</p>
+ <p>It opens full screen, like an app.</p>
  <ol class="how"><li>Open this page in Safari.</li><li>Tap Share. If you don't see it, tap ••• first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
- ${first ? "" : `<p>The Home Screen app starts a new book. The one here stays in this browser.</p>`}
+ ${first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`}
  <button data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`, "Add to Home Screen");
   locked = first;
 }
@@ -102,7 +130,7 @@ export function askCode() {
   $("devIn").focus();
 }
 export function confirmWipe() {
-  openSheet(`<h2>Start over?</h2><p>Your whole book (${collected()} of ${LABELS.length}) and all your spares will be gone for good.</p>
+  openSheet(`<h2>Start over?</h2><p>Your whole book (${collected()} of ${LABELS.length}) and all your spares will be gone for good. You keep your name, and your next batch comes on time.</p>
  <div class="bt"><button data-do="close">Keep them</button><button class="danger" data-do="wipeYes">Start over</button></div>`, "Start over?");
 }
 
