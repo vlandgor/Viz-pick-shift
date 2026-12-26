@@ -88,7 +88,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   reBack: () => { reprintBack(); render(); },
   reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); sfx.slip(); render(); },
   reOut: b => { sfx.slip(); trayRemove(+b.dataset.k!); render(); },
-  reFill: b => { sfx.slip(); if (!trayFill(+b.dataset.r!)) toast("Misprints only go in if you tap them."); render(); },
+  reFill: b => { sfx.slip(); const msg = trayFill(+b.dataset.r!); if (msg) toast(msg); render(); },
   rePick: b => { setPick(+b.dataset.id!); render(); },
   reGo: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; runReprintNow(); },
   reDone: () => { if (Date.now() < quiet) return; sfx.tap(); resetReprint(); render(); },
