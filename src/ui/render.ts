@@ -139,12 +139,14 @@ export let wanted: Omit<Deal, "give"> | null = null;
 export function setDeal(d: typeof deal) { deal = d; wanted = null; }
 export function setWanted(w: typeof wanted) { wanted = w; deal = null; }
 
-function qr(code: string) {
-  const q = qrcode(0, "M"); q.addData(qrText(code)); q.make();
+/** a QR code as a picture. label = what it is, for a screen reader */
+export function qrSvg(text: string, label: string) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
   const n = q.getModuleCount(); let p = "";
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) p += `M${x} ${y}h1v1h-1z`;
-  return `<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Swap code"><path fill="#001e60" d="${p}"/></svg><code>${spell(code)}</code>`;
+  return `<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="${label}"><path fill="#001e60" d="${p}"/></svg>`;
 }
+const qr = (code: string) => `${qrSvg(qrText(code), "Swap code")}<code>${spell(code)}</code>`;
 const scanBtn = (t: string, pri = true) => `<button class="${pri ? "pri" : ""}" data-do="scan">${CAM}${t}</button>`;
 const head = (t: string) => `<h1>${t}</h1><div class="yl"></div>`;
 const offering = (c: Copy, small: string, extra = "") => `<div class="cd off"><small>${small}</small><div class="or"><div class="ol">${labelHTML(c, "sm")}</div><div><h3 class="cap">${copyName(c)}</h3><p>${RAR[def(c).r].n}${extra}</p>`;

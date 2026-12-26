@@ -2,7 +2,7 @@
 // and How to play open as pages inside it.
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST } from "../config/data";
 import { $, esc } from "../core/util";
-import { APP_NAME } from "../platform/channel";
+import { APP_NAME, IS_WEB } from "../platform/channel";
 import { BUILD } from "../platform/dev";
 import { installWay } from "../platform/web";
 import { S, dayNo, owned, spareCount } from "../game/game";
@@ -13,10 +13,11 @@ import { soundOn } from "./sound";
 export type Page = "top" | "settings" | "how" | "odds";
 let page: Page = "top";
 
-const X = icon('<path d="M6 6l12 12M18 6 6 18"/>');
+export const X = icon('<path d="M6 6l12 12M18 6 6 18"/>');
 const BACK = icon('<path d="M15 5l-7 7 7 7"/>');
 const GO = icon('<path d="M9 5l7 7-7 7"/>');
 const GEAR = icon('<path d="M10.24 5.43 L10.55 2.81 L13.45 2.81 L13.76 5.43 L15.40 6.11 L17.47 4.48 L19.52 6.53 L17.89 8.60 L18.57 10.24 L21.19 10.55 L21.19 13.45 L18.57 13.76 L17.89 15.40 L19.52 17.47 L17.47 19.52 L15.40 17.89 L13.76 18.57 L13.45 21.19 L10.55 21.19 L10.24 18.57 L8.60 17.89 L6.53 19.52 L4.48 17.47 L6.11 15.40 L5.43 13.76 L2.81 13.45 L2.81 10.55 L5.43 10.24 L6.11 8.60 L4.48 6.53 L6.53 4.48 L8.60 6.11z"/><circle cx="12" cy="12" r="3"/>');
+const QR = icon('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM20 14v2.500M17.500 20H20M14 20v-.5"/>');
 const BOOK = icon('<path d="M12 6C9.500 4.200 6 4 3 4.500v14c3-.5 6.500-.3 9 1.500 2.500-1.800 6-2 9-1.500v-14C18 4 14.500 4.200 12 6zM12 6v14"/>');
 
 /** a row that opens a page or a panel */
@@ -58,7 +59,7 @@ const TITLE: Record<Page, string> = { top: APP_NAME, settings: "Settings", how: 
 
 export function openMenu(p: Page = "top") {
   page = p;
-  $("menu").innerHTML = `<header>${p === "top" ? "" : `<button class="burger" data-do="menuBack" aria-label="Back">${BACK}</button>`}<b>${TITLE[p]}</b><button class="burger" data-do="close" aria-label="Close">${X}</button></header>
+  $("menu").innerHTML = `<header>${p === "top" ? "" : `<button class="burger" data-do="menuBack" aria-label="Back">${BACK}</button>`}<b>${TITLE[p]}</b>${p === "top" && IS_WEB ? `<button class="burger" data-do="share" aria-label="Share the game">${QR}</button>` : ""}<button class="burger" data-do="close" aria-label="Close">${X}</button></header>
  <div class="in">${DRAW[p]()}<p class="fine" data-do="version">Version ${__APP_VERSION__}${BUILD ? `<br>${esc(BUILD)}` : ""}</p></div>`;
   // a panel can be open: the dev options code is typed in one
   $("sheet").classList.remove("on"); $("menu").classList.add("on"); $("scrim").classList.add("on");

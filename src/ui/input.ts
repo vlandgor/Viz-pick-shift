@@ -9,7 +9,7 @@ import { parse } from "../game/swap";
 import { type Filter, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { order, reprintBack, reprinted, resetReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, askPassword, closeOver, confirmLeave, confirmWipe, formMsg, nameDone, noChrome, openLabel, openSet, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
+import { type Tab, askCode, askInstall, askName, askPassword, closeOver, confirmLeave, confirmWipe, formMsg, nameDone, noChrome, openLabel, openSet, openShare, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { checkFinished } from "./finish";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
@@ -73,7 +73,7 @@ const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", Str
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
-  install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), playHere: () => welcome(), toSignIn: () => welcome("in"), toJoin: () => welcome(),
+  share: openShare, install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), playHere: () => welcome(), toSignIn: () => welcome("in"), toJoin: () => welcome(),
   password: () => askPassword(), leave: () => confirmLeave(), leaveYes: () => { void signOut(); },
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
