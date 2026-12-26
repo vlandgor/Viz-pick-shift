@@ -1,5 +1,5 @@
 // What is on screen: the five tabs, and what can open over them (the menu from the left, see
-// menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
+// menu.ts, a panel from the bottom, a full-screen reveal, the code to share the game, the scanner).
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import { APP_NAME } from "../platform/channel";
 import { installWay } from "../platform/web";
@@ -7,13 +7,13 @@ import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
-import { bookPage, render, setPage } from "./render";
+import { bookPage, qrSvg, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
 import { sfx } from "./sound";
 import { buzz } from "./buzz";
-import { menuBack } from "./menu";
+import { X, menuBack } from "./menu";
 
 export type Tab = "home" | "print" | "book" | "reprint" | "swap";
 export const TABS: Tab[] = ["home", "print", "book", "reprint", "swap"];
@@ -36,12 +36,12 @@ let afterReveal: (() => void) | null = null;
 
 export function closeOver() {
   if (locked) return;
-  ["sheet", "menu", "scrim"].forEach(id => $(id).classList.remove("on"));
+  ["sheet", "menu", "scrim", "share"].forEach(id => $(id).classList.remove("on"));
   if (isOn("scan")) { stopScan(); $("scan").classList.remove("on"); }
   if (isOn("reveal")) { $("reveal").classList.remove("on"); const f = afterReveal; afterReveal = null; f?.(); }
 }
 /** a reload now would interrupt something */
-export const busy = () => ["menu", "sheet", "reveal", "scan"].some(isOn);
+export const busy = () => ["menu", "sheet", "reveal", "share", "scan"].some(isOn);
 /** the Android back button. false = nothing left to close, so leave the app */
 export function back(): boolean {
   if (locked) return false;
@@ -210,6 +210,14 @@ export function showFinished(set: number) {
  <p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
   $("reveal").className = "full t4 fin"; $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = null;
   $("reveal").classList.add("on"); shine($("reveal")); sfx.rare(4); buzz("great");
+}
+
+/** a QR code of this page's own address, for a coworker's camera. Viz Pick Web only: an app has no address */
+export function openShare() {
+  closeOver();
+  $("share").innerHTML = `<button class="burger" data-do="close" aria-label="Close">${X}</button><h1>Viz Pick</h1><div class="yl"></div>
+ <div class="bx">${qrSvg(new URL("./", location.href).href, "Code to open the game")}</div><p>Scan with your phone's camera</p>`;
+  $("share").classList.add("on");
 }
 
 let toastTimer = 0;

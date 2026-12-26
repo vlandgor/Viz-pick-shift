@@ -158,7 +158,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .sheet.on{transform:translate(-50%,0);visibility:visible}.sheet p{margin:8px 0 16px;color:#46474a}.sheet h3{margin-top:24px}.sheet input{margin-bottom:12px}
 /* the menu */
 .drawer{position:absolute;left:0;top:0;bottom:0;width:min(89%,400px);background:#f4f6fa;display:flex;flex-direction:column;transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}.drawer.on{transform:none;visibility:visible;box-shadow:4px 0 24px #0003}
-.drawer header{gap:0;padding-left:16px;padding-right:4px}.drawer header:has([data-do=menuBack]){padding-left:4px}.drawer header .burger:last-child{margin-left:auto}
+.drawer header{gap:0;padding-left:16px;padding-right:4px}.drawer header:has([data-do=menuBack]){padding-left:4px}.drawer header b{margin-right:auto}
 .in{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.in>*{flex:none}
 .in h3{font-size:16px;font-weight:700;margin:8px 0}.in .fine{font-size:12px;color:var(--soft);text-align:center;padding:4px 0}.in .fine:nth-last-child(2){margin-top:auto}
 .in .ln2{margin-bottom:12px}.in .ln2 button{flex:none;min-height:40px;padding:0 16px;font-size:14px}.who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -177,6 +177,10 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .halo{width:100%;animation:late .3s}#reveal .lab{box-shadow:0 0 0 5px var(--g),0 0 70px var(--g)}#reveal .lab.r4{box-shadow:0 0 70px var(--g)}
 .new{margin-top:32px;margin-top:min(48px,5dvh);font-weight:700;font-size:20px}#reveal .odd{margin:8px 0 16px}#reveal button{border-color:#fff;color:var(--navy)}
 .best{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 8px;margin:24px 0 8px;max-width:344px;color:var(--ink)}.best .mi{width:72px;pointer-events:none}.best .mi.top{width:136px}.best .top span{font-size:16px}#reveal .best button{border-color:var(--line);border-bottom-color:var(--r);color:var(--ink)}#reveal .best .top{border-color:#f0b000}.fin .new{margin-top:0}
+/* the code to share the game: as big as the screen allows, also when the phone lies on its side */
+#share{flex-direction:column;align-items:center;text-align:center;overflow:auto;background:var(--blue);padding:max(56px,env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));font-size:20px}
+#share>*{flex:none}#share h1{margin-top:auto}#share p{margin-bottom:auto}#share .yl{margin-top:8px}#share>.burger{position:absolute;right:4px;top:max(8px,env(safe-area-inset-top))}
+#share .bx{background:#fff;border-radius:16px;padding:12px;width:100%;max-width:max(200px,calc(100vh - 260px));margin:24px 0}#share .qr{width:100%;margin:0}
 .scan{background:#000;flex-direction:column;justify-content:space-between}.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .frame{position:absolute;left:50%;top:42%;width:min(250px,66%);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid var(--yellow);border-radius:16px;box-shadow:0 0 0 999px #0006}.nocam .frame,.nocam video{display:none}
 .scan{overflow:hidden}.scantop,.scanbox{position:relative;z-index:1}.scantop{display:flex;justify-content:space-between;align-items:center;padding:max(8px,env(safe-area-inset-top)) 4px 0 16px;font-size:20px}

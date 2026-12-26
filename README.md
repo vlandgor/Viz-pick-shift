@@ -164,6 +164,8 @@ its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) a
   offers it once, when the button works and nothing is open; Settings has it any time. Other browsers and pages
   open inside another app (a QR scanner, a chat) can't be relied on, so there the game sends people to Chrome
   before they sign up.
+- The code button at the top of the menu (☰) fills the screen with a QR code of the game's own web address, for
+  coworkers to scan.
 
 `npm run build:web` builds it, and `npm run preview` serves it.
 
