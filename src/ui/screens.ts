@@ -3,9 +3,9 @@
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
-import { copyName, labelHTML, miniHTML } from "../render/label";
-import { render } from "./render";
+import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf, spareCount } from "../game/game";
+import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
+import { bookPage, icon, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
@@ -46,9 +46,18 @@ export function back(): boolean {
   if (isOn("menu") && menuBack()) return true;
   if (busy()) { closeOver(); return true; }
   if (tab === "reprint" && reprintBack()) { render(); return true; }
+  if (tab === "book" && bookPage() !== null) { toShelf(); return true; }
   if (tab !== "home") { show("home"); return true; }
   return false;
 }
+
+/** open the book at a set, and go back to the shelf where you left it */
+let shelfTop = 0;
+export function openSet(set: number) {
+  shelfTop = tab === "book" ? $("book").scrollTop : 0;
+  setPage(set); show("book");
+}
+export function toShelf() { setPage(null); render(); $("book").scrollTop = shelfTop; }
 
 function openSheet(html: string, label: string) {
   $("menu").classList.remove("on");
@@ -85,6 +94,11 @@ export function askCode() {
 export function confirmWipe() {
   openSheet(`<h2>Start over?</h2><p>Your whole book (${collected()} of ${LABELS.length}) and all your spares will be gone for good.</p>
  <div class="bt"><button data-do="close">Keep them</button><button class="danger" data-do="wipeYes">Start over</button></div>`, "Start over?");
+}
+
+/** which set to reprint in */
+export function askSet() {
+  openSheet(`<h2>Choose a collection</h2><div class="pickl">${SETS.map((s, k) => `<button data-do="pickSet" data-s="${k}" aria-pressed="${k === S.set}">${coverHTML(k)}<b>${s.short}</b><em>${plural(spareCount(k), "spare")}</em>${k === S.set ? icon('<path d="M5 12.500l4.500 4.500L19 7.500"/>') : `<i class="ic"></i>`}</button>`).join("")}</div>`, "Choose a collection");
 }
 
 /** one label from the book, big */

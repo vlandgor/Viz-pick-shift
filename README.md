@@ -10,7 +10,7 @@ with the labels you print for the produce cooler. In the app it is just called *
   3 batches. Everything printed since the app was opened stays on screen as small labels, a row
   for each batch.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
-  five colours. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
+  five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
   double printed).
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
   higher, inside one set. It takes 5 commons, 5 uncommons, 8 rares or 10 epics. All of the same label let you choose it, except for a legendary. The last
