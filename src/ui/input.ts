@@ -2,13 +2,13 @@
 import { REPRINT_COST } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
-import { S, batchChance, chooseSet, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
+import { S, batchChance, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
 import { devOptions, tryCode, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
-import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
+import { type Filter, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, askSet, closeOver, confirmWipe, nameDone, openLabel, openSet, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
+import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openSet, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
 import { setSound, sfx, soundOn } from "./sound";
@@ -83,11 +83,8 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
   extra: () => extraPack(false), showPack: () => extraPack(true),
   batchDone,
-  /** the set to reprint in. the reprint tray holds one set, so it empties */
-  pickSet: b => { closeOver(); resetReprint(); chooseSet(+b.dataset.s!); },
-  askSet,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
-  toReprint: () => { resetReprint(); chooseSet(bookPage() ?? S.set); show("reprint"); },
+  toReprint: () => { resetReprint(); show("reprint"); },
   reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
   reBack: () => { reprintBack(); render(); },
   reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); sfx.slip(); render(); },

@@ -21,7 +21,7 @@ export function newGame(name = "") {
   const t = today();
   S = {
     v: SAVE_V, name, pid: rand20(), start: t, lastDay: t, waiting: 1, batch: null, have: {},
-    offer: null, pending: null, closing: null, last: null, used: [], swaps: 0, set: 0, done: [],
+    offer: null, pending: null, closing: null, last: null, used: [], swaps: 0, done: [],
   };
   hooks.changed();
 }
@@ -31,7 +31,6 @@ export function loadState(saved: unknown): boolean {
   if (!g || g.v !== SAVE_V || !g.have) return false;
   // a book from before there were several sets: it was all produce
   const old = g as GameState & { finished?: boolean };
-  if (!SETS[g.set]) g.set = 0;
   g.done ??= old.finished ? [30] : [];
   delete old.finished;
   S = g; newDay(); hooks.changed();
@@ -94,9 +93,9 @@ function rollRarity(): number {
   while (r < LEGENDARY && x >= ODDS[r]) { x -= ODDS[r]; r++; }
   return r;
 }
-/** a random label of one rarity, every label with the same chance: of all sets, or of one */
-export function rollOf(r: number, set?: number): Copy {
-  const pool = (set === undefined ? LABELS : BY_SET[set]).filter(l => l.r === r);
+/** a random label of one rarity, of any set, every label with the same chance */
+export function rollOf(r: number): Copy {
+  const pool = LABELS.filter(l => l.r === r);
   return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollMisprint() };
 }
 export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor(Math.random() * (MISPRINTS.length - 1)) : 0;
@@ -136,9 +135,6 @@ export function extraBatch(show = false): boolean {
   S.batch = show ? showBatch() : rollBatch();
   return true;
 }
-
-/** choose the set to reprint in */
-export function chooseSet(set: number) { if (SETS[set]) { S.set = set; hooks.changed(); } }
 
 /** print the next label: starts a waiting batch if none is running. the whole batch is rolled
  *  at the start and each label is yours as soon as it is out, so closing the app loses nothing */

@@ -48,7 +48,7 @@ const odds = () => `<div class="cd"><small>The chance for each label</small>${RA
  <li>Every batch is a random mix of all collections.</li>
  <li>Missed days wait, up to ${MAX_WAITING} batches.</li>
  <li>A reprint takes ${REPRINT_COST.map((n, r) => `${n} ${RAR[r].n}`).join(", ")}.</li>
- <li>It stays in one collection. If they're all the same label, you choose the new one, except for a legendary.</li>
+ <li>Mixed spares give a random label from any collection. If they're all the same label, you choose the new one from its collection, except for a legendary.</li>
  <li>A swap is one for one, any color for any color.</li>
  <li>About 1 label in 20 is a misprint, marked ★.</li></ul></div>`;
 

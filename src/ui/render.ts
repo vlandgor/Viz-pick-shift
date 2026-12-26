@@ -114,7 +114,7 @@ function book() {
     return ls.length ? `<div class="sh"><i style="background:${RAR[r].c}"></i><b>${RAR[r].n}</b><span>${all.filter(l => count(l.id)).length} of ${all.length}</span></div>
  <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), count(l.id) - 1, `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
   }).join("");
-  return `<div class="bh">${backBtn("bookBack")}<h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && canReprint(set) ? `<button class="mt1" data-do="toReprint">Reprint into a better label</button>` : ""}
+  return `<div class="bh">${backBtn("bookBack")}<h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && sp && canReprint() ? `<button class="mt1" data-do="toReprint">Reprint into a better label</button>` : ""}
  ${secs || `<p class="empty">${filter === "missing" ? "Nothing missing. You finished the set!" : "No spares yet. Print a few more batches."}</p>`}`;
 }
 

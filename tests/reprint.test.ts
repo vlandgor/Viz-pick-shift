@@ -13,7 +13,7 @@ beforeEach(() => newGame("Vlad"));
 describe("reprint", () => {
   it("lists misprints after the plain spares, so none goes in by accident", () => {
     add(1, 1); add(1, 1, 2); add(5, 3); add(2, 1); add(2, 1, 1);
-    expect(usable(0, 0).map(c => c.v > 0)).toEqual([false, false, false, true, true]);
+    expect(usable(0).map(c => c.v > 0)).toEqual([false, false, false, true, true]);
   });
   it("turns 5 mixed spares into one random label a colour higher", () => {
     add(1, 4); add(2, 3);
@@ -38,8 +38,8 @@ describe("reprint", () => {
   });
   it("costs 5 commons, 5 uncommons, 8 rares and 10 epics", () => {
     [[1, 5], [13, 5], [21, 8], [26, 10]].forEach(([id, n], r) => {
-      newGame(); add(id, n); expect(canReprint(0)).toBe(false); expect(fill(0, r).length).toBe(n - 1); expect(reprint(of(id, n - 1))).toBeNull();
-      add(id, 3); expect(canReprint(0)).toBe(true); const tray = fill(0, r);
+      newGame(); add(id, n); expect(canReprint()).toBe(false); expect(fill(r).length).toBe(n - 1); expect(reprint(of(id, n - 1))).toBeNull();
+      add(id, 3); expect(canReprint()).toBe(true); const tray = fill(r);
       expect(tray).toEqual(of(id, n)); expect(canAdd(tray, { id, v: 0 })).toBe(false); expect(result(tray)).toEqual({ r: r + 1, choose: r < 3 });
       const pick = r < 3 ? [13, 21, 26][r] : undefined; expect(def(reprint(tray, pick)!.c).r).toBe(r + 1); expect(count(id)).toBe(3);
     });
@@ -52,28 +52,30 @@ describe("reprint", () => {
   });
   it("a clean copy and a misprint of one label are only one spare", () => {
     add(1, 1); add(1, 1, 2);
-    expect(usableCount(0, 0)).toBe(1); expect(usable(0, 0).length).toBe(2); expect(usable(0, 0, of(1)).length).toBe(0);
+    expect(usableCount(0)).toBe(1); expect(usable(0).length).toBe(2); expect(usable(0, of(1)).length).toBe(0);
   });
   it("filling prefers one big pile, then big piles, and leaves misprints alone", () => {
-    add(1, 3); add(2, 6); expect(fill(0, 0)).toEqual(of(2, 5));
+    add(1, 3); add(2, 6); expect(fill(0)).toEqual(of(2, 5));
     newGame(); add(1, 4); add(2, 3); add(3, 1); add(3, 3, 1);
-    const f = fill(0, 0); expect(f.length).toBe(5); expect(f.every(c => c.v === 0)).toBe(true); expect(result(f)).not.toBeNull();
-    newGame(); add(1, 3); add(2, 4, 1); expect(canReprint(0)).toBe(true); expect(fill(0, 0)).toEqual(of(1, 2));
+    const f = fill(0); expect(f.length).toBe(5); expect(f.every(c => c.v === 0)).toBe(true); expect(result(f)).not.toBeNull();
+    newGame(); add(1, 3); add(2, 4, 1); expect(canReprint()).toBe(true); expect(fill(0)).toEqual(of(1, 2));
   });
   it("keeps a label promised in an open swap, and takes down an offer it used up", () => {
     add(1, 6);
     S.pending = { nonce: 1, pid: 2, name: "Ana", give: { id: 1, v: 0 }, get: { id: 2, v: 0 } };
-    expect(free({ id: 1, v: 0 })).toBe(4); expect(canReprint(0)).toBe(false); expect(reprint(of(1, 5), 13)).toBeNull();
+    expect(free({ id: 1, v: 0 })).toBe(4); expect(canReprint()).toBe(false); expect(reprint(of(1, 5), 13)).toBeNull();
     S.pending = null; setOffer({ id: 1, v: 0 }); expect(S.offer).not.toBeNull();
     reprint(of(1, 5), 13); expect(S.offer).toBeNull();
   });
-  it("stays inside one set", () => {
-    add(1, 4); add(51, 4);
-    expect(canAdd(of(1), { id: 51, v: 0 })).toBe(false);
-    expect(reprint([...of(1, 3), ...of(51, 2)])).toBeNull(); expect(canReprint(0)).toBe(false); expect(canReprint(1)).toBe(false);
-    add(51, 2); expect(canReprint(0)).toBe(false); expect(canReprint(1)).toBe(true); expect(fill(1, 0)).toEqual(of(51, 5));
-    expect(reprint(of(51, 5), 13)).toBeNull(); expect(reprint(of(51, 5), 63)!.c.id).toBe(63);
-    for (let k = 0; k < 40; k++) { add(101, 3); add(102, 4); const c = reprint([...of(101, 2), ...of(102, 3)])!.c; expect([setOf(c.id), def(c).r]).toEqual([2, 1]); }
+  it("mixes spares of all sets, and gives a label of any set", () => {
+    add(1, 3); add(51, 4); expect(usableCount(0)).toBe(5); expect(canReprint()).toBe(true);
+    expect(fill(0).map(c => setOf(c.id)).sort()).toEqual([0, 0, 1, 1, 1]);
+    const sets = new Set<number>();
+    for (let k = 0; k < 200; k++) { newGame(); add(1, 4); add(51, 3); const c = reprint([...of(1, 3), ...of(51, 2)])!.c; expect(def(c).r).toBe(1); sets.add(setOf(c.id)); }
+    expect([...sets].sort()).toEqual([0, 1, 2, 3]);
+  });
+  it("5 of the same label let you choose from its own set only", () => {
+    add(51, 6); expect(reprint(of(51, 5), 13)).toBeNull(); expect(reprint(of(51, 5), 63)!.c.id).toBe(63);
   });
   it("works with a book saved before reprinting existed", () => {
     const old = { v: 1, name: "Ana", pid: 5, start: 20000, lastDay: 20003, waiting: 0, batch: null, have: { 1: [6, 0, 0, 0, 0], 4: [1] }, offer: null, pending: null, closing: null, last: null, used: [], swaps: 2, finished: false };
