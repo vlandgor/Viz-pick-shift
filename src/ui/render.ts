@@ -3,7 +3,7 @@ import qrcode from "qrcode-generator";
 import { LABELS, MISPRINTS, RAR, SET_NAME } from "../config/data";
 import type { Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, count, dayNo, def, labelOf, owned, printing, spareCount, spares } from "../game/game";
+import { S, bookCopy, count, dayNo, def, held, labelOf, owned, printing, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
@@ -105,7 +105,7 @@ const offering = (c: Copy, small: string, extra = "") => `<div class="cd off"><s
 
 function swap() {
   if (deal) {
-    const { d, yes } = deal, who = esc(d.name), left = count(d.give.id) - 1, has = count(d.get.id) > 0;
+    const { d, yes } = deal, who = esc(d.name), left = count(d.give.id) - 1, has = held(d.get.id) > 0;
     return `${head("Good deal?")}<div class="cd dl"><div class="dh"><small>You give</small><span class="tg">${left} left after this</span></div>${labelHTML(d.give, "md")}</div>
  <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has ? "" : "g"}">${has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
  <p class="wt">${yes ? `<b>✓ ${who} said yes.</b> Waiting for you.` : `Say yes, then let ${who} scan your code.`}</p>
@@ -128,7 +128,7 @@ function swap() {
   const sp = spares();
   const grid = sp.length ? `<div class="gr">${sp.map(c => miniHTML(labelOf(c.id)!, c, c.n, `data-do="offer" data-id="${c.id}" data-v="${c.v}"`)).join("")}</div>`
     : `<p class="empty">You have no spares yet. When you print a label you already have, it shows up here.</p>`;
-  if (wanted) return `${head(`${esc(wanted.name)} offers`)}${offering(wanted.get, "You'd get", count(wanted.get.id) ? " · you already have it" : " · new for your book")}</div></div></div>
+  if (wanted) return `${head(`${esc(wanted.name)} offers`)}${offering(wanted.get, "You'd get", held(wanted.get.id) ? " · you already have it" : " · new for your book")}</div></div></div>
  <h3 class="mt0">Which spare do you give?</h3>${grid}${foot(`<button data-do="noDeal">No thanks</button>`)}`;
   return `${head("Swap with a coworker")}<p class="lead">Pick a spare to offer, or scan a coworker's code to see what they offer.</p>${grid}${foot(scanBtn("Scan their code", !sp.length))}`;
 }

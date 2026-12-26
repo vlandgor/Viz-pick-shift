@@ -92,6 +92,19 @@ apksigner sign --ks viz-pick.keystore --ks-key-alias vizpick --out release/viz-p
 Every version must be signed with the same key, or phones refuse the update. The key is not in
 this repository. Its book is separate from the Dev app's; the two can swap labels.
 
+## Dev options
+
+Both apps have them in the menu (☰). In Viz Pick they are hidden: tap the version line at the
+bottom of the menu 5 times to show them, and 5 times more to hide them.
+
+- *Unlock everything* shows a full book. It is only a view: nothing is added, the extra labels
+  can't be swapped or reprinted, and switching it off brings the real book back.
+- *Get a regular pack* prints a batch on top of the daily ones, with the normal odds.
+- *Get a show pack* is the same, but the last label is always a legendary.
+
+Labels from both packs are real and stay in the book. Neither uses up a waiting batch or moves the
+next free one.
+
 ## Viz Pick Shift Dev
 
 A test app for your phone. It's named **Viz Pick Shift Dev** (`com.playcebo.vizpickshift.dev`),
@@ -105,8 +118,7 @@ newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
 - To try a branch on the phone before merging: Actions → *Dev web build* → *Run workflow*,
   and pick the branch. The next merge to `main` puts `main` back.
 - The last line of the menu shows `Dev build · <branch> · <commit>`, so you can see which build is running.
-- The menu (☰) has *Print an extra batch*: a batch on top of the daily ones. It doesn't use up
-  a waiting batch or move the next free one.
+- The menu (☰) always shows the dev options (above).
 - Offline, it shows a small "Retry" page instead of the game.
 
 **Links to share.** Both work for anyone, with no GitHub login, also when the repo is private
