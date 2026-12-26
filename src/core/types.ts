@@ -8,18 +8,17 @@ export interface LabelDef { id: number; n: string; r: number; art?: string[] }
 /** one printed label: which one, and which misprint (index into MISPRINTS, 0 = clean) */
 export interface Copy { id: number; v: number }
 
-/** a swap both people are looking at. nonce belongs to the first person's offer */
-export interface Deal { nonce: number; pid: number; name: string; give: Copy; get: Copy }
+/** a swap, from this player's side. swap = its number on the server */
+export interface Deal { swap: number; name: string; give: Copy; get: Copy }
 
-/** one print run: its labels in order, how many are out, and which of those were new */
-export interface Batch { labels: Copy[]; out: number; isNew: boolean[] }
+/** one print run: its labels in order, how many are out, and which of those were new. the server
+ *  sends null for labels that are not out yet */
+export interface Batch { no: number; labels: (Copy | null)[]; out: number; isNew: boolean[] }
 
+/** what the server knows about this player (game.state in supabase/migrations). the phone only
+ *  draws it and keeps the last one, to have a book without internet */
 export interface GameState {
-  /** save format, bumped when it changes */
-  v: number;
   name: string;
-  /** random id of this player, so a phone can tell its own codes from someone else's */
-  pid: number;
   /** day numbers (see today()): the first day, and the last day a free batch was given */
   start: number;
   lastDay: number;
@@ -27,24 +26,24 @@ export interface GameState {
   waiting: number;
   /** the batch being printed, or the last one printed */
   batch: Batch | null;
-  /** batches in a row without a legendary (empty = none yet). swaps and reprints don't count */
-  dry?: number;
+  /** batches in a row without a legendary. swaps and reprints don't count */
+  dry: number;
   /** label id -> how many copies of each print (index = misprint) */
   have: Record<number, number[]>;
-  /** the label on offer, with the number its code carries */
-  offer: (Copy & { nonce: number }) | null;
-  /** you said yes to someone's offer and wait for their last code */
+  /** the label on offer, and the code someone else reads */
+  offer: (Copy & { code: string }) | null;
+  /** someone said yes to your offer: confirm it, or say no */
+  asked: Deal | null;
+  /** you said yes to someone's offer and wait for them to confirm */
   pending: Deal | null;
-  /** the last swap you finished as the one who offered: its closing code can be shown again */
-  closing: Deal | null;
-  /** that swap, kept after its code is put away, in case the other phone never read it */
-  last: Deal | null;
-  /** offers already swapped, so an old code can't be used twice */
-  used: number[];
+  /** they confirmed: the label is in your book, and you haven't seen it yet */
+  news: (Deal & { isNew: boolean }) | null;
   swaps: number;
   /** for each set, how many labels it had when you finished it (0 or empty = not yet), so a set
    *  that grows can be finished again */
-  done: number[];
-  /** dev option: the book shows every label. `have` stays the real book */
+  done: Record<number, number>;
+  /** the dev options are on for this player */
+  dev: boolean;
+  /** dev option, only on this phone: the book shows every label. `have` stays the real book */
   unlocked?: boolean;
 }

@@ -5,7 +5,7 @@ import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { APP_NAME } from "../platform/channel";
 import { S, bookCopy, count, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
-import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
+import { qrText, spell } from "../game/swap";
 import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
 import { reprintView } from "./reprint";
@@ -51,23 +51,23 @@ function home() {
 
 /** a label is coming out: the slide plays once, and the last label stays up until Done */
 let live = false, drawn = "";
-/** call before print(), so the redraw shows the label sliding out */
+/** call before the new state is drawn, so it shows the label sliding out */
 export function feed() { live = true; }
 /** close the last label and show what the batch gave */
 export function batchDone() { live = false; render(); }
-const key = () => S.batch ? `${S.lastDay}/${S.waiting}/${S.batch.out}` : "";
+const key = () => S.batch ? `${S.batch.no}/${S.batch.out}` : "";
 /** the batches printed since the app was opened, newest first. a new day starts a new list.
  *  not saved: it is only what you see under the printer */
 let run: Batch[] = [], runDay = 0;
 export function clearRun() { run = []; }
 function track(b: Batch) {
-  if (run[0] === b) return;
+  if (run[0]?.no === b.no) { run[0] = b; return; }
   if (runDay !== S.lastDay) { run = []; runDay = S.lastDay; }
   run.unshift(b);
 }
 /** small labels, a row for each batch. labels still to come are empty places */
-const rows = (bs: Batch[], cls: (b: Batch, k: number) => string, hide?: Batch) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
-  k < b.out && !(b === hide && k === b.out - 1) ? miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
+const rows = (bs: Batch[], cls: (b: Batch, k: number) => string, hide?: boolean) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
+  k < b.out && !(hide && b === bs[0] && k === b.out - 1) ? miniHTML(def(c!), c, 0, `data-do="label" data-id="${c!.id}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
 export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
 /** how long until the next free batch, for the printer's screen */
 const countdown = () => { const m = nextBatchIn(), h = Math.floor(m / 60); return `${h ? `${h} h ` : ""}${m % 60} min`; };
@@ -79,12 +79,12 @@ const idlePrinter = () => `<div class="mach scr"><div class="lcd">${S.waiting
   : `<small>Next batch in</small><b id="next">${countdown()}</b>`}</div><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
 /** everything printed in a row, bigger: three across for one batch, four for more */
 const gotLabels = (bs: Batch[]) => `<div class="got ${bs.length > 1 ? "many" : ""}">${bs.flatMap(b => b.labels.map((c, k) =>
-  miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, "", b.isNew[k]))).join("")}</div>`;
+  miniHTML(def(c!), c, 0, `data-do="label" data-id="${c!.id}"`, "", b.isNew[k]))).join("")}</div>`;
 function print() {
   const b = S.batch;
   if (!b || (!printing() && !live)) {
     // nothing on the printer: what the last batch gave, and what comes next
-    const bs = !b ? [] : run[0] === b ? run : [b], sp = spareCount();
+    const bs = !b ? [] : run[0]?.no === b.no ? run : [b], sp = spareCount();
     const all = bs.reduce((a, x) => a + x.labels.length, 0), fresh = bs.reduce((a, x) => a + x.isNew.filter(Boolean).length, 0);
     const got = b ? `<h1>${bs.length > 1 ? `${bs.length} batches` : "Batch"} printed</h1><p class="sub">${[[fresh, "new label"] as const, [all - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
  ${gotLabels(bs)}`
@@ -104,7 +104,7 @@ function print() {
   return `<div class="cen"><h1>Label ${b.out} of ${n}</h1></div>
  ${PRINTER_TOP}${c ? `<div class="feedbox"><div class="feed ${secret ? `peek ${anim ? "slide" : ""}` : anim ? "slide" : ""}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c)}</div></div>
  ${secret ? "" : `<div class="note ${anim ? "late" : ""}"><b>${b.isNew[b.out - 1] ? "New for your book" : "You already have this one"}</b><span>${c.v ? `And it's a misprint: ${MISPRINTS[c.v].toLowerCase()}!` : b.isNew[b.out - 1] ? "It's stuck in and safe." : "It goes to your spares, ready to swap."}</span></div>`}
- <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(secret ? total - 1 : total, "label")}</span></div>${rows(run, (x, k) => x === b && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "", secret ? b : undefined)}</div>` : ""}
+ <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(secret ? total - 1 : total, "label")}</span></div>${rows(run, (x, k) => x.no === b.no && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "", secret)}</div>` : ""}
  ${secret ? "" : foot(left ? `<button class="pri" data-do="print">${left === 1 ? "Print the last label" : "Print the next label"}</button>` : `<button class="pri" data-do="batchDone">Done</button>`)}`;
 }
 
@@ -132,8 +132,8 @@ function book() {
 }
 
 // ---- swap ----
-/** the open deal, before anyone's labels change. yes = they already agreed */
-export let deal: { d: Deal; yes: boolean } | null = null;
+/** the deal you can say yes to. (one they already said yes to is S.asked) */
+export let deal: Deal | null = null;
 /** someone's offer that still needs a label from you */
 export let wanted: Omit<Deal, "give"> | null = null;
 export function setDeal(d: typeof deal) { deal = d; wanted = null; }
@@ -150,26 +150,22 @@ const head = (t: string) => `<h1>${t}</h1><div class="yl"></div>`;
 const offering = (c: Copy, small: string, extra = "") => `<div class="cd off"><small>${small}</small><div class="or"><div class="ol">${labelHTML(c, "sm")}</div><div><h3 class="cap">${copyName(c)}</h3><p>${RAR[def(c).r].n}${extra}</p>`;
 
 function swap() {
-  if (deal) {
-    const { d, yes } = deal, who = esc(d.name), left = count(d.give.id) - 1, has = held(d.get.id) > 0;
+  const d = S.asked ?? deal;
+  if (d) {
+    const yes = !!S.asked, who = esc(d.name), left = count(d.give.id) - 1, has = held(d.get.id) > 0;
     return `${head("Good deal?")}<div class="cd dl"><div class="dh"><small>You give</small><span class="tg">${left} left after this</span></div>${labelHTML(d.give, "md")}</div>
  <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has ? "" : "g"}">${has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
- <p class="wt">${yes ? `<b>✓ ${who} said yes.</b> Waiting for you.` : `Say yes, then let ${who} scan your code.`}</p>
+ <p class="wt">${yes ? `<b>✓ ${who} said yes.</b> Waiting for you.` : `${who} confirms after you.`}</p>
  ${foot(`<div class="bt"><button data-do="noDeal">No thanks</button><button class="pri" data-do="yesDeal">${yes ? "Swap" : "Yes, swap"}</button></div>`)}`;
   }
   if (S.pending) {
     const p = S.pending, who = esc(p.name);
     return `${head("You said yes")}${offering(p.get, "You'll get", ` · from ${who}`)}</div></div></div>
- <div class="cd qc"><small>Let ${who} scan this</small><p>When ${who} has confirmed, scan the last code on their phone.</p>${qr(yesCode(p))}</div><button class="link mid" data-do="cancelSwap">Cancel this swap</button>${foot(scanBtn("Scan the last code"))}`;
-  }
-  if (S.closing) {
-    const p = S.closing, who = esc(p.name);
-    return `${head("Almost done")}${offering(p.get, "You got", ` · from ${who}`)}</div></div></div>
- <div class="cd qc"><small>Let ${who} scan this last code</small><p>${who} gets your label when this is scanned.</p>${qr(doneCode(p))}</div>${foot(`<button class="pri" data-do="closeSwap">${who} has scanned it</button>`)}`;
+ <div class="cd qc"><small>Waiting for ${who}</small><p>The deal is on ${who}'s phone now. Your label moves when ${who} confirms.</p></div><button class="link mid" data-do="cancelSwap">Cancel this swap</button>`;
   }
   const o = S.offer;
   if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · ${SETS[setOf(o.id)].n} · ${plural(count(o.id) - 1, "spare")}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
- <div class="cd qc"><small>Let them scan this</small><p>They pick a label and say yes. Then scan the code on their phone.</p>${qr(offerCode())}</div>${foot(scanBtn("Scan their code"))}`;
+ <div class="cd qc"><small>Let them scan this</small><p>They pick a label and say yes. Then you see the deal here.</p>${qr(o.code)}</div>${foot(scanBtn("Scan their code", false))}`;
 
   const sp = spares();
   const grid = sp.length ? SETS.map((s, k) => {

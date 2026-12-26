@@ -8,26 +8,26 @@ import "./styles/app.css";
 (window as unknown as { __vpBooted: boolean }).__vpBooted = true;
 try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 
-import { S, hooks, loadState, newDay, newGame } from "./game/game";
-import { loadGame, saveGame } from "./storage/save";
+import { S, blank, hooks, setState, today } from "./game/game";
+import { loadCopy, saveCopy } from "./storage/save";
 import { initDev } from "./platform/dev";
 import { inIosBrowser } from "./platform/ios";
 import { initNative } from "./platform/native";
 import { initWeb } from "./platform/web";
+import { signedIn } from "./net/api";
 import { initInput } from "./ui/input";
 import { render, tick } from "./ui/render";
 import { initTilt } from "./ui/shine";
-import { askInstall, askName } from "./ui/screens";
+import { askInstall, welcome } from "./ui/screens";
+import { initSync, refresh } from "./ui/sync";
 
-// redraw and save after every change
-hooks.changed = () => { saveGame(S); render(); };
+// redraw and keep a copy after every change
+hooks.changed = () => { saveCopy(S.name ? S : null); render(); };
 
 initInput(); initTilt(); initNative();
-if (!loadState(loadGame())) newGame();
-if (!S.name) { if (inIosBrowser()) askInstall(true); else askName(true); }
-initDev(); initWeb();
+setState(loadCopy() ?? blank());
+void signedIn().then(on => { if (on) void refresh(); else if (inIosBrowser()) askInstall(true); else welcome(); });
+initSync(); initDev(); initWeb();
 
-// a new day can start while the app is open or in the background
-const checkDay = () => { const d = S.lastDay; newDay(); if (S.lastDay !== d) hooks.changed(); else tick(); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
-setInterval(checkDay, 30000);
+// a new day can start while the app is open. the server gives the new batch
+setInterval(() => { if (!document.hidden && S.name && today() > S.lastDay) void refresh(); else tick(); }, 30000);

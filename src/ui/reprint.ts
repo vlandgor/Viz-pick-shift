@@ -2,7 +2,7 @@
 import { MISPRINTS, RAR, REPRINT_CHOOSE_MAX, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { count, def, labelOf, labelsOf, setOf } from "../game/game";
-import { canAdd, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
+import { canAdd, fill, result, usable, usableCount, valid } from "../game/reprint";
 import { labelHTML, miniHTML } from "../render/label";
 import { PRINTER_TOP, backBtn, foot } from "./render";
 
@@ -28,15 +28,10 @@ export function trayFill(r: number): string {
   return usable(r, tray).length ? "Misprints only go in if you tap them." : `That's all you have. It takes ${REPRINT_COST}.`;
 }
 export function setPick(id: number) { pick = id; }
-export function runReprint() {
-  const cs = tray, p = pick ?? undefined;
-  // the redraw inside reprint() must already show an empty tray
-  tray = []; pick = null;
-  const res = reprint(cs, p);
-  if (!res) { tray = cs; return null; }
-  out = { ...res, fresh: true };
-  return res;
-}
+/** what is in the tray, to send to the server */
+export const order = () => ({ tray: [...tray], pick: pick ?? undefined });
+/** the new label came: the tray is empty and the label slides out */
+export function reprinted(c: Copy, isNew: boolean) { tray = []; pick = null; out = { c, isNew, fresh: true }; }
 
 const dot = (r: number) => `<i style="background:${RAR[r].c}"></i>`;
 
