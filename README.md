@@ -82,11 +82,11 @@ Download link: <https://vlandgor.github.io/Viz-pick-shift/viz-pick.apk>
 To release a new version: raise `version` in `package.json`, merge, then Actions → *Android
 build* → *Run workflow* with *publish* ticked. With the signing secrets set (see Android below),
 that puts it at the link. Without them it leaves `viz-pick-unsigned.apk` on the `prod`
-pre-release; sign that with the production key, add it there as `viz-pick.apk`, and run *Dev web
-build*:
+pre-release; sign that with the production key and commit it as `release/viz-pick.apk`, which the
+page uses as long as the pre-release has no signed `viz-pick.apk`:
 
 ```
-apksigner sign --ks viz-pick.keystore --ks-key-alias vizpick --out viz-pick.apk viz-pick-unsigned.apk
+apksigner sign --ks viz-pick.keystore --ks-key-alias vizpick --out release/viz-pick.apk viz-pick-unsigned.apk
 ```
 
 Every version must be signed with the same key, or phones refuse the update. The key is not in
