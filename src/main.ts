@@ -11,9 +11,8 @@ try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 import { S, blank, hooks, setState, today } from "./game/game";
 import { loadCopy, saveCopy } from "./storage/save";
 import { initDev } from "./platform/dev";
-import { inIosBrowser } from "./platform/ios";
 import { initNative } from "./platform/native";
-import { initWeb } from "./platform/web";
+import { initWeb, installWay } from "./platform/web";
 import { signedIn } from "./net/api";
 import { initInput } from "./ui/input";
 import { render, tick } from "./ui/render";
@@ -26,7 +25,7 @@ hooks.changed = () => { saveCopy(S.name ? S : null); render(); };
 
 initInput(); initTilt(); initNative();
 setState(loadCopy() ?? blank());
-void signedIn().then(on => { if (on) void refresh(); else if (inIosBrowser()) askInstall(true); else welcome(); });
+void signedIn().then(on => { if (on) void refresh(); else if (["ios", "inapp"].includes(installWay()!)) askInstall(true); else welcome(); });
 initSync(); initDev(); initWeb();
 
 // a new day can start while the app is open. the server gives the new batch

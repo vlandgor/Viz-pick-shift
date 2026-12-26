@@ -160,6 +160,9 @@ its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) a
 - The dev options are hidden behind the code, as in Viz Pick.
 - On iPhone the Home Screen app and Safari keep separate sign-ins, so the game asks to be added before the
   first start. On Android they share one, so it asks after.
+- On Android, Chrome allows the game's own *Add* button only after a tap and about 30 seconds on the page. The tip shows
+  the steps by hand until then and swaps in the button when it comes. A page open inside another app (a QR
+  scanner, a chat) can't be installed at all, so there the game offers to open Chrome instead.
 
 `npm run build:web` builds it, and `npm run preview` serves it.
 
