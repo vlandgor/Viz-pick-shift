@@ -159,10 +159,11 @@ its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) a
   goes through `storageKey` in `src/platform/channel.ts`.
 - The dev options are hidden behind the code, as in Viz Pick.
 - On iPhone the Home Screen app and Safari keep separate sign-ins, so the game asks to be added before the
-  first start. On Android they share one, so it asks after.
-- On Android, Chrome allows the game's own *Add* button only after a tap and about 30 seconds on the page. The tip shows
-  the steps by hand until then and swaps in the button when it comes. A page open inside another app (a QR
-  scanner, a chat) can't be installed at all, so there the game offers to open Chrome instead.
+  first start. On Android they share one in Chrome, so it asks after.
+- On Android, Chrome allows the game's own *Add* button only after a tap and about 30 seconds on the page. The game
+  offers it once, when the button works and nothing is open; Settings has it any time. Other browsers and pages
+  open inside another app (a QR scanner, a chat) can't be relied on, so there the game sends people to Chrome
+  before they sign up.
 
 `npm run build:web` builds it, and `npm run preview` serves it.
 

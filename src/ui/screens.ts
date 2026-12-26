@@ -2,7 +2,7 @@
 // menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import { APP_NAME } from "../platform/channel";
-import { CHROME, SAMSUNG, installWay } from "../platform/web";
+import { installWay } from "../platform/web";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
@@ -104,38 +104,46 @@ export function confirmLeave() {
   openSheet(`<h2>Sign out?</h2><p>Your book stays in your account. To open it again you need your name, ${esc(S.name)}, and your password. If you forgot it, change it first.</p>
  <div class="bt"><button data-do="close">Stay</button><button class="pri" data-do="leaveYes">Sign out</button></div>`, "Sign out?");
 }
-/** in a browser: how to add the game to the Home Screen. first = before the book is started (iPhone) */
-export function askInstall(first = false) {
-  const way = installWay();
-  const inChrome = `<div class="bt"><button data-do="copyLink">Copy link</button><button class="pri" data-do="openChrome">Open in Chrome</button></div>`;
-  if (way === "inapp") {
-    openSheet(`<h2>Open ${APP_NAME} in Chrome</h2><p>This page is open inside another app, so it can't be added to your Home Screen from here.</p>
- ${first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`}${inChrome}
+/** in a browser: how to add the game to the Home Screen. first = before the book is started, where the app
+ *  won't be in this browser. byHand = the button isn't coming */
+let handTimer = 0;
+export function askInstall(first = false, byHand = false) {
+  const way = installWay(), add = `Add ${APP_NAME} to your Home Screen`;
+  clearTimeout(handTimer);
+  if (way === "chrome") {
+    openSheet(`<h2>Open ${APP_NAME} in Chrome</h2><p>Chrome can add it to your Home Screen, so it opens like an app.${first ? "" : " Sign in there with the same name and password. It is the same book."}</p>
+ <p class="err" id="noChrome" role="alert" hidden></p><button class="pri" data-do="openChrome">Open in Chrome</button>
  <button class="link mid" data-do="${first ? "playHere" : "close"}">${first ? "Play here instead" : "Close"}</button>`, "Open in Chrome");
     locked = first;
     return;
   }
-  if (way === "button" || way === "menu") {
-    // on Android the app and the browser it came from share the sign-in
-    openSheet(`<div data-install><h2>Add ${APP_NAME} to your Home Screen</h2><p>It opens full screen like an app. Your labels come along.</p>
- ${way === "button" ? `<div class="bt"><button data-do="close">Not now</button><button class="pri" data-do="addHome">Add</button></div>`
-  : `<ol class="how"><li>${CHROME ? "Tap ⋮ in the top corner." : SAMSUNG ? "Tap ☰ in the bottom corner." : "Open your browser's menu."}</li><li>${SAMSUNG
-    ? "Tap Add page to, then Home screen." : "Tap Add to Home screen or Install app."}</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
- ${CHROME ? "" : `<p>Can't find it? Open the game in Chrome and sign in with the same name and password.</p>${inChrome}`}<button${CHROME ? "" : ` class="link mid"`} data-do="close">Close</button>`}</div>`, "Add to Home Screen");
+  if (way === "button" || way === "wait") {
+    // the app shares the sign-in with Chrome
+    const hand = way === "wait" && byHand;
+    openSheet(`<div data-install><h2>${add}</h2>${hand
+      ? `<p>It may be there already. If it isn't:</p><ol class="how"><li>Tap ⋮ in the top corner.</li><li>Tap Add to Home screen.</li><li>Tap Install.</li></ol><button data-do="close">Close</button>`
+      : `<p>It opens full screen like an app. Your labels come along.</p><div class="bt"><button data-do="close">Not now</button><button class="pri" data-do="addHome" ${way === "wait" ? "disabled" : ""}>${way === "wait" ? "Getting ready…" : "Add"}</button></div>`}</div>`, "Add to Home Screen");
+    if (way === "wait" && !hand) handTimer = window.setTimeout(() => redrawInstall(true), 35000);
     return;
   }
-  openSheet(`<h2>Add ${APP_NAME} to your Home Screen</h2>
+  openSheet(`<h2>${add}</h2>
  <p>It opens full screen, like an app.</p>
  <ol class="how"><li>Open this page in Safari.</li><li>Tap Share. If you don't see it, tap ••• first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
  ${first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`}
  <button data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`, "Add to Home Screen");
   locked = first;
 }
-/** the browser's own install question came while the steps are open: show its button instead.
- *  again = that button failed, so show the steps */
-export function redrawInstall(again = false) {
-  if (again || (isOn("sheet") && $("sheet").querySelector("[data-install]"))) askInstall();
+/** the button came, or it isn't coming: draw the panel again if it is still open */
+export function redrawInstall(byHand = false) {
+  if (isOn("sheet") && $("sheet").querySelector("[data-install]")) askInstall(false, byHand);
 }
+/** Chrome didn't open: say how to get there */
+export function noChrome(link: string, copied: boolean) {
+  const p = document.getElementById("noChrome"); if (!p) return;
+  p.hidden = false; p.textContent = copied ? "Chrome didn't open. The link is copied: open Chrome and paste it." : `Chrome didn't open. Open it yourself and type: ${link}`;
+}
+/** a calm moment, to offer something */
+export const idle = () => !document.hidden && !!S.name && !busy() && (tab === "home" || tab === "book");
 export function nameDone() { locked = false; closeOver(); }
 
 /** the dev options are behind a code outside the Dev build */

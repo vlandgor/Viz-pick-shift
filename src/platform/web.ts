@@ -1,5 +1,5 @@
-import { back, busy, redrawInstall, toast } from "../ui/screens";
-import { IS_WEB } from "./channel";
+import { askInstall, back, busy, idle, redrawInstall, toast } from "../ui/screens";
+import { IS_WEB, storageKey } from "./channel";
 import { inIosBrowser, standalone } from "./ios";
 
 // ---------------------------------------------------------------------------
@@ -7,42 +7,56 @@ import { inIosBrowser, standalone } from "./ios";
 // ---------------------------------------------------------------------------
 
 /** Chrome's own install question, kept until someone asks for it. Not every browser has one, and Chrome
- *  has it only after a tap and about 30 seconds on the page, so it often comes after the game's tip */
+ *  has it only after a tap and about 30 seconds on the page */
 interface InstallPrompt extends Event { prompt(): Promise<unknown>; userChoice?: Promise<{ outcome: string }> }
 let question: InstallPrompt | null = null;
 if (IS_WEB) {
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); question = e as InstallPrompt; redrawInstall(); });
-  window.addEventListener("appinstalled", () => { question = null; });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); question = e as InstallPrompt; redrawInstall(); offer(); });
+  window.addEventListener("appinstalled", () => { question = null; toast("Added! Open it from your Home Screen."); });
 }
 const UA = navigator.userAgent, ANDROID = /Android/.test(UA);
 /** the page is open inside another app (a QR scanner, a chat), which can't add it to the Home Screen */
-const IN_APP = ANDROID && /; wv\)|FBAN|FBAV|Instagram|\bLine\//.test(UA);
-export const SAMSUNG = /SamsungBrowser/.test(UA);
-export const CHROME = ANDROID && !IN_APP && /Chrome\//.test(UA) && !/SamsungBrowser|EdgA|OPR\/|DuckDuckGo|YaBrowser/.test(UA);
+const IN_APP = /; wv\)|FBAN|FBAV|Instagram|\bLine\//.test(UA);
+const CHROME = ANDROID && !IN_APP && /Chrome\//.test(UA) && !/SamsungBrowser|EdgA|OPR\/|DuckDuckGo|YaBrowser/.test(UA);
 
-/** how this browser adds the game to the Home Screen: its button, its menu, or only in Chrome ("inapp").
- *  null = it is there already, or it can't */
-export function installWay(): "ios" | "button" | "menu" | "inapp" | null {
+/** how this browser adds the game to the Home Screen. "button" = one tap. "wait" = Chrome, before it has its
+ *  button. "chrome" = another Android browser: only Chrome does it reliably. null = it is there already, or it can't */
+export function installWay(): "ios" | "button" | "wait" | "chrome" | null {
   if (inIosBrowser()) return "ios";
   if (!IS_WEB || standalone()) return null;
-  return question ? "button" : IN_APP ? "inapp" : ANDROID ? "menu" : null;
+  return question ? "button" : CHROME ? "wait" : ANDROID ? "chrome" : null;
 }
-/** Chrome takes a while to add the app and shows little of it, so say that it is on its way */
+
+// the game offers it by itself once, when the button works and nobody is in the middle of something
+const ASKED = storageKey("install-asked");
+let offering = 0;
+function offer() {
+  try { if (localStorage.getItem(ASKED)) return; } catch (e) { return; }
+  clearInterval(offering);
+  offering = window.setInterval(() => {
+    if (!question || standalone()) { clearInterval(offering); return; }
+    if (!idle()) return;
+    clearInterval(offering);
+    try { localStorage.setItem(ASKED, "1"); } catch (e) { /* private mode */ }
+    askInstall();
+  }, 700);
+}
 export async function askBrowserToInstall() {
   const q = question; question = null;           // it can be asked only once
   try {
-    await q?.prompt();
-    if ((await q?.userChoice)?.outcome === "accepted") toast("Adding it. It can take a minute to show up.");
-  } catch (e) { redrawInstall(true); }
+    await q!.prompt();
+    // Chrome takes a while and shows little of it, so say that it is on its way
+    if ((await q!.userChoice)?.outcome === "accepted") toast("Adding it. This can take a minute.");
+  } catch (e) { askInstall(false, true); }
 }
-const page = () => location.origin + location.pathname;
-/** an Android link that opens this page in Chrome */
-export function openChrome() {
+/** opens this page in Chrome. Not every app allows that, so the link is copied too, and failed() runs if
+ *  the page is still here after a moment */
+export function openChrome(failed: (link: string, copied: boolean) => void) {
+  const link = location.origin + location.pathname;
+  let copied = false;
+  navigator.clipboard?.writeText(link).then(() => { copied = true; }, () => {});
+  setTimeout(() => { if (!document.hidden && document.hasFocus()) failed(link.replace("https://", ""), copied); }, 1800);
   location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
-}
-export async function copyLink() {
-  try { await navigator.clipboard.writeText(page()); toast("Link copied. Paste it in Chrome."); }
-  catch (e) { toast(`Type this in Chrome: ${page().replace("https://", "")}`); }
 }
 
 const AWAY = 60000;

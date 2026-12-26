@@ -4,12 +4,12 @@ import { $, esc } from "../core/util";
 import { S, batchChance, def, hooks, printing } from "../game/game";
 import { type Answer, ApiError, api, join, newPassword, signIn, signOut } from "../net/api";
 import { versionTap } from "../platform/dev";
-import { askBrowserToInstall, copyLink, installWay, openChrome } from "../platform/web";
+import { askBrowserToInstall, openChrome } from "../platform/web";
 import { parse } from "../game/swap";
 import { type Filter, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { order, reprintBack, reprinted, resetReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, askPassword, closeOver, confirmLeave, confirmWipe, formMsg, nameDone, openLabel, openSet, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
+import { type Tab, askCode, askInstall, askName, askPassword, closeOver, confirmLeave, confirmWipe, formMsg, nameDone, noChrome, openLabel, openSet, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { checkFinished } from "./finish";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
@@ -73,7 +73,7 @@ const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", Str
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
-  install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, copyLink: () => { void copyLink(); }, openChrome, playHere: () => welcome(), toSignIn: () => welcome("in"), toJoin: () => welcome(),
+  install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), playHere: () => welcome(), toSignIn: () => welcome("in"), toJoin: () => welcome(),
   password: () => askPassword(), leave: () => confirmLeave(), leaveYes: () => { void signOut(); },
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
@@ -174,5 +174,4 @@ async function submit(form: HTMLFormElement) {
   if (!pass || (fresh && pass.length < 6)) { if (pass) formMsg(form, "The password needs 6 letters or more."); $("passIn").focus(); return; }
   if (!await account(form, () => fresh ? join(name, pass) : signIn(name, pass))) return;
   sfx.tap(); nameDone(); await refresh();
-  const way = installWay(); if ((way === "button" || way === "menu") && S.name) askInstall();
 }
