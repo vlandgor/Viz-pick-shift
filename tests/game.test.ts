@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH, LABELS, MAX_WAITING, MISPRINTS, PALETTE, RAR, SETS } from "../src/config/data";
-import { S, addCopy, bookCopy, canGive, chooseSet, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, ODDS, PALETTE, RAR, SETS } from "../src/config/data";
+import { S, addCopy, batchChance, bookCopy, canGive, chooseSet, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -19,18 +19,25 @@ describe("the sets", () => {
       if (l.art) { expect(l.art.length).toBeLessThanOrEqual(8); l.art.forEach(row => { expect(row.length).toBeLessThanOrEqual(19); [...row].forEach(ch => expect(ch === "." || ch in PALETTE).toBe(true)); }); }
     });
   });
-  it("odds add up to 100", () => BATCH.forEach(o => expect(o.reduce((a, b) => a + b, 0)).toBe(100)));
+  it("odds add up to 100", () => expect(ODDS.reduce((a, b) => a + b, 0)).toBe(100));
   it("misprints fit in a swap code", () => expect(MISPRINTS.length).toBeLessThanOrEqual(8));
 });
 
+/** print a whole batch: its rarities */
+const batch = () => Array.from({ length: BATCH_SIZE }, () => def(print()!).r);
+
 describe("printing", () => {
-  it("one batch gives three commons, an uncommon and a rare or better, last", () => {
-    const rs = BATCH.map(() => def(print()!).r);
-    expect(rs.slice(0, 4)).toEqual([0, 0, 0, 1]);
-    expect(rs[4]).toBeGreaterThanOrEqual(2);
-    expect(printing()).toBe(false);
-    expect(print()).toBeNull();
-    expect(owned() + spareCount()).toBe(5);
+  it("one batch gives 5 labels, never all common", () => {
+    for (let k = 0; k < 2000; k++) { S.waiting = 1; expect(batch().some(r => r > 0)).toBe(true); expect(printing()).toBe(false); }
+    expect(print()).toBeNull(); expect(owned() + spareCount()).toBe(2000 * BATCH_SIZE);
+  });
+  it("the best label can come out in any place", () => {
+    const at = [0, 0, 0, 0, 0], runs = 20000; let n = 0;
+    for (let k = 0; k < runs; k++) {
+      S.waiting = 1; const rs = batch(), top = Math.max(...rs);
+      if (rs.filter(r => r === top).length === 1) { at[rs.indexOf(top)]++; n++; }
+    }
+    at.forEach(x => expect(Math.abs(x / n - .2)).toBeLessThan(.02));
   });
   it("closing the app in the middle of a batch keeps what is out and the rest", () => {
     print(); print();
@@ -40,12 +47,37 @@ describe("printing", () => {
     expect(print()).toEqual(next);
   });
   it("odds and misprints come out about right", () => {
-    const n = [0, 0, 0, 0, 0]; let mis = 0;
-    for (let k = 0; k < 20000; k++) {
-      S.waiting = 1; BATCH.forEach(() => { const c = print()!; n[def(c).r]++; if (c.v) mis++; });
+    const runs = 60000, has = [0, 0, 0, 0, 0]; let mis = 0;
+    for (let k = 0; k < runs; k++) {
+      S.dry = 0; S.batch = null; extraBatch(); const b = S.batch!;
+      mis += b.labels.filter(c => c.v).length; new Set(b.labels.map(c => def(c).r)).forEach(r => has[r]++);
     }
-    expect(n[4] / 20000).toBeCloseTo(0.1, 1); expect(n[3] / 20000).toBeCloseTo(0.25, 1);
-    expect(mis / 100000).toBeCloseTo(0.05, 2);
+    [1, 2, 3, 4].forEach(r => expect(Math.abs(has[r] / runs / batchChance(r) - 1)).toBeLessThan(r === 4 ? .15 : .05));
+    expect([3, 4].map(r => Math.round(1 / batchChance(r)))).toEqual([8, 37]);
+    expect(mis / runs / BATCH_SIZE).toBeCloseTo(0.05, 2);
+  });
+});
+
+describe("the bad luck limit", () => {
+  it("batch 70 has a legendary after 69 without one, in any place", () => {
+    const places = new Set<number>();
+    for (let k = 0; k < 200; k++) {
+      S.dry = LEGENDARY_AFTER; S.waiting = 1; const rs = batch();
+      expect(rs).toContain(4); expect(S.dry).toBe(0); places.add(rs.indexOf(4));
+    }
+    expect(LEGENDARY_AFTER).toBe(69); expect(places.size).toBe(BATCH_SIZE);
+  });
+  it("never more than 69 batches in a row without one, also with the app closed in between", () => {
+    let dry = 0, worst = 0;
+    for (let k = 0; k < 20000; k++) {
+      S.waiting = 1; dry = batch().includes(4) ? 0 : dry + 1; worst = Math.max(worst, dry); expect(S.dry).toBe(dry);
+      if (k % 50 === 0) loadState(JSON.parse(JSON.stringify(S)));
+    }
+    expect(worst).toBe(69);
+  });
+  it("starts at zero in an older book, and a show pack or a swapped legendary leaves it alone", () => {
+    delete S.dry; S.waiting = 1; const got = batch().includes(4); expect(S.dry).toBe(got ? 0 : 1);
+    S.dry = 40; extraBatch(true); expect(S.dry).toBe(40); addCopy({ id: 29, v: 0 }); expect(S.dry).toBe(40);
   });
 });
 
@@ -53,8 +85,8 @@ describe("mixed batches", () => {
   it("draw every label of every set, each as likely as the others of its colour", () => {
     const n = new Map<number, number>(), runs = 40000; chooseSet(2);
     for (let k = 0; k < runs; k++) { S.batch = null; extraBatch(true); S.batch!.labels.forEach(c => n.set(c.id, (n.get(c.id) ?? 0) + 1)); }
-    [[0, 3], [1, 1], [4, 1]].forEach(([r, per]) => {
-      const all = LABELS.filter(l => l.r === r), want = runs * per / all.length;
+    [0, 1, 2, 4].forEach(r => {
+      const all = LABELS.filter(l => l.r === r), want = all.reduce((a, l) => a + n.get(l.id)!, 0) / all.length;
       all.forEach(l => expect(Math.abs(n.get(l.id)! / want - 1)).toBeLessThan(.15));
     });
   });
@@ -69,10 +101,10 @@ describe("mixed batches", () => {
 describe("an extra batch (dev options)", () => {
   it("leaves the waiting batches and the next free one alone", () => {
     const t = today(); S.waiting = MAX_WAITING;
-    for (let k = 0; k < 3; k++) { expect(extraBatch()).toBe(true); BATCH.forEach(() => print()); }
+    for (let k = 0; k < 3; k++) { expect(extraBatch()).toBe(true); batch(); }
     expect(owned() + spareCount()).toBe(15);
     expect(S.waiting).toBe(MAX_WAITING); expect(S.lastDay).toBe(t);
-    S.waiting = 0; extraBatch(); BATCH.forEach(() => print());
+    S.waiting = 0; extraBatch(); batch();
     expect(print()).toBeNull(); expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1);
   });
   it("never replaces a batch that is still printing", () => {
@@ -82,11 +114,10 @@ describe("an extra batch (dev options)", () => {
 });
 
 describe("a show pack (dev options)", () => {
-  it("is a normal batch with a clean legendary last, and only there", () => {
-    for (let k = 0; k < 300; k++) {
-      expect(extraBatch(true)).toBe(true);
-      const cs = BATCH.map(() => print()!);
-      expect(cs.map(c => def(c).r)).toEqual([0, 0, 0, 1, 4]); expect(cs[4].v).toBe(0);
+  it("has one clean legendary, always last", () => {
+    for (let k = 0; k < 2000; k++) {
+      expect(extraBatch(true)).toBe(true); const last = S.batch!.labels[BATCH_SIZE - 1];
+      const rs = batch(); expect(rs.indexOf(4)).toBe(BATCH_SIZE - 1); expect(last.v).toBe(0);
     }
     expect(S.waiting).toBe(1);
   });

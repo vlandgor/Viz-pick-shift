@@ -2,7 +2,7 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH, LABELS, MAX_WAITING, MISPRINTS, MISPRINT_ODDS, SETS, SHOW_BATCH } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, MISPRINT_ODDS, ODDS, SETS } from "../config/data";
 import type { Copy, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
@@ -88,10 +88,11 @@ export function addCopy(c: Copy): boolean {
 export function removeCopy(c: Copy) { S.have[c.id][c.v]--; }
 
 // ---- printing ----
-export function rollLabel(odds: number[], set?: number): Copy {
-  let x = Math.random() * odds.reduce((a, b) => a + b, 0), r = 0;
-  while (r < odds.length - 1 && x >= odds[r]) { x -= odds[r]; r++; }
-  return rollOf(r, set);
+const LEGENDARY = ODDS.length - 1;
+function rollRarity(): number {
+  let x = Math.random() * ODDS.reduce((a, b) => a + b, 0), r = 0;
+  while (r < LEGENDARY && x >= ODDS[r]) { x -= ODDS[r]; r++; }
+  return r;
 }
 /** a random label of one rarity, every label with the same chance: of all sets, or of one */
 export function rollOf(r: number, set?: number): Copy {
@@ -102,15 +103,37 @@ export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor
 /** a batch is on the printer and not all of it is out yet */
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 
+/** the rarities of one batch: every label rolls on its own, and all commons is rolled again */
+function rollRarities(): number[] {
+  for (;;) {
+    const rs = Array.from({ length: BATCH_SIZE }, rollRarity);
+    if (rs.some(r => r > 0)) return rs;
+  }
+}
+/** the chance (0 to 1) that a batch has at least one label of this colour, for any but the commons.
+ *  without the bad luck limit */
+export const batchChance = (r: number) => (1 - (1 - ODDS[r] / 100) ** BATCH_SIZE) / (1 - (ODDS[0] / 100) ** BATCH_SIZE);
+
 /** every batch is mixed: each label can come from any set */
-const rollBatch = (odds = BATCH) => ({ labels: odds.map(o => rollLabel(o)), out: 0, isNew: [] });
-/** dev option: put a batch on the printer that is not one of the daily ones. show = the last
- *  label is a legendary, never a misprint. the waiting
+const toBatch = (rs: number[]) => ({ labels: rs.map(r => rollOf(r)), out: 0, isNew: [] });
+/** a normal batch. too many in a row without a legendary, and one label turns into one */
+function rollBatch() {
+  const rs = rollRarities();
+  if (!rs.includes(LEGENDARY) && (S.dry ?? 0) >= LEGENDARY_AFTER) rs[Math.floor(Math.random() * rs.length)] = LEGENDARY;
+  S.dry = rs.includes(LEGENDARY) ? 0 : (S.dry ?? 0) + 1;
+  return toBatch(rs);
+}
+/** the show pack: one legendary, always last and never a misprint. it leaves the bad luck count alone */
+function showBatch() {
+  const rs = rollRarities().map(r => Math.min(r, LEGENDARY - 1)); rs[BATCH_SIZE - 1] = LEGENDARY;
+  const b = toBatch(rs); b.labels[BATCH_SIZE - 1].v = 0;
+  return b;
+}
+/** dev option: put a batch on the printer that is not one of the daily ones. the waiting
  *  batches and the day of the next free one stay as they are. false = finish the open batch first */
 export function extraBatch(show = false): boolean {
   if (printing()) return false;
-  S.batch = rollBatch(show ? SHOW_BATCH : BATCH);
-  if (show) S.batch.labels[SHOW_BATCH.length - 1].v = 0;
+  S.batch = show ? showBatch() : rollBatch();
   return true;
 }
 

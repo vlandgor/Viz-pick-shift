@@ -3,14 +3,17 @@
 A small daily card collecting game by Playcebo Games, made for coworkers: 2000s card packs, but
 with the labels you print for the produce cooler. In the app it is just called **Viz Pick**.
 
-- **Print.** One free batch of 5 labels a day, a random mix of all collections. The best one comes last. Missed days wait, up to
+- **Print.** One free batch of 5 labels a day, a random mix of all collections. Each label
+  rolls on its own (60% Common, 25% Uncommon, 12% Rare, 2.5% Epic, 0.5% Legendary), so the best one can
+  come out in any place. A batch is never all commons, and after 69 batches in a row without a legendary
+  the next one has one. Missed days wait, up to
   3 batches. Everything printed since the app was opened stays on screen as small labels, a row
   for each batch.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
   five colours. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
   double printed).
-- **Reprint.** Five spares of one colour go back in the printer and come out as one random label
-  a colour higher, inside one set. Five of the same label let you choose it, except for a legendary. The last
+- **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
+  higher, inside one set. It takes 5 commons, 5 uncommons, 8 rares or 10 epics. All of the same label let you choose it, except for a legendary. The last
   copy in the book can never go in.
 - **Swap.** Face to face, one spare for one spare. The phones scan each other's codes; there is
   no account and no server.
@@ -105,12 +108,15 @@ this repository. Its book is separate from the Dev app's; the two can swap label
 ## Dev options
 
 Both apps have them in the menu (☰). In Viz Pick they are hidden: tap the version line at the
-bottom of the menu 5 times to show them, and 5 times more to hide them.
+bottom of the menu 5 times and type the code to show them, and tap 5 times more to hide them. Only the
+code's SHA-256 is in the repo (`src/platform/dev.ts`). For a new code, put the output of
+`printf %s 'newcode' | sha256sum` there, in small letters.
 
 - *Unlock everything* shows a full book. It is only a view: nothing is added, the extra labels
   can't be swapped or reprinted, and switching it off brings the real book back.
-- *Get a regular pack* prints a batch on top of the daily ones, with the normal odds.
-- *Get a show pack* is the same, but the last label is always a legendary.
+- *Get a regular pack* prints a batch on top of the daily ones, with the normal odds. It counts
+  for the bad luck limit like a daily one.
+- *Get a show pack* has one legendary, always last. It leaves the bad luck limit alone.
 
 Labels from both packs are real and stay in the book. Neither uses up a waiting batch or moves the
 next free one.

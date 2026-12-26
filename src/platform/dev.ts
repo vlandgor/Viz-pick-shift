@@ -15,20 +15,34 @@ const BRANCH = String(import.meta.env.VITE_BRANCH || "");
 export const BUILD = IS_DEV ? ["Dev build", BRANCH, COMMIT].filter(Boolean).join(" · ") : "";
 
 // The dev options in the menu (unlock everything, extra packs). Always there in the Dev build.
-// In every other build they are hidden until the version line in the menu is tapped 5 times, and
-// 5 more taps hide them again.
-const KEY = "vizpick-dev", TAPS = 5;
+// In every other build they are hidden: 5 taps on the version line in the menu ask for a code, and
+// 5 more taps hide them again. Only the code's SHA-256 is here. That keeps coworkers out, not
+// someone who takes the app apart. (The key was "vizpick-dev" before there was a code.)
+const KEY = "vizpick-dev-code", TAPS = 5;
+const CODE_HASH = "4215e445c53417050739dfda79e27b94d0f166a74bf59c844cc9c031945f7c63";
 let shown = IS_DEV, taps = 0, lastTap = 0;
 try { shown ||= localStorage.getItem(KEY) === "1"; } catch (e) { /* private mode */ }
 export const devOptions = () => shown;
-/** the version line was tapped. true = the options just appeared or went away */
-export function versionTap(now = Date.now()): boolean {
-  if (IS_DEV) return false;
+/** the version line was tapped. "ask" = ask for the code, "hidden" = the options just went away */
+export function versionTap(now = Date.now()): "ask" | "hidden" | null {
+  if (IS_DEV) return null;
   taps = now - lastTap < 1500 ? taps + 1 : 1; lastTap = now;
-  if (taps < TAPS) return false;
-  taps = 0; shown = !shown;
-  try { localStorage.setItem(KEY, shown ? "1" : "0"); } catch (e) { /* private mode */ }
-  return true;
+  if (taps < TAPS) return null;
+  taps = 0;
+  if (!shown) return "ask";
+  setShown(false);
+  return "hidden";
+}
+function setShown(on: boolean) {
+  shown = on;
+  try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) { /* private mode */ }
+}
+/** the right code turns the options on. big and small letters are the same */
+export async function tryCode(code: string): Promise<boolean> {
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code.trim().toLowerCase()));
+  const ok = [...new Uint8Array(sum)].map(b => b.toString(16).padStart(2, "0")).join("") === CODE_HASH;
+  if (ok) setShown(true);
+  return ok;
 }
 
 // GitHub Pages lets browsers cache the page for up to 10 minutes, so a fresh deploy can
