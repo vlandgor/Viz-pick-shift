@@ -56,12 +56,12 @@ describe("reprint", () => {
     reprint(of(1, 5), 13); expect(S.offer).toBeNull();
   });
   it("stays inside one set", () => {
-    add(1, 4); add(31, 4);
-    expect(canAdd(of(1), { id: 31, v: 0 })).toBe(false);
-    expect(reprint([...of(1, 3), ...of(31, 2)])).toBeNull(); expect(canReprint(0)).toBe(false); expect(canReprint(1)).toBe(false);
-    add(31, 2); expect(canReprint(0)).toBe(false); expect(canReprint(1)).toBe(true); expect(fill(1, 0)).toEqual(of(31, 5));
-    expect(reprint(of(31, 5), 13)).toBeNull(); expect(reprint(of(31, 5), 43)!.c.id).toBe(43);
-    for (let k = 0; k < 40; k++) { add(61, 3); add(62, 4); const c = reprint([...of(61, 2), ...of(62, 3)])!.c; expect([setOf(c.id), def(c).r]).toEqual([2, 1]); }
+    add(1, 4); add(51, 4);
+    expect(canAdd(of(1), { id: 51, v: 0 })).toBe(false);
+    expect(reprint([...of(1, 3), ...of(51, 2)])).toBeNull(); expect(canReprint(0)).toBe(false); expect(canReprint(1)).toBe(false);
+    add(51, 2); expect(canReprint(0)).toBe(false); expect(canReprint(1)).toBe(true); expect(fill(1, 0)).toEqual(of(51, 5));
+    expect(reprint(of(51, 5), 13)).toBeNull(); expect(reprint(of(51, 5), 63)!.c.id).toBe(63);
+    for (let k = 0; k < 40; k++) { add(101, 3); add(102, 4); const c = reprint([...of(101, 2), ...of(102, 3)])!.c; expect([setOf(c.id), def(c).r]).toEqual([2, 1]); }
   });
   it("works with a book saved before reprinting existed", () => {
     const old = { v: 1, name: "Ana", pid: 5, start: 20000, lastDay: 20003, waiting: 0, batch: null, have: { 1: [6, 0, 0, 0, 0], 4: [1] }, offer: null, pending: null, closing: null, last: null, used: [], swaps: 2, finished: false };

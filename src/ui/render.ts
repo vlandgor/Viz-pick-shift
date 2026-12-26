@@ -21,10 +21,10 @@ const PRINTER = `<svg class="art" viewBox="0 0 130 110" aria-hidden="true"><circ
 const bar = (set: number) => `<div class="pb"><i style="width:${owned(set) / labelsOf(set).length * 100}%"></i></div>`;
 /** the main button of a screen: always at the bottom, also when the screen scrolls */
 export const foot = (inner: string) => `<i class="grow"></i><div class="foot">${inner}</div>`;
-const pill = (set: number) => S.done.includes(set) ? `<span class="pill gold">★ Finished</span>` : `<span class="pill">${owned(set)} of ${labelsOf(set).length}</span>`;
+const pill = (set: number) => S.done[set] ? `<span class="pill gold">★ ${owned(set) < labelsOf(set).length ? `${owned(set)} of ${labelsOf(set).length}` : "Finished"}</span>` : `<span class="pill">${owned(set)} of ${labelsOf(set).length}</span>`;
 /** one button for each set, with how much of it you have. act = what a tap does */
 const setPicker = (on: number, act: "pickSet" | "bookSet") => `<div class="sets" role="group" aria-label="Collection">${SETS.map((s, k) =>
-  `<button data-do="${act}" data-s="${k}" aria-pressed="${k === on}"><b>${s.short}</b><span>${S.done.includes(k) ? "★" : `${owned(k)}/${labelsOf(k).length}`}</span></button>`).join("")}</div>`;
+  `<button data-do="${act}" data-s="${k}" aria-pressed="${k === on}"><b>${s.short}</b><span>${S.done[k] && owned(k) === labelsOf(k).length ? "★" : `${owned(k)}/${labelsOf(k).length}`}</span></button>`).join("")}</div>`;
 
 function home() {
   const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount(), set = mid ? setOf(S.batch!.labels[0].id) : S.set;

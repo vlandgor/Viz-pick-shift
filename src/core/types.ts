@@ -38,6 +38,7 @@ export interface GameState {
   swaps: number;
   /** the set the next batch is printed from (index into SETS) */
   set: number;
-  /** the sets already celebrated as finished */
+  /** for each set, how many labels it had when you finished it (0 or empty = not yet), so a set
+   *  that grows can be finished again */
   done: number[];
 }

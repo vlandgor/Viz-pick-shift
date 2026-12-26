@@ -5,8 +5,8 @@ with the labels you print for the produce cooler. In the app it is just called *
 
 - **Print.** One free batch of 5 labels a day, from the collection you choose. The best one comes last. Missed days wait, up to
   3 batches.
-- **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy, with 30 labels each in five
-  colours. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
+- **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
+  five colours. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
   double printed).
 - **Reprint.** Five spares of one colour go back in the printer and come out as one random label
   a colour higher, inside one set. Five of the same label let you choose it, except for a legendary. The last
@@ -31,8 +31,8 @@ and the light moves with it. The numbers are in `src/ui/shine.ts` and the "shine
 
 Everything to tune is in `src/config/data.ts`: label names, pictures, odds and misprints. To
 rename a label, change its `n`. Never change or reuse an `id`, because saved books and swap codes
-point at it. A new set goes at the end of `SETS`, with its labels at the end of `LABELS`: 30 of them,
-12/8/5/3/2 by rarity. Ids stop at 255. A build that doesn't have a set yet refuses its swap codes.
+point at it. A new set goes at the end of `SETS`, with its labels at the end of `LABELS`. Each set has
+room for 50 ids, and ids stop at 255. The number of legendaries decides most how long a set takes. A build that doesn't have a set yet refuses its swap codes.
 
 ## How a swap works
 

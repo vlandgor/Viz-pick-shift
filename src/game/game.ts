@@ -32,7 +32,7 @@ export function loadState(saved: unknown): boolean {
   // a book from before there were several sets: it was all produce
   const old = g as GameState & { finished?: boolean };
   if (!SETS[g.set]) g.set = 0;
-  g.done ??= old.finished ? [0] : [];
+  g.done ??= old.finished ? [30] : [];
   delete old.finished;
   S = g; newDay(); hooks.changed();
   return true;
@@ -122,10 +122,12 @@ export function print(): Copy | null {
   return c;
 }
 
-/** the set whose last missing label has just arrived. each set is given once, else null */
+/** the set whose last missing label has just arrived. each set is given once (again if it has
+ *  grown since), else null */
 export function justFinished(): number | null {
-  const set = SETS.findIndex((_, s) => !S.done.includes(s) && owned(s) === BY_SET[s].length);
+  const set = SETS.findIndex((_, s) => S.done[s] !== BY_SET[s].length && owned(s) === BY_SET[s].length);
   if (set < 0) return null;
-  S.done.push(set); hooks.changed();
+  for (let s = 0; s < set; s++) S.done[s] ??= 0;
+  S.done[set] = BY_SET[set].length; hooks.changed();
   return set;
 }

@@ -5,12 +5,12 @@ import { S, addCopy, bookCopy, canGive, chooseSet, count, dayNo, def, extraBatch
 beforeEach(() => newGame("Vlad"));
 
 describe("the sets", () => {
-  it("have 30 labels each, with unique ids that fit in a swap code", () => {
-    expect(SETS.length).toBe(4); expect(LABELS.length).toBe(120);
-    expect(new Set(LABELS.map(l => l.id)).size).toBe(120); expect(new Set(LABELS.map(l => l.n)).size).toBe(120);
+  it("have unique ids that fit in a swap code", () => {
+    expect(SETS.length).toBe(4); expect(SETS.map((_, s) => labelsOf(s).length)).toEqual([40, 30, 20, 25]);
+    expect(new Set(LABELS.map(l => l.id)).size).toBe(LABELS.length); expect(new Set(LABELS.map(l => l.n)).size).toBe(LABELS.length);
     LABELS.forEach(l => { expect(l.id).toBeGreaterThan(0); expect(l.id).toBeLessThan(256); });
-    SETS.forEach((_, s) => expect(RAR.map((_, r) => labelsOf(s).filter(l => l.r === r).length)).toEqual([12, 8, 5, 3, 2]));
-    expect([1, 30, 31, 60, 61, 90, 91, 120].map(setOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect(SETS.map((_, s) => RAR.map((_, r) => labelsOf(s).filter(l => l.r === r).length))).toEqual([[18, 11, 6, 3, 2], [12, 8, 5, 3, 2], [8, 5, 4, 2, 1], [10, 6, 4, 3, 2]]);
+    expect([1, 40, 51, 80, 101, 120, 151, 175].map(setOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
   it("names fit the label", () => LABELS.forEach(l => expect(l.n.length).toBeLessThanOrEqual(13)));
   it("pictures fit the label and use known colours", () => {
@@ -61,7 +61,7 @@ describe("choosing a set", () => {
   it("a book from before there were sets keeps everything", () => {
     const old = { v: 1, name: "Ana", pid: 5, start: 20000, lastDay: 20003, waiting: 0, batch: null, have: { 1: [6], 30: [0, 1] }, offer: null, pending: null, closing: null, last: null, used: [], swaps: 2 };
     expect(loadState({ ...old, have: { ...old.have }, finished: true })).toBe(true);
-    expect([S.set, S.done, owned(0), spareCount(0), S.name]).toEqual([0, [0], 2, 5, "Ana"]);
+    expect([S.set, S.done, owned(0), spareCount(0), S.name]).toEqual([0, [30], 2, 5, "Ana"]);
     loadState({ ...old, finished: false }); expect(S.done).toEqual([]);
   });
 });
@@ -114,6 +114,10 @@ describe("book and spares", () => {
       rest.forEach(l => addCopy({ id: l.id, v: 0 })); expect(justFinished()).toBeNull();
       addCopy({ id: first.id, v: 0 }); expect(justFinished()).toBe(set); expect(justFinished()).toBeNull();
     });
+  });
+  it("a set that has grown can be finished again", () => {
+    S.done = [30]; labelsOf(0).slice(1).forEach(l => addCopy({ id: l.id, v: 0 })); expect(justFinished()).toBeNull();
+    addCopy({ id: 1, v: 0 }); expect(justFinished()).toBe(0); expect(justFinished()).toBeNull();
   });
   it("throws away a save from another version", () => expect(loadState({ v: 99 })).toBe(false));
 });
