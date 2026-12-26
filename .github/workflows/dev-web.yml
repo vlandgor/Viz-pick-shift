@@ -1,7 +1,7 @@
 # Deploys the dev channel of the game to GitHub Pages on every merge (push) to main:
 # https://vlandgor.github.io/Viz-pick-shift/
 #
-# The "Viz Pick Shift Dev" Android app (android.yml) loads this page, so it always runs the
+# The "Viz Pick Dev" Android app (android.yml) loads this page, so it always runs the
 # newest main. The dev channel shows its branch and commit under the title. To put another
 # branch on Dev for testing, run this workflow by hand (Actions -> Dev web build -> Run
 # workflow) and pick the branch; the next merge to main puts main back.
@@ -54,7 +54,7 @@ jobs:
 
       # downloads from a private repo's release need a GitHub login. The page is public:
       # carrying the APK here lets anyone with the link install the app
-      - name: Add the Viz Pick Shift Dev APK to the page
+      - name: Add the Viz Pick Dev APK to the page
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download dev --repo "$GITHUB_REPOSITORY" --pattern viz-pick-shift-dev.apk --dir dist

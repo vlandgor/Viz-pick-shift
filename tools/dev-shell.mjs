@@ -1,4 +1,4 @@
-// Prepares the "Viz Pick Shift Dev" Android build (the `dev` build type in android/app/build.gradle).
+// Prepares the "Viz Pick Dev" Android build (the `dev` build type in android/app/build.gradle).
 //
 // The dev app doesn't play the game bundled inside it: it loads the latest build from GitHub
 // Pages, which the "Dev web build" workflow redeploys on every merge to main. Run this after
@@ -31,4 +31,4 @@ mkdirSync(join(out, "public"), { recursive: true });
 writeFileSync(join(out, "capacitor.config.json"), JSON.stringify(config, null, "\t") + "\n");
 writeFileSync(join(out, "public/offline.html"),
   readFileSync(join(root, "tools/dev-offline.html"), "utf8").replaceAll("__DEV_URL__", url));
-console.log(`Viz Pick Shift Dev will load ${url}`);
+console.log(`Viz Pick Dev will load ${url}`);

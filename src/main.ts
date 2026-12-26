@@ -15,12 +15,13 @@ import { inIosBrowser } from "./platform/ios";
 import { initNative } from "./platform/native";
 import { initInput } from "./ui/input";
 import { render } from "./ui/render";
+import { initTilt } from "./ui/shine";
 import { askInstall, askName } from "./ui/screens";
 
 // redraw and save after every change
 hooks.changed = () => { saveGame(S); render(); };
 
-initInput(); initNative();
+initInput(); initTilt(); initNative();
 if (!loadState(loadGame())) newGame();
 if (!S.name) { if (inIosBrowser()) askInstall(true); else askName(true); }
 initDev();

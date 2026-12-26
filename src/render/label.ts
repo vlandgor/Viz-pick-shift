@@ -6,15 +6,16 @@ import { def } from "../game/game";
 
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
 
-/** a picture label. ghost = the grey shape in the book for one you are missing */
+/** a picture label: only the picture, its background is the paper (see paper()).
+ *  ghost = the grey shape in the book for one you are missing */
 function picture(l: LabelDef, ghost: boolean) {
   const rows = l.art!, h = rows.length, w = Math.max(...rows.map(r => r.length));
   const ox = 1 + Math.floor((19 - w) / 2), oy = 1 + Math.floor((8 - h) / 2);
   let px = "";
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch !== "." && PALETTE[ch]) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
+    if (PALETTE[ch] && !(ghost && ch === "w")) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
   }));
-  return svg(`<rect width="21" height="10" fill="${ghost ? "#eef1f5" : RAR[l.r].c + "2e"}"/>${px}`);
+  return svg((ghost ? `<rect width="21" height="10" fill="#eef1f5"/>` : "") + px);
 }
 /** the two-block code, always the same for the same label */
 function blocks(l: LabelDef, ghost: boolean) {
@@ -32,8 +33,16 @@ function blocks(l: LabelDef, ghost: boolean) {
 }
 const code = (l: LabelDef, ghost = false) => l.art ? picture(l, ghost) : blocks(l, ghost);
 
+/** what a picture is printed on: gloss for Rare, hologram for Epic, hologram and gold for
+ *  Legendary. ui/shine.ts paints the canvas */
+const paper = (l: LabelDef) => l.r < 3 ? "" : `<canvas class="foil"${l.r === 4 ? ` data-gold="1"` : ""}></canvas>`;
+
 /** the print itself, inside a box that crops it. a misprint is a class on the box */
-const ink = (l: LabelDef, v: number) => `<div class="ink v${v}">${code(l)}${v === 4 ? `<div class="twice">${code(l)}</div>` : ""}</div>`;
+function ink(l: LabelDef, v: number) {
+  const print = code(l) + (v === 4 ? `<div class="twice">${code(l)}</div>` : "");
+  if (!l.art) return `<div class="ink v${v}">${print}</div>`;
+  return `<div class="ink shiny v${v}">${paper(l)}<div class="shade" aria-hidden="true">${code(l)}</div><div class="pic">${print}</div><i class="glint"></i></div>`;
+}
 
 const no = (l: LabelDef) => String(LABELS.indexOf(l) + 1).padStart(2, "0");
 export const copyName = (c: Copy) => def(c).n + (c.v ? ` (${MISPRINTS[c.v].toLowerCase()})` : "");
@@ -41,7 +50,7 @@ export const copyName = (c: Copy) => def(c).n + (c.v ? ` (${MISPRINTS[c.v].toLow
 /** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in a deal, "sm" on offer */
 export function labelHTML(c: Copy, size = "") {
   const l = def(c);
-  return `<div class="lab ${size}" style="--r:${RAR[l.r].c};${fit(l.n)}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
+  return `<div class="lab r${l.r} ${size}" style="--r:${RAR[l.r].c};${fit(l.n)}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
  <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SET_NAME}</span><span>No. ${no(l)} / ${LABELS.length}</span></div></div>`;
 }
 
@@ -56,5 +65,5 @@ const fit = (n: string) => {
 /** a label in the book or in a list of spares. c = null for a missing one, n = number in the corner */
 export function miniHTML(l: LabelDef, c: Copy | null, n: number, attrs: string, cls = "") {
   const what = c ? `${copyName(c)}, ${RAR[l.r].n}${n > 1 ? `, ${n} copies` : ""}` : `${l.n}, missing`;
-  return `<button class="mi ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${n > 1 ? `<i>×${n}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
+  return `<button class="mi r${l.r} ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${n > 1 ? `<i>×${n}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
 }

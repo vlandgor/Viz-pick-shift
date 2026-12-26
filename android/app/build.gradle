@@ -25,7 +25,7 @@ android {
         }
     }
     signingConfigs {
-        // a fixed key for Viz Pick Shift Dev only, committed on purpose: every dev APK gets the
+        // a fixed key for Viz Pick Dev only, committed on purpose: every dev APK gets the
         // same signature, so a new one installs over the old one and keeps the player's book.
         // never use it for a store build
         devKey {
@@ -53,7 +53,7 @@ android {
                 signingConfig signingConfigs.release
             }
         }
-        // "Viz Pick Shift Dev": installs next to the real app and loads the game from GitHub Pages,
+        // "Viz Pick Dev": installs next to the real app and loads the game from GitHub Pages,
         // so every merge to main reaches the phone the next time the app opens.
         // Its own files live in src/dev/; tools/dev-shell.mjs writes its Capacitor config.
         dev {
@@ -61,7 +61,7 @@ android {
             applicationIdSuffix ".dev"
             versionNameSuffix "-dev"
             debuggable true                       // chrome://inspect works on the WebView
-            manifestPlaceholders = [appLabel: "Viz Pick Shift Dev"]
+            manifestPlaceholders = [appLabel: "Viz Pick Dev"]
             // the same committed key on every build, so a new dev APK installs over the old one
             signingConfig signingConfigs.devKey
             matchingFallbacks = ["release"]
