@@ -69,7 +69,7 @@ The camera only works on `localhost` or over https.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The page: header, the four tabs (Home, Print, Book, Swap), the panel, the reveal and the scanner. |
+| `index.html` | The page: header, the five tabs (Home, Print, Book, Reprint, Swap), the panel, the reveal and the scanner. |
 | `src/main.ts` | Boot: fonts, styles, the save, the new-day check. |
 | `src/config/data.ts` | Every tunable: labels, pictures, odds, misprints. |
 | `src/core/` | Data types and small helpers. |

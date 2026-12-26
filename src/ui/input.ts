@@ -5,8 +5,8 @@ import { $, esc } from "../core/util";
 import { S, batchChance, chooseSet, count, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
 import { devOptions, tryCode, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
-import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setSide, setWanted, wanted } from "./render";
-import { resetReprint, runReprint, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
+import { type Filter, batchDone, bookPage, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
+import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, openLabel, openMenu, plainSpare, reveal, show, showFinished, stick, toast } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
@@ -36,7 +36,7 @@ function printNext() {
 function runReprintNow() {
   const res = runReprint(); render(); if (!res) return;
   const { c, isNew } = res, r = def(c).r;
-  $("print").scrollTop = 0; sfx.print();
+  $("reprint").scrollTop = 0; sfx.print();
   if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, `Made from ${REPRINT_COST[r - 1]} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
   else setTimeout(() => landed(isNew, r), 800);
 }
@@ -61,7 +61,7 @@ function got(c: Copy, from: string, note = "Swap done. Nice trade!") {
 /** dev options: a pack on top of the daily ones */
 function extraPack(legendary: boolean) {
   if (!devOptions() || Date.now() < quiet) return;
-  const ok = extraBatch(legendary); setSide("batch"); show("print");
+  const ok = extraBatch(legendary); show("print");
   if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then get another pack."); }
 }
 
@@ -72,8 +72,8 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: () => { setSound(!soundOn()); sfx.tap(); openMenu(); },
   buzz: () => { setBuzz(!buzzOn()); buzz("label"); openMenu(); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setSide("batch"); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
-  printFirst: () => { setSide("batch"); show("print"); ACTIONS.print($("print")); },
+  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
+  printFirst: () => { show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
   version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else openMenu(); } },
   unlock: () => { S.unlocked = !S.unlocked; hooks.changed(); openMenu(); },
@@ -83,8 +83,9 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   pickSet: b => { resetReprint(); chooseSet(+b.dataset.s!); },
   bookSet: b => { setPage(+b.dataset.s!); render(); },
   openBook: b => { setPage(+b.dataset.s!); show("book"); $("book").scrollTop = 0; },
-  side: b => { setSide(b.dataset.s as "batch" | "reprint"); render(); $("print").scrollTop = 0; },
-  toReprint: () => { resetReprint(); chooseSet(bookPage()); setSide("reprint"); show("print"); },
+  toReprint: () => { resetReprint(); chooseSet(bookPage()); show("reprint"); },
+  reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
+  reBack: () => { reprintBack(); render(); },
   reAdd: b => { trayAdd({ id: +b.dataset.id!, v: +b.dataset.v! }); sfx.slip(); render(); },
   reOut: b => { sfx.slip(); trayRemove(+b.dataset.k!); render(); },
   reFill: b => { sfx.slip(); if (!trayFill(+b.dataset.r!)) toast("Misprints only go in if you tap them."); render(); },
