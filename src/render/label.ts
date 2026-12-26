@@ -71,8 +71,8 @@ const em = (s: string) => [...s].reduce((a, ch) => a + (ch === " " ? .25 : /[MW]
 const fit = (n: string) => `--w:${em(n).toFixed(2)}`;
 
 /** a label in the book or in a list of spares. c = null for a missing one, extra = how
- *  many spares, shown in the corner */
-export function miniHTML(l: LabelDef, c: Copy | null, extra: number, attrs: string, cls = "") {
-  const what = c ? `${copyName(c)}, ${RAR[l.r].n}${extra > 0 ? `, ${plural(extra, "spare")}` : ""}` : `${l.n}, missing`;
-  return `<button class="mi r${l.r} ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
+ *  many spares, shown in the corner. isNew = a "New" tag there instead */
+export function miniHTML(l: LabelDef, c: Copy | null, extra: number, attrs: string, cls = "", isNew = false) {
+  const what = c ? `${copyName(c)}, ${RAR[l.r].n}${extra > 0 ? `, ${plural(extra, "spare")}` : ""}${isNew ? ", new" : ""}` : `${l.n}, missing`;
+  return `<button class="mi r${l.r} ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : isNew ? `<i class="n">New</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
 }

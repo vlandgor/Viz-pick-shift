@@ -45,6 +45,11 @@ export function newDay(t = today()): boolean {
   S.waiting = Math.min(MAX_WAITING, S.waiting + t - S.lastDay); S.lastDay = t;
   return S.waiting > before;
 }
+/** minutes until the next free batch, at the player's midnight. 1 at the least */
+export function nextBatchIn(d = new Date()): number {
+  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1 + S.lastDay - today(d));
+  return Math.max(1, Math.ceil((end.getTime() - d.getTime()) / 6e4));
+}
 export const dayNo = () => Math.max(1, S.lastDay - S.start + 1);
 
 // ---- labels you own ----

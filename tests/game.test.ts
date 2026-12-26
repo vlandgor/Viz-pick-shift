@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, ODDS, PALETTE, RAR, SETS } from "../src/config/data";
-import { S, addCopy, batchChance, bookCopy, canGive, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
+import { S, addCopy, batchChance, bookCopy, canGive, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -157,6 +157,13 @@ describe("days", () => {
   });
   it("a new day starts at local midnight", () => {
     expect(today(new Date(2026, 11, 23, 0, 1)) - today(new Date(2026, 11, 22, 23, 59))).toBe(1);
+  });
+  it("counts the minutes to the next batch", () => {
+    S.lastDay = today(new Date(2026, 11, 26, 12));
+    expect(nextBatchIn(new Date(2026, 11, 26, 11, 39))).toBe(12 * 60 + 21);
+    expect(nextBatchIn(new Date(2026, 11, 26, 23, 59, 40))).toBe(1);
+    // the clock was set back a day: the next batch is a day further
+    expect(nextBatchIn(new Date(2026, 11, 25, 23, 0))).toBe(25 * 60);
   });
 });
 

@@ -3,7 +3,7 @@ import qrcode from "qrcode-generator";
 import { BATCH_SIZE, LABELS, MISPRINTS, RAR, SETS } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, count, dayNo, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
+import { S, bookCopy, count, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
@@ -68,17 +68,29 @@ function track(b: Batch) {
 const rows = (bs: Batch[], cls: (b: Batch, k: number) => string, hide?: Batch) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
   k < b.out && !(b === hide && k === b.out - 1) ? miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
 export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
+/** how long until the next free batch, for the printer's screen */
+const countdown = () => { const m = nextBatchIn(), h = Math.floor(m / 60); return `${h ? `${h} h ` : ""}${m % 60} min`; };
+/** the countdown moves on while the screen is open. cheaper than a redraw */
+export function tick() { const el = document.getElementById("next"); if (el) el.textContent = countdown(); }
+/** the printer when it is idle: its screen says what comes next */
+const idlePrinter = () => `<div class="mach scr"><div class="lcd">${S.waiting
+  ? `<small>Ready to print</small><b>${plural(S.waiting, "batch", "batches")} waiting</b>`
+  : `<small>Next batch in</small><b id="next">${countdown()}</b>`}</div><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
+/** everything printed in a row, bigger: three across for one batch, four for more */
+const gotLabels = (bs: Batch[]) => `<div class="got ${bs.length > 1 ? "many" : ""}">${bs.flatMap(b => b.labels.map((c, k) =>
+  miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, "", b.isNew[k]))).join("")}</div>`;
 function print() {
   const b = S.batch;
   if (!b || (!printing() && !live)) {
     // nothing on the printer: what the last batch gave, and what comes next
-    const fresh = b ? b.isNew.filter(Boolean).length : 0, sp = spareCount();
-    const got = b ? `<h1>Batch printed</h1><p class="sub">${[[fresh, "new label"] as const, [b.labels.length - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
- ${rows(run[0] === b ? run : [b], (x, k) => x.isNew[k] ? "fresh" : "")}`
+    const bs = !b ? [] : run[0] === b ? run : [b], sp = spareCount();
+    const all = bs.reduce((a, x) => a + x.labels.length, 0), fresh = bs.reduce((a, x) => a + x.isNew.filter(Boolean).length, 0);
+    const got = b ? `<h1>${bs.length > 1 ? `${bs.length} batches` : "Batch"} printed</h1><p class="sub">${[[fresh, "new label"] as const, [all - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
+ ${gotLabels(bs)}`
       : `<h1>Today's batch</h1><p class="sub">${BATCH_SIZE} random labels, in any order</p>`;
-    return `${PRINTER_TOP}<div class="after">${got}</div>${foot(S.waiting
+    return `${idlePrinter()}<div class="after">${got}</div>${foot(S.waiting
       ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
-      : `<p class="sub">Next batch at midnight.</p><div class="bt">${sp
+      : `<div class="bt">${sp
         ? `<button data-tab="book">Open book</button><button class="pri" data-tab="swap">Swap spares</button>`
         : `<button data-tab="swap">Swap spares</button><button class="pri" data-tab="book">Open book</button>`}</div>`)}`;
   }

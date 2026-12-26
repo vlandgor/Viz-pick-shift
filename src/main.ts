@@ -14,7 +14,7 @@ import { initDev } from "./platform/dev";
 import { inIosBrowser } from "./platform/ios";
 import { initNative } from "./platform/native";
 import { initInput } from "./ui/input";
-import { render } from "./ui/render";
+import { render, tick } from "./ui/render";
 import { initTilt } from "./ui/shine";
 import { askInstall, askName } from "./ui/screens";
 
@@ -27,6 +27,6 @@ if (!S.name) { if (inIosBrowser()) askInstall(true); else askName(true); }
 initDev();
 
 // a new day can start while the app is open or in the background
-const checkDay = () => { const d = S.lastDay; newDay(); if (S.lastDay !== d) hooks.changed(); };
+const checkDay = () => { const d = S.lastDay; newDay(); if (S.lastDay !== d) hooks.changed(); else tick(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
 setInterval(checkDay, 30000);
