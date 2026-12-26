@@ -160,7 +160,7 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
 
       # signed: straight onto the download page. unsigned: left on the release as
-      # viz-pick-unsigned.apk, to be signed with the production key and added as viz-pick.apk
+      # viz-pick-unsigned.apk, to be signed with the production key and committed as release/viz-pick.apk
       - name: Publish Viz Pick
         if: github.event_name == 'workflow_dispatch' && inputs.publish
         env:
