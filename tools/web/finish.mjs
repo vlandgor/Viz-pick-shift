@@ -8,7 +8,9 @@ const PATH = '/Viz-pick-shift/web/';   // where GitHub Pages serves it
 // an id is read from the root of the address, not from this folder. It has to differ from the Dev
 // page's, or a phone takes the two for one app. Never change it: installed apps would lose track.
 const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
-Object.assign(manifest, { name: NAME, short_name: NAME, id: PATH });
+// theme_color is white because Android paints the phone's own button bar with it, and that sits under
+// the white tabs. The blue status bar on top comes from the theme-color tag in index.html.
+Object.assign(manifest, { name: NAME, short_name: NAME, id: PATH, theme_color: '#ffffff' });
 // "maskable" lets Android fill its icon shape with the blue, without a white edge
 manifest.icons = manifest.icons.flatMap(i => [i, { ...i, purpose: 'maskable' }]);
 writeFileSync('dist/manifest.webmanifest', JSON.stringify(manifest, null, 2));
