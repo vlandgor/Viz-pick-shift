@@ -1,6 +1,6 @@
 {
   "appId": "com.playcebo.vizpickshift",
-  "appName": "Viz Pick Shift",
+  "appName": "Viz Pick",
   "webDir": "dist",
   "android": {
     "backgroundColor": "#0053e2"

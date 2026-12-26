@@ -9,6 +9,9 @@
 # The page also carries the app's APK, taken from the `dev` pre-release (android.yml):
 # https://vlandgor.github.io/Viz-pick-shift/viz-pick-shift-dev.apk
 #
+# and the production app, Viz Pick, from the `prod` pre-release:
+# https://vlandgor.github.io/Viz-pick-shift/viz-pick.apk
+#
 # One-time setup: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
 name: Dev web build
 
@@ -55,6 +58,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download dev --repo "$GITHUB_REPOSITORY" --pattern viz-pick-shift-dev.apk --dir dist
+
+      - name: Add the Viz Pick APK to the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view prod --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx viz-pick.apk; then
+            gh release download prod --repo "$GITHUB_REPOSITORY" --pattern viz-pick.apk --dir dist
+          else
+            echo "::notice title=Viz Pick::No production APK published yet"
+          fi
 
       - uses: actions/configure-pages@v5
 
