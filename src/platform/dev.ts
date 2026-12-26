@@ -2,7 +2,7 @@ import { busy } from "../ui/screens";
 import { appPlugin } from "./native";
 
 // ---------------------------------------------------------------------------
-// DEV CHANNEL — the build on GitHub Pages that the "Viz Pick Shift Dev" app loads. The
+// DEV CHANNEL — the build on GitHub Pages that the "Viz Pick Dev" app loads. The
 // "Dev web build" workflow builds it on every merge to main, with VITE_CHANNEL=dev,
 // VITE_COMMIT=<sha> and VITE_BRANCH=<branch>.
 // Every other build (the Play app, npm run dev) leaves IS_DEV false and only the menu's

@@ -9,6 +9,7 @@ import { copyName, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
 import { reprintOut, reprintView } from "./reprint";
 import { type Tab, tab } from "./screens";
+import { shine } from "./shine";
 
 const icon = (d: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const CRATE = icon('<path d="M3.500 7h17v12h-17zM3.500 11h17M3.500 15h17M8 7v12M16 7v12"/>');
@@ -136,7 +137,7 @@ function swap() {
 const DRAW: Record<Tab, () => string> = { home, print, book, swap };
 const TITLE: Record<Tab, string> = { home: "Viz Pick", print: "Print", book: "Book", swap: "Swap" };
 export function render() {
-  $(tab).innerHTML = DRAW[tab]();
+  $(tab).innerHTML = DRAW[tab](); shine($(tab));
   $("title").textContent = TITLE[tab];
   $("printN").hidden = !S.waiting; $("printN").textContent = String(S.waiting);
 }

@@ -9,6 +9,7 @@ import { S, bookCopy, canGive, count, def, dayNo, labelOf, collected } from "../
 import { copyName, labelHTML } from "../render/label";
 import { render } from "./render";
 import { stopScan } from "./scan";
+import { present } from "./shine";
 import { sfx, soundOn } from "./sound";
 
 export type Tab = "home" | "print" | "book" | "swap";
@@ -104,8 +105,9 @@ export function openLabel(id: number) {
     return;
   }
   const n = count(id);
-  openSheet(`<div class="cen">${labelHTML(c, "md")}<p>${n > 1 ? `In your book, plus ${plural(n - 1, "spare")}.` : "In your book. No spares."}</p></div>
+  openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${n > 1 ? `In your book, plus ${plural(n - 1, "spare")}.` : "In your book. No spares."}</p></div>
  <div class="bt"><button data-do="close">Close</button>${n > 1 ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
+  present($("sheet"), 250);
 }
 /** the copy to offer for a label: a plain one before a misprint */
 export function plainSpare(id: number): Copy | null {
@@ -116,12 +118,12 @@ export function plainSpare(id: number): Copy | null {
 /** the big dark blue moment: a great label, or one you just got in a swap */
 export function reveal(c: Copy, small: string, isNew: boolean, note: string, then?: () => void, chime = () => sfx.rare(def(c).r)) {
   const r = def(c).r;
-  $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl")}</div>
+  $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo tilt" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl")}</div>
  <div class="new">${isNew ? "✓ New for your book" : "You already have this one"}</div><p class="odd">${note}</p><i class="grow"></i>
  <button data-do="stick">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
   $("reveal").setAttribute("aria-label", copyName(c));
   afterReveal = then ?? null;
-  $("reveal").classList.add("on"); chime();
+  $("reveal").classList.add("on"); present($("reveal"), 500); chime();
 }
 export function showFinished() {
   $("reveal").innerHTML = `<p>All ${LABELS.length} labels</p><h1>Set finished!</h1><div class="medal" aria-hidden="true">★</div>

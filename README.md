@@ -20,6 +20,13 @@ It is not a work app: it uses no company name, logo or real label data.
 Written in TypeScript and built with Vite, the same stack as Cube Climb. No framework: the
 screens are plain HTML and CSS, redrawn from the game state after every change.
 
+## Shine and tilt
+
+Rare labels are glossy, Epic ones are a hologram, Legendary ones a hologram in a gold frame. In the
+big reveal, and when a label is opened from the book, it leans up to 12 degrees towards a finger
+and the light moves with it. The numbers are in `src/ui/shine.ts` and the "shine" part of
+`src/styles/app.css`.
+
 ## Changing the labels
 
 Everything to tune is in `src/config/data.ts`: label names, pictures, odds and misprints. To
@@ -64,7 +71,7 @@ The camera only works on `localhost` or over https.
 | `src/game/reprint.ts` | Reprinting spares into a better label. No DOM. |
 | `src/game/swap.ts` | The swap codes and the steps of a swap. No DOM. |
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
-| `src/ui/` | Drawing the tabs, taps, panels and reveals, the QR scanner, sounds. |
+| `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds. |
 | `src/storage/` | The save (the whole game) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, the dev channel, and the iPhone Home Screen check. |
 | `src/styles/app.css` | The look. Light only. |
@@ -105,9 +112,9 @@ bottom of the menu 5 times to show them, and 5 times more to hide them.
 Labels from both packs are real and stay in the book. Neither uses up a waiting batch or moves the
 next free one.
 
-## Viz Pick Shift Dev
+## Viz Pick Dev
 
-A test app for your phone. It's named **Viz Pick Shift Dev** (`com.playcebo.vizpickshift.dev`),
+A test app for your phone. It's named **Viz Pick Dev** (`com.playcebo.vizpickshift.dev`),
 so it installs alongside the real app. Instead of a bundled copy of the game it loads the
 newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
 
