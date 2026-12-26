@@ -1,7 +1,7 @@
 // Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
 import { MISPRINTS, PALETTE, RAR, SETS } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
-import { rng } from "../core/util";
+import { plural, rng } from "../core/util";
 import { def, labelsOf, setOf } from "../game/game";
 
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
@@ -17,19 +17,24 @@ function picture(l: LabelDef, ghost: boolean) {
   }));
   return svg((ghost ? `<rect width="21" height="10" fill="#eef1f5"/>` : "") + px);
 }
-/** the two-block code, always the same for the same label */
-function blocks(l: LabelDef, ghost: boolean) {
-  const R = rng(l.id * 7919 + 31); let out = "";
-  [0, 11].forEach(ox => {
-    out += `<rect x="${ox}" width="10" height="10" fill="${ghost ? "#e6eaf0" : RAR[l.r].c}"/>`;
-    const on = new Set<string>(); let x = Math.floor(R() * 8), y = Math.floor(R() * 8);
-    for (let k = 0; k < 22; k++) {
-      on.add(x + "," + y); const d = Math.floor(R() * 4);
-      x = Math.min(7, Math.max(0, x + [1, -1, 0, 0][d])); y = Math.min(7, Math.max(0, y + [0, 0, 1, -1][d]));
-    }
-    if (!ghost) on.forEach(k => { const [a, b] = k.split(","); out += `<rect x="${ox + 1 + +a}" y="${1 + +b}" width="1" height="1" fill="#fff"/>`; });
+/** which squares of the two blocks are white: 6 by 6 inside a dark edge, like the printed ones,
+ *  about half of them. always the same for the same label */
+export function cells(id: number): boolean[][] {
+  const R = rng(id * 7919 + 31); R();
+  return [0, 1].map(() => {
+    const order = Array.from({ length: 36 }, (_, k) => ({ k, at: R() })).sort((a, b) => a.at - b.at), n = 15 + Math.floor(R() * 5);
+    const on = Array<boolean>(36).fill(false); order.slice(0, n).forEach(o => { on[o.k] = true; });
+    return on;
   });
-  return svg(out);
+}
+/** the two-block code */
+function blocks(l: LabelDef, ghost: boolean) {
+  const Q = 1.25;
+  return svg(cells(l.id).map((on, b) => {
+    const ox = b * 11; let d = "";
+    if (!ghost) on.forEach((w, k) => { if (w) d += `M${ox + Q * (1 + k % 6)} ${Q * (1 + Math.floor(k / 6))}h${Q}v${Q}h-${Q}z`; });
+    return `<rect x="${ox}" width="10" height="10" fill="${ghost ? "#e6eaf0" : RAR[l.r].c}"/>${d ? `<path fill="#fff" d="${d}"/>` : ""}`;
+  }).join(""));
 }
 const code = (l: LabelDef, ghost = false) => l.art ? picture(l, ghost) : blocks(l, ghost);
 
@@ -63,8 +68,9 @@ const fit = (n: string) => {
   return `--w:${em(n).toFixed(2)};--ww:${two.toFixed(2)}`;
 };
 
-/** a label in the book or in a list of spares. c = null for a missing one, n = number in the corner */
-export function miniHTML(l: LabelDef, c: Copy | null, n: number, attrs: string, cls = "") {
-  const what = c ? `${copyName(c)}, ${RAR[l.r].n}${n > 1 ? `, ${n} copies` : ""}` : `${l.n}, missing`;
-  return `<button class="mi r${l.r} ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${n > 1 ? `<i>×${n}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
+/** a label in the book or in a list of spares. c = null for a missing one, extra = how
+ *  many spares, shown in the corner */
+export function miniHTML(l: LabelDef, c: Copy | null, extra: number, attrs: string, cls = "") {
+  const what = c ? `${copyName(c)}, ${RAR[l.r].n}${extra > 0 ? `, ${plural(extra, "spare")}` : ""}` : `${l.n}, missing`;
+  return `<button class="mi r${l.r} ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
 }

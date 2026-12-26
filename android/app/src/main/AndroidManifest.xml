@@ -39,6 +39,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- a light tap when a label comes out. without it the web view ignores navigator.vibrate -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- scanning a coworker's swap code. a code can also be typed, so the camera is optional -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
