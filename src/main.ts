@@ -25,7 +25,7 @@ hooks.changed = () => { saveCopy(S.name ? S : null); render(); };
 
 initInput(); initTilt(); initNative();
 setState(loadCopy() ?? blank());
-void signedIn().then(on => { if (on) void refresh(); else if (["ios", "inapp"].includes(installWay()!)) askInstall(true); else welcome(); });
+void signedIn().then(on => { if (on) void refresh(); else if (["ios", "chrome"].includes(installWay()!)) askInstall(true); else welcome(); });
 initSync(); initDev(); initWeb();
 
 // a new day can start while the app is open. the server gives the new batch
