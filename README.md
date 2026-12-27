@@ -6,14 +6,17 @@ with the labels you print for the produce cooler. In the app it is just called *
 - **Print.** One free batch of 5 labels a day, a random mix of all collections. Each label
   rolls on its own (60% Common, 25% Uncommon, 12% Rare, 2.5% Epic, 0.5% Legendary), so the best one can
   come out in any place. A batch is never all commons, and after 69 batches in a row without a legendary
-  the next one has one. Missed days wait, up to
-  3 batches. Everything printed since the app was opened stays on screen as small labels, a row
+  the next one has one. A new book starts with 3 batches
+  (starting over gives no new ones), and batches that are not printed wait, up to 5. Everything printed since the app was opened stays on screen as small labels, a row
   for each batch.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
-  five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
-  double printed).
+  five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares.
+- **Specials.** Very rarely the printer goes wrong and the label is one of a kind: a double print, a bad
+  cut, a negative, or a twin with the same block on both sides. It is a secret: the game never shows
+  the odds or the kinds. The first one adds a Specials page to the menu. In the book it fills the
+  place of the ordinary label.
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
-  higher, of any set. It takes 7 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
+  higher, of any set. It takes 5 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
   copy in the book can never go in.
 - **Swap.** Face to face, one spare for one spare. One phone scans the other's code, both say yes, and
   the server changes both books at once.
@@ -26,7 +29,8 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 
 ## Shine and tilt
 
-Rare labels are glossy, Epic ones are a hologram, Legendary ones a hologram in a gold frame. In the
+Rare pictures are printed in blue ink on plain paper, Epic ones in full color on glossy purple, and
+Legendary ones on a hologram in a gold frame. In the
 big reveal (blue and gold for a Legendary, purple for an Epic), and when a label is opened from the book, it leans up to 12 degrees towards a finger
 and the light moves with it. Labels never move by themselves; only
 closing the big reveal sends one off to its tab. The numbers are in `src/ui/shine.ts` and the "shine" part of
@@ -34,10 +38,18 @@ closing the big reveal sends one off to its tab. The numbers are in `src/ui/shin
 
 ## Changing the labels
 
-Everything to tune is in `src/config/data.ts`: label names, pictures, odds and misprints. To
+Everything to tune is in `src/config/data.ts`: label names, pictures, odds and special prints. To
 rename a label, change its `n`. Never change or reuse an `id`, because saved books
 point at it. A new set goes at the end of `SETS`, with its labels at the end of `LABELS`. Each set has
 room for 50 ids, and ids stop at 255. The number of legendaries decides most how long a set takes.
+
+## Special prints
+
+`PRINTS` in `src/config/data.ts` has the odds: about 1 label in 100 is special, by pure luck, with no
+limit on bad luck. Books hold the place in that list, so never move or remove an entry.
+Faded and crooked labels are not printed any more, but whoever has one keeps it. Special labels are
+not spares: they can't be reprinted, and are offered for a swap from the Specials page only. On the
+server `game.finds` has one row for each special copy: that is the page.
 
 ## The server
 
@@ -91,13 +103,13 @@ The camera only works on `localhost` or over https.
 |---|---|
 | `index.html` | The page: header, the five tabs (Home, Print, Book, Reprint, Swap), the panel, the reveal and the scanner. |
 | `src/main.ts` | Boot: fonts, styles, the sign-in, the new-day check. |
-| `src/config/data.ts` | Every tunable: labels, pictures, odds, misprints. |
+| `src/config/data.ts` | Every tunable: labels, pictures, odds, special prints. |
 | `src/core/` | Data types and small helpers. |
 | `src/net/api.ts` | Talking to the server. |
 | `src/game/game.ts` | The book on this phone, as the server sent it. No DOM. |
 | `src/game/reprint.ts` | Picking the spares for a reprint. No DOM. |
 | `src/game/swap.ts` | Reading and writing swap codes. No DOM. |
-| `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
+| `src/render/label.ts` | Drawing labels: the two-block code, pictures, special prints. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds, vibration. |
 | `src/storage/` | The last state from the server, in localStorage, for the book without internet. |
 | `src/platform/` | Capacitor glue: the Android back button, the dev channel, the iPhone Home Screen check, and Viz Pick Web. |
@@ -139,8 +151,9 @@ code's SHA-256 is in the repo (`src/platform/dev.ts` on `main`; Viz Pick Web's i
 - *Get a regular pack* prints a batch on top of the daily ones, with the normal odds. It counts
   for the bad luck limit like a daily one.
 - *Get a show pack* has one legendary, always last. It leaves the bad luck limit alone.
+- *Get a special pack* has at least one special label, in any place. It leaves the limit alone too.
 
-Labels from both packs are real and stay in the book. Neither uses up a waiting batch or moves the
+Labels from these packs are real and stay in the book. None of them uses up a waiting batch or moves the
 next free one.
 
 ## Viz Pick Web

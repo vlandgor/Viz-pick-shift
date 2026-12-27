@@ -71,6 +71,14 @@ export const sfx = {
     for (let k = 0; k < 9; k++) paper(k % 2 ? 1500 : 1650, k * 0.089, 0.075, 0.075, 0.018);
     note(196, 0, 0.86, 0.022, 0.08); note(392, 0, 0.86, 0.01, 0.08);
   },
+  /** a special label: the printer stops after three steps with two soft bumps, and goes on at `again`
+   *  (in seconds). in time with .jam in app.css */
+  jam(again: number) {
+    const step = (at: number) => paper(1600, at, 0.075, 0.075, 0.018);
+    for (let k = 0; k < 4; k++) step(k * 0.1);
+    note(150, 0.42, 0.13, 0.07, 0.006); paper(700, 0.42, 0.1, 0.07, 0.006); note(132, 0.6, 0.16, 0.055, 0.006);
+    for (let k = 0; k < 5; k++) step(again + k * 0.1);
+  },
   /** a new label is smoothed into the book */
   book() { paper(1900, 0, 0.16, 0.08, 0.05); note(300, 0.09, 0.1, 0.07, 0.006); },
   /** a Rare (2), Epic (3) or Legendary (4) label: one more note for each */

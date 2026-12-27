@@ -2,8 +2,8 @@
 // The book on this phone: what the server sent last, and what the screens ask about it. The
 // labels are rolled and moved on the server (supabase/migrations). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, MISPRINTS, ODDS, SETS } from "../config/data";
-import type { Copy, GameState, LabelDef } from "../core/types";
+import { BATCH_SIZE, LABELS, ODDS, SETS } from "../config/data";
+import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** the local calendar day as a number, so "tomorrow" starts at the player's midnight */
 export function today(d = new Date()) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
@@ -43,26 +43,26 @@ export const countOf = (c: Copy) => S.have[c.id]?.[c.v] ?? 0;
 export const setOf = (id: number) => { let s = 0; while (SETS[s + 1] && id >= SETS[s + 1].from) s++; return s; };
 const BY_SET = SETS.map((_, s) => LABELS.filter(l => setOf(l.id) === s));
 export const labelsOf = (set: number) => BY_SET[set];
+/** how many ordinary copies of a label you can give away. special ones are never counted as spares */
+export const spareOf = (id: number) => Math.max(0, Math.min(countOf({ id, v: 0 }), count(id) - 1));
 /** how many different labels you have, and how many spares: of one set, or of all */
 export const owned = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).filter(l => count(l.id) > 0).length;
 /** the same without "unlock everything" */
 export const collected = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).filter(l => held(l.id) > 0).length;
-export const spareCount = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).reduce((a, l) => a + Math.max(0, count(l.id) - 1), 0);
+export const spareCount = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).reduce((a, l) => a + spareOf(l.id), 0);
 /** a label promised in an open swap is not free to use */
 export const promised = () => S.pending?.give ?? S.asked?.give ?? null;
 /** a copy can be swapped away as long as one of that label stays in the book */
 export const canGive = (c: Copy) => count(c.id) > 1 && countOf(c) > 0;
-/** the copy shown in the book: a misprint if you have one, it is the one to show off */
-export function bookCopy(id: number): Copy | null {
-  const h = S.have[id] ?? [];
-  for (let v = MISPRINTS.length - 1; v >= 0; v--) if (h[v] > 0) return { id, v };
-  return S.unlocked ? { id, v: 0 } : null;
-}
-/** everything you could offer in a swap, of all sets, best first */
+/** the copy shown in the book: always an ordinary one. a special label fills the place too */
+export const bookCopy = (id: number): Copy | null => count(id) > 0 ? { id, v: 0 } : null;
+/** the ordinary spares you could offer in a swap, of all sets, best first */
 export function spares(): (Copy & { n: number })[] {
-  return LABELS.flatMap(l => MISPRINTS.map((_, v) => ({ id: l.id, v, n: Math.min(countOf({ id: l.id, v }), count(l.id) - 1) })))
-    .filter(c => c.n > 0).sort((a, b) => def(b).r - def(a).r || b.v - a.v || a.id - b.id);
+  return LABELS.map(l => ({ id: l.id, v: 0, n: spareOf(l.id) }))
+    .filter(c => c.n > 0).sort((a, b) => def(b).r - def(a).r || a.id - b.id);
 }
+/** your special labels, the newest first */
+export const specials = (): Find[] => [...(S.finds ?? [])].reverse();
 
 // ---- printing ----
 /** a batch is on the printer and not all of it is out yet */

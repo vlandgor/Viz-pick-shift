@@ -4,7 +4,7 @@ import { S, clearState, setState } from "../game/game";
 import { type Answer, ApiError, api, onSignedOut } from "../net/api";
 import { esc } from "../core/util";
 import { buzz } from "./buzz";
-import { setDeal } from "./render";
+import { setDeal, swapNote } from "./render";
 import { resetReprint } from "./reprint";
 import { busy, closeOver, formMsg, reveal, show, tab, toast, welcome } from "./screens";
 import { sfx } from "./sound";
@@ -55,7 +55,7 @@ function swapNews(asked?: number, asker?: string, pending?: number, partner?: st
 function showNews() {
   const n = S.news; if (!n || busy()) return;
   S.news = null; setDeal(null); show("swap");
-  reveal(n.get, `From ${esc(n.name)}`, n.isNew, "Swap done. Nice trade!", checkFinished, sfx.swap);
+  reveal(n.get, `From ${esc(n.name)}`, n.isNew, swapNote(n.get), checkFinished, sfx.swap);
   void api.seen(n.swap).catch(() => {});       // no answer: it is shown again next time
 }
 
