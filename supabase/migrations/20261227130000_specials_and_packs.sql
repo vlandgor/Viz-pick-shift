@@ -1,3 +1,10 @@
+-- run by hand in the SQL editor, so the server's migration list does not have it. a second run stops at
+-- the check below and changes nothing: it is all or nothing
+begin;
+do $$ begin
+  if to_regclass('game.finds') is not null then raise exception 'This was already done. Nothing was changed.'; end if;
+end $$;
+
 -- Today's rules of Viz Pick Dev for Viz Pick Web: a new book starts with 3 batches and up to 5 wait,
 -- a reprint takes 5 spares, and special prints (PRINTS in src/config/data.ts) in place of misprints.
 
@@ -251,3 +258,5 @@ grant execute on function public.finds_seen(), public.dev_special_pack() to auth
 -- ---- once ----
 -- whoever joined before today started with 1 batch: here are the other 2
 update game.players set waiting = waiting + 2;
+
+commit;
