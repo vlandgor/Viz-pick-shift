@@ -9,9 +9,6 @@
 # The page also carries the app's APK, taken from the `dev` pre-release (android.yml):
 # https://vlandgor.github.io/Viz-pick-shift/viz-pick-shift-dev.apk
 #
-# and the production app, Viz Pick, from the `prod` pre-release or else release/viz-pick.apk:
-# https://vlandgor.github.io/Viz-pick-shift/viz-pick.apk
-#
 # and Viz Pick Web, the game people add to their Home Screen, built from the `web` branch. A push
 # to `web` starts this workflow on main, so the rest of the page stays what main has:
 # https://vlandgor.github.io/Viz-pick-shift/web/
@@ -62,16 +59,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download dev --repo "$GITHUB_REPOSITORY" --pattern viz-pick-shift-dev.apk --dir dist
-
-      - name: Add the Viz Pick APK to the page
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view prod --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx viz-pick.apk; then
-            gh release download prod --repo "$GITHUB_REPOSITORY" --pattern viz-pick.apk --dir dist
-          else
-            cp release/viz-pick.apk dist/
-          fi
 
       # Pages has one site per repository, so every deploy has to carry this folder too. If it can't be
       # built, nothing is deployed and the page stays as it was
