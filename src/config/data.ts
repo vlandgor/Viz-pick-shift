@@ -26,7 +26,9 @@ export const MAX_WAITING = 5;
 /** special prints: a label where the printer went wrong. the game keeps them a secret: it never
  *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is
  *  ever guaranteed. odds = the chance for each label, codeOnly = only on labels with the two-block
- *  code. saves and swap codes hold the place in this list, so only add at the end, 8 at most */
+ *  code. saves and swap codes hold the place in this list, so only add at the end, 8 at most.
+ *  a twin is not a mistake: the same block came out twice, like a nice number on a bus ticket. it is
+ *  an ordinary label with a small tag */
 export const PRINTS: { n: string; odds: number; codeOnly?: boolean }[] = [
   { n: "clean", odds: 0 },
   // these two are not printed any more, but whoever has one keeps it
@@ -37,6 +39,10 @@ export const PRINTS: { n: string; odds: number; codeOnly?: boolean }[] = [
   { n: "negative", odds: 1 / 500 },
   { n: "twin", odds: 1 / 500, codeOnly: true },
 ];
+/** the place of the twin in PRINTS */
+export const TWIN = 6;
+/** is this print a special one? a clean label and a twin are ordinary */
+export const isSpecial = (v: number) => v > 0 && v !== TWIN;
 
 /** a reprint: this many spares of one colour become one label a colour higher */
 export const REPRINT_COST = 5;

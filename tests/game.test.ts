@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { LABELS, ODDS, PALETTE, RAR, SETS } from "../src/config/data";
+import { LABELS, ODDS, PALETTE, RAR, SETS, TWIN, isSpecial } from "../src/config/data";
 import { S, batchChance, blank, bookCopy, canGive, collected, count, dayNo, justFinished, labelsOf, nextBatchIn, owned, setOf, setState, spareCount, spares, specials, today } from "../src/game/game";
 import { addCopy } from "./book";
 
@@ -62,6 +62,21 @@ describe("special labels", () => {
     // the special one keeps the place in the book, so the ordinary one is free
     expect(spares()).toEqual([{ id: 2, v: 0, n: 1 }]); expect(spareCount()).toBe(1);
     addCopy({ id: 3, v: 4 }); addCopy({ id: 3, v: 4 }); expect(spareCount()).toBe(1); expect(canGive({ id: 3, v: 4 })).toBe(true);
+  });
+});
+
+describe("twins", () => {
+  it("are ordinary labels: in the book before a clean copy, and never in Specials", () => {
+    expect(isSpecial(TWIN)).toBe(false); expect(addCopy({ id: 8, v: TWIN })).toBe(true);
+    expect(bookCopy(8)).toEqual({ id: 8, v: TWIN }); expect([spareCount(), specials().length, S.freshFind]).toEqual([0, 0, undefined]);
+    expect(canGive({ id: 8, v: TWIN })).toBe(false); expect(addCopy({ id: 8, v: 0 })).toBe(false); expect(bookCopy(8)).toEqual({ id: 8, v: TWIN });
+    // one spare: the clean one, but the twin can be given in its place
+    expect(spareCount()).toBe(1); expect(spares()).toEqual([{ id: 8, v: 0, n: 1 }, { id: 8, v: TWIN, n: 0 }]);
+    S.have[8][TWIN] = 0; expect(bookCopy(8)).toEqual({ id: 8, v: 0 }); expect(spares()).toEqual([]);
+  });
+  it("are spares when there are more of them, also next to a special one", () => {
+    addCopy({ id: 8, v: TWIN }); addCopy({ id: 8, v: TWIN }); expect(spares()).toEqual([{ id: 8, v: TWIN, n: 1 }]);
+    addCopy({ id: 8, v: 5 }); addCopy({ id: 8, v: 0 }); expect(spares()).toEqual([{ id: 8, v: 0, n: 1 }, { id: 8, v: TWIN, n: 2 }]); expect(spareCount()).toBe(3);
   });
 });
 
