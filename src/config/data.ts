@@ -21,10 +21,20 @@ export const LEGENDARY_AFTER = 69;
 /** one free batch a day. missed days wait, up to this many batches */
 export const MAX_WAITING = 3;
 
-/** print mistakes. a misprint fills the same place in the book, it is just rarer.
- *  index 0 is a clean print */
-export const MISPRINTS = ["", "Faded", "Crooked", "Cut off", "Double printed"];
-export const MISPRINT_ODDS = 0.05;
+/** special prints: a label where the printer went wrong. the game keeps them a secret: it never
+ *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is
+ *  ever guaranteed. odds = the chance for each label, codeOnly = only on labels with the two-block
+ *  code. saves and swap codes hold the place in this list, so only add at the end, 8 at most */
+export const PRINTS: { n: string; odds: number; codeOnly?: boolean }[] = [
+  { n: "clean", odds: 0 },
+  // these two are not printed any more, but whoever has one keeps it
+  { n: "faded", odds: 0 },
+  { n: "crooked", odds: 0 },
+  { n: "bad cut", odds: 1 / 300 },
+  { n: "double print", odds: 1 / 300 },
+  { n: "negative", odds: 1 / 500 },
+  { n: "twin", odds: 1 / 500, codeOnly: true },
+];
 
 /** a reprint: this many spares of one colour become one label a colour higher */
 export const REPRINT_COST = 7;

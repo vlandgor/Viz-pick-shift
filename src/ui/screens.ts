@@ -3,9 +3,9 @@
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, canGive, count, def, dayNo, labelOf, labelsOf, collected, setOf } from "../game/game";
+import { S, bookCopy, canGive, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
-import { bookPage, render, setPage } from "./render";
+import { backBtn, bookPage, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
@@ -18,7 +18,7 @@ export const TABS: Tab[] = ["home", "print", "book", "reprint", "swap"];
 export let tab: Tab = "home";
 
 export function show(t: Tab) {
-  closeOver(); tab = t;
+  closeOver(); closeSpecials(); tab = t;
   TABS.forEach(id => $(id).classList.toggle("on", id === t));
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
     if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -39,12 +39,13 @@ export function closeOver() {
   if (isOn("reveal")) { $("reveal").classList.remove("on"); const f = afterReveal; afterReveal = null; f?.(); }
 }
 /** a reload now would interrupt something */
-export const busy = () => ["menu", "sheet", "reveal", "scan"].some(isOn);
+export const busy = () => ["menu", "sheet", "reveal", "scan", "specials"].some(isOn);
 /** the Android back button. false = nothing left to close, so leave the app */
 export function back(): boolean {
   if (locked) return false;
   if (isOn("menu") && menuBack()) return true;
-  if (busy()) { closeOver(); return true; }
+  if (["menu", "sheet", "reveal", "scan"].some(isOn)) { closeOver(); return true; }
+  if (isOn("specials")) { closeSpecials(); return true; }
   if (tab === "reprint" && reprintBack()) { render(); return true; }
   if (tab === "book" && bookPage() !== null) { toShelf(); return true; }
   if (tab !== "home") { show("home"); return true; }
@@ -104,15 +105,35 @@ export function openLabel(id: number) {
     openSheet(`<h2 class="cap">${l.n}</h2><p>${SETS[setOf(id)].n}, ${RAR[l.r].n}. You're still missing this one. Ask your coworkers if someone has a spare.</p><button data-do="close">Close</button>`, l.n);
     return;
   }
-  const n = count(id);
-  openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${n > 1 ? `In your book, plus ${plural(n - 1, "spare")}.` : "In your book. No spares."}</p></div>
- <div class="bt"><button data-do="close">Close</button>${n > 1 ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
+  const n = spareOf(id);
+  openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${n ? `In your book, plus ${plural(n, "spare")}.` : "In your book. No spares."}</p></div>
+ <div class="bt"><button data-do="close">Close</button>${n ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
   shine($("sheet"));
 }
-/** the copy to offer for a label: a plain one before a misprint */
-export function plainSpare(id: number): Copy | null {
-  for (let v = 0; v < 5; v++) if (canGive({ id, v })) return { id, v };
-  return null;
+/** the copy to offer for a label. a special one is only offered from Specials */
+export const plainSpare = (id: number): Copy | null => spareOf(id) ? { id, v: 0 } : null;
+
+// ---- Specials: a page over the tabs that nobody hears about before their first special label.
+// it never says how many kinds there are, or what is still missing ----
+const when = (day: number) => {
+  const d = new Date(day * 864e5), y = d.getUTCFullYear() !== new Date().getFullYear();
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...(y ? { year: "numeric" } : {}) });
+};
+export function openSpecials() {
+  const all = specials(); if (!all.length) return;
+  closeOver();
+  $("specials").innerHTML = `<header>${backBtn("specialsBack")}<b>Specials</b></header><div class="in"><div class="sps">${all.map(f =>
+    `<button data-do="special" data-id="${f.id}" data-v="${f.v}" aria-label="${copyName(f)}">${labelHTML(f, "sm")}${f.from === undefined ? "" : `<small>${f.from ? `Swapped with ${esc(f.from)}` : "From a swap"}</small>`}${f.day ? `<small>${when(f.day)}</small>` : ""}</button>`).join("")}</div></div>`;
+  $("specials").classList.add("on"); shine($("specials"));
+  if (S.freshFind) { S.freshFind = false; hooks.changed(); }
+}
+export function closeSpecials() { $("specials").classList.remove("on"); }
+/** one special label, big */
+export function openSpecial(c: Copy) {
+  const ok = canGive(c);
+  openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${ok ? "Keep it, or swap it with a coworker." : "It's your only copy, so it can't be swapped yet."}</p></div>
+ <div class="bt"><button data-do="close">Close</button>${ok ? `<button class="pri" data-do="offerSpecial" data-id="${c.id}" data-v="${c.v}">Offer it</button>` : ""}</div>`, copyName(c));
+  shine($("sheet"));
 }
 
 /** the big dark blue moment: a great label, or one you just got in a swap */

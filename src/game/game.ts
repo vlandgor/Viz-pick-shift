@@ -2,8 +2,8 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, MISPRINT_ODDS, ODDS, SETS } from "../config/data";
-import type { Copy, GameState, LabelDef } from "../core/types";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS } from "../config/data";
+import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
 export const SAVE_V = 1;
@@ -33,7 +33,7 @@ export function loadState(saved: unknown): boolean {
   const old = g as GameState & { finished?: boolean };
   g.done ??= old.finished ? [30] : [];
   delete old.finished;
-  S = g; newDay(); hooks.changed();
+  S = g; syncFinds(); newDay(); hooks.changed();
   return true;
 }
 
@@ -65,31 +65,47 @@ export const countOf = (c: Copy) => S.have[c.id]?.[c.v] ?? 0;
 export const setOf = (id: number) => { let s = 0; while (SETS[s + 1] && id >= SETS[s + 1].from) s++; return s; };
 const BY_SET = SETS.map((_, s) => LABELS.filter(l => setOf(l.id) === s));
 export const labelsOf = (set: number) => BY_SET[set];
+/** how many ordinary copies of a label you can give away. special ones are never counted as spares */
+export const spareOf = (id: number) => Math.max(0, Math.min(countOf({ id, v: 0 }), count(id) - 1));
 /** how many different labels you have, and how many spares: of one set, or of all */
 export const owned = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).filter(l => count(l.id) > 0).length;
 /** the same without "unlock everything" */
 export const collected = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).filter(l => held(l.id) > 0).length;
-export const spareCount = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).reduce((a, l) => a + Math.max(0, count(l.id) - 1), 0);
+export const spareCount = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).reduce((a, l) => a + spareOf(l.id), 0);
 /** a copy can be swapped away as long as one of that label stays in the book */
 export const canGive = (c: Copy) => count(c.id) > 1 && countOf(c) > 0;
-/** the copy shown in the book: a misprint if you have one, it is the one to show off */
-export function bookCopy(id: number): Copy | null {
-  const h = S.have[id] ?? [];
-  for (let v = MISPRINTS.length - 1; v >= 0; v--) if (h[v] > 0) return { id, v };
-  return S.unlocked ? { id, v: 0 } : null;
-}
-/** everything you could offer in a swap, of all sets, best first */
+/** the copy shown in the book: always an ordinary one. a special label fills the place too */
+export const bookCopy = (id: number): Copy | null => count(id) > 0 ? { id, v: 0 } : null;
+/** the ordinary spares you could offer in a swap, of all sets, best first */
 export function spares(): (Copy & { n: number })[] {
-  return LABELS.flatMap(l => MISPRINTS.map((_, v) => ({ id: l.id, v, n: Math.min(countOf({ id: l.id, v }), count(l.id) - 1) })))
-    .filter(c => c.n > 0).sort((a, b) => def(b).r - def(a).r || b.v - a.v || a.id - b.id);
+  return LABELS.map(l => ({ id: l.id, v: 0, n: spareOf(l.id) }))
+    .filter(c => c.n > 0).sort((a, b) => def(b).r - def(a).r || a.id - b.id);
 }
-export function addCopy(c: Copy): boolean {
+/** from = the name of the coworker it came from, for a swap */
+export function addCopy(c: Copy, from?: string): boolean {
   const isNew = held(c.id) === 0;
   const h = S.have[c.id] ??= []; h[c.v] = (h[c.v] ?? 0) + 1;
   for (let k = 0; k < h.length; k++) h[k] ??= 0;
+  if (c.v) { (S.finds ??= []).push({ id: c.id, v: c.v, day: today(), ...(from === undefined ? {} : { from }) }); S.freshFind = true; }
   return isNew;
 }
-export function removeCopy(c: Copy) { S.have[c.id][c.v]--; }
+export function removeCopy(c: Copy) {
+  S.have[c.id][c.v]--;
+  const k = c.v && S.finds ? S.finds.map(f => f.id === c.id && f.v === c.v).lastIndexOf(true) : -1;
+  if (k >= 0) S.finds!.splice(k, 1);
+}
+/** your special labels, the newest first */
+export const specials = (): Find[] => [...(S.finds ?? [])].reverse();
+/** a book from before there was a list of specials: put the ones in it on the list */
+function syncFinds() {
+  const old: Find[] = [];
+  for (const id in S.have) S.have[id].forEach((n, v) => {
+    if (!v || !BY_ID.has(+id)) return;
+    const known = (S.finds ?? []).filter(f => f.id === +id && f.v === v).length;
+    for (let k = known; k < n; k++) old.push({ id: +id, v, day: 0 });
+  });
+  if (old.length) { S.finds = [...old, ...(S.finds ?? [])]; S.freshFind = true; }
+}
 
 // ---- printing ----
 const LEGENDARY = ODDS.length - 1;
@@ -101,9 +117,16 @@ function rollRarity(): number {
 /** a random label of one rarity, of any set, every label with the same chance */
 export function rollOf(r: number): Copy {
   const pool = LABELS.filter(l => l.r === r);
-  return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollMisprint() };
+  return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollPrint(r) };
 }
-export const rollMisprint = () => Math.random() < MISPRINT_ODDS ? 1 + Math.floor(Math.random() * (MISPRINTS.length - 1)) : 0;
+/** the kinds of special print a label of this colour can have */
+const kinds = (r: number) => PRINTS.map((p, v) => ({ v, odds: p.codeOnly && r > 1 ? 0 : p.odds })).filter(p => p.odds > 0);
+/** pure luck: almost always 0, a clean print */
+export function rollPrint(r: number): number {
+  let x = Math.random();
+  for (const p of kinds(r)) { if (x < p.odds) return p.v; x -= p.odds; }
+  return 0;
+}
 /** a batch is on the printer and not all of it is out yet */
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 
@@ -127,17 +150,24 @@ function rollBatch() {
   S.dry = rs.includes(LEGENDARY) ? 0 : (S.dry ?? 0) + 1;
   return toBatch(rs);
 }
-/** the show pack: one legendary, always last and never a misprint. it leaves the bad luck count alone */
+/** the show pack: one legendary, always last and never special. it leaves the bad luck count alone */
 function showBatch() {
   const rs = rollRarities().map(r => Math.min(r, LEGENDARY - 1)); rs[BATCH_SIZE - 1] = LEGENDARY;
   const b = toBatch(rs); b.labels[BATCH_SIZE - 1].v = 0;
   return b;
 }
+/** the special pack: a normal mix where one label is special. every kind is as likely as the others */
+function specialBatch() {
+  const b = toBatch(rollRarities()), c = b.labels[Math.floor(Math.random() * BATCH_SIZE)], ks = kinds(def(c).r);
+  c.v = ks[Math.floor(Math.random() * ks.length)].v;
+  return b;
+}
+export type Pack = "regular" | "show" | "special";
 /** dev option: put a batch on the printer that is not one of the daily ones. the waiting
  *  batches and the day of the next free one stay as they are. false = finish the open batch first */
-export function extraBatch(show = false): boolean {
+export function extraBatch(pack: Pack = "regular"): boolean {
   if (printing()) return false;
-  S.batch = show ? showBatch() : rollBatch();
+  S.batch = pack === "show" ? showBatch() : pack === "special" ? specialBatch() : rollBatch();
   return true;
 }
 

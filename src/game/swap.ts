@@ -7,14 +7,14 @@
 // Nobody loses a label if the other walks away before confirming. There is nothing to stop
 // someone editing their own save; that is fine for a game between coworkers.
 // ---------------------------------------------------------------------------
-import { MISPRINTS } from "../config/data";
+import { PRINTS } from "../config/data";
 import type { Copy, Deal } from "../core/types";
 import { S, addCopy, canGive, hooks, labelOf, rand20, removeCopy } from "./game";
 
 export const OFFER = 0, YES = 1, DONE = 2;
 export interface Code extends Copy { t: number; nonce: number; pid: number }
 
-// a code is 60 bits: type 2, offer number 20, label 8, misprint 3, player 20, checksum 7.
+// a code is 60 bits: type 2, offer number 20, label 8, print 3, player 20, checksum 7.
 // that is 12 letters, short enough to type in when a camera won't work
 const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", PREFIX = "VIZPICK1";
 const check = (x: bigint) => { let h = 17n; for (; x > 0n; x >>= 5n) h = (h * 31n + (x & 31n)) % 127n; return h; };
@@ -36,7 +36,7 @@ export function decode(text: string): Code | null {
   if (check(x) !== sum) return null;
   const take = (bits: bigint) => { const v = Number(x & ((1n << bits) - 1n)); x >>= bits; return v; };
   const pid = take(20n), v = take(3n), id = take(8n), nonce = take(20n), t = take(2n);
-  return t > DONE || !labelOf(id) || v >= MISPRINTS.length ? null : { t, nonce, id, v, pid };
+  return t > DONE || !labelOf(id) || v >= PRINTS.length ? null : { t, nonce, id, v, pid };
 }
 /** what the QR holds: the code plus the player's name */
 export const qrText = (code: string) => `${PREFIX}:${code}:${encodeURIComponent(S.name)}`;
@@ -52,6 +52,9 @@ export function setOffer(c: Copy | null) {
   S.offer = c && { id: c.id, v: c.v, nonce: rand20() };
   hooks.changed();
 }
+
+/** a typed code has no name in it */
+const NO_NAME = "Your coworker";
 
 export type Read =
   | { k: "error"; msg: string }
@@ -73,7 +76,7 @@ export function read(text: string): Read {
   if (c.pid === S.pid) return err("That's your own code. Scan the one on their phone.");
   let name = "";
   if (qr) try { name = decodeURIComponent(p[2] ?? "").trim().slice(0, 14); } catch (e) { /* keep it empty */ }
-  name ||= "Your coworker";
+  name ||= NO_NAME;
   const get = { id: c.id, v: c.v }, base = { nonce: c.nonce, pid: c.pid, name };
 
   if (c.t === DONE) {
@@ -99,7 +102,7 @@ export function read(text: string): Read {
 }
 
 function apply(d: Deal) {
-  removeCopy(d.give); addCopy(d.get);
+  removeCopy(d.give); addCopy(d.get, d.name === NO_NAME ? "" : d.name);
   S.used = [...S.used, d.nonce].slice(-200); S.swaps++;
   if (S.offer && !canGive(S.offer)) S.offer = null;
   hooks.changed();

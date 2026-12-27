@@ -18,8 +18,10 @@ const GO = icon('<path d="M9 5l7 7-7 7"/>');
 const GEAR = icon('<path d="M10.24 5.43 L10.55 2.81 L13.45 2.81 L13.76 5.43 L15.40 6.11 L17.47 4.48 L19.52 6.53 L17.89 8.60 L18.57 10.24 L21.19 10.55 L21.19 13.45 L18.57 13.76 L17.89 15.40 L19.52 17.47 L17.47 19.52 L15.40 17.89 L13.76 18.57 L13.45 21.19 L10.55 21.19 L10.24 18.57 L8.60 17.89 L6.53 19.52 L4.48 17.47 L6.11 15.40 L5.43 13.76 L2.81 13.45 L2.81 10.55 L5.43 10.24 L6.11 8.60 L4.48 6.53 L6.53 4.48 L8.60 6.11z"/><circle cx="12" cy="12" r="3"/>');
 const BOOK = icon('<path d="M12 6C9.500 4.200 6 4 3 4.500v14c3-.5 6.500-.3 9 1.500 2.500-1.800 6-2 9-1.500v-14C18 4 14.500 4.200 12 6zM12 6v14"/>');
 
+const STAR = icon('<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>');
+
 /** a row that opens a page or a panel */
-const row = (act: string, text: string, ic = "") => `<button ${act}>${ic}<span>${text}</span>${GO}</button>`;
+const row = (act: string, text: string, ic = "", tag = "") => `<button ${act}>${ic}<span>${text}</span>${tag}${GO}</button>`;
 const toggle = (act: string, text: string, on: boolean) =>
   `<button data-do="${act}" role="switch" aria-checked="${on}"><span>${text}</span><i class="tog"></i></button>`;
 const stat = (n: number, text: string) => `<div><b>${n}</b><span>${text}</span></div>`;
@@ -29,13 +31,13 @@ function top() {
   return `<div class="cd"><div class="ln2"><h2 class="who">${esc(S.name)}</h2><button data-do="rename">Edit name</button></div>
  <div class="rw"><small>Your book</small><b>${n} of ${LABELS.length} labels</b></div><div class="pb"><i style="width:${n / LABELS.length * 100}%"></i></div>
  <div class="stats">${stat(dayNo(), "Day")}${stat(S.swaps, S.swaps === 1 ? "Swap" : "Swaps")}${stat(sp, sp === 1 ? "Spare" : "Spares")}</div></div>
- <div class="cd rows big">${row('data-do="menuPage" data-p="settings"', "Settings", GEAR)}${row('data-do="menuPage" data-p="how"', "How to play", BOOK)}</div>
+ <div class="cd rows big">${S.finds?.length ? row('data-do="specials"', "Specials", STAR, S.freshFind ? `<em class="nw">New</em>` : "") : ""}${row('data-do="menuPage" data-p="settings"', "Settings", GEAR)}${row('data-do="menuPage" data-p="how"', "How to play", BOOK)}</div>
  <p class="fine">Made for fun by Playcebo Games.<br>This is not a work app.</p>`;
 }
 const settings = () => `<div class="cd rows">${toggle("sound", "Sounds", soundOn())}${canBuzz() ? toggle("buzz", "Vibration", buzzOn()) : ""}${inIosBrowser()
   ? row('data-do="install"', "Add to Home Screen") : ""}<button class="danger" data-do="wipe"><span>Start over</span></button></div>${devOptions()
   ? `<h3>Dev options</h3><div class="cd rows">${toggle("unlock", "Unlock everything", !!S.unlocked)}
- ${row('data-do="extra"', "Get a regular pack<small>Random labels</small>")}${row('data-do="showPack"', "Get a show pack<small>Legendary last</small>")}</div>` : ""}<i class="grow"></i>`;
+ ${row('data-do="extra"', "Get a regular pack<small>Random labels</small>")}${row('data-do="showPack"', "Get a show pack<small>Legendary last</small>")}${row('data-do="specialPack"', "Get a special pack<small>One special label</small>")}</div>` : ""}<i class="grow"></i>`;
 const how = () => `<div class="cd"><ol class="steps">
  <li><b>Print</b>${BATCH_SIZE} random labels every day. Any of them can be the big one.</li>
  <li><b>Collect</b>New labels fill your book. Extra copies are spares.</li>
@@ -49,8 +51,7 @@ const odds = () => `<div class="cd"><small>The chance for each label</small>${RA
  <li>Missed days wait, up to ${MAX_WAITING} batches.</li>
  <li>A reprint takes ${REPRINT_COST} spares of one color.</li>
  <li>Mixed spares give a random label from any collection. If they're all the same label, you choose the new one from its collection, except for a legendary.</li>
- <li>A swap is one for one, any color for any color.</li>
- <li>About 1 label in 20 is a misprint, marked ★.</li></ul></div>`;
+ <li>A swap is one for one, any color for any color.</li></ul></div>`;
 
 const DRAW: Record<Page, () => string> = { top, settings, how, odds };
 const TITLE: Record<Page, string> = { top: "Viz Pick", settings: "Settings", how: "How to play", odds: "Odds and details" };

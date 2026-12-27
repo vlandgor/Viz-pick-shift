@@ -5,8 +5,12 @@ export interface SetDef { n: string; short: string; from: number; cover: number 
 /** one label of a set. r = index into RAR, art = rows of palette letters for a picture label */
 export interface LabelDef { id: number; n: string; r: number; art?: string[] }
 
-/** one printed label: which one, and which misprint (index into MISPRINTS, 0 = clean) */
+/** one printed label: which one, and which print (index into PRINTS, 0 = clean, anything else is special) */
 export interface Copy { id: number; v: number }
+
+/** a special label you have: the day you got it (see today(), 0 = not known), and from whom if it
+ *  was a swap ("" = no name) */
+export interface Find extends Copy { day: number; from?: string }
 
 /** a swap both people are looking at. nonce belongs to the first person's offer */
 export interface Deal { nonce: number; pid: number; name: string; give: Copy; get: Copy }
@@ -29,8 +33,12 @@ export interface GameState {
   batch: Batch | null;
   /** batches in a row without a legendary (empty = none yet). swaps and reprints don't count */
   dry?: number;
-  /** label id -> how many copies of each print (index = misprint) */
+  /** label id -> how many copies of each print (index into PRINTS) */
   have: Record<number, number[]>;
+  /** your special labels, the oldest first. they are in `have` too */
+  finds?: Find[];
+  /** a special arrived and you haven't opened Specials since */
+  freshFind?: boolean;
   /** the label on offer, with the number its code carries */
   offer: (Copy & { nonce: number }) | null;
   /** you said yes to someone's offer and wait for their last code */

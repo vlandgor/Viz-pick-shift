@@ -10,8 +10,11 @@ with the labels you print for the produce cooler. In the app it is just called *
   3 batches. Everything printed since the app was opened stays on screen as small labels, a row
   for each batch.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
-  five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares. About 1 in 20 is a misprint (faded, crooked, cut off,
-  double printed).
+  five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares.
+- **Specials.** Very rarely the printer goes wrong and the label is one of a kind: a double print, a bad
+  cut, a negative, or a twin with the same block on both sides. It is a secret: the game never shows
+  the odds or the kinds. The first one adds a Specials page to the menu. In the book it fills the
+  place of the ordinary label.
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
   higher, of any set. It takes 7 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
   copy in the book can never go in.
@@ -34,10 +37,18 @@ closing the big reveal sends one off to its tab. The numbers are in `src/ui/shin
 
 ## Changing the labels
 
-Everything to tune is in `src/config/data.ts`: label names, pictures, odds and misprints. To
+Everything to tune is in `src/config/data.ts`: label names, pictures, odds and special prints. To
 rename a label, change its `n`. Never change or reuse an `id`, because saved books and swap codes
 point at it. A new set goes at the end of `SETS`, with its labels at the end of `LABELS`. Each set has
 room for 50 ids, and ids stop at 255. The number of legendaries decides most how long a set takes. A build that doesn't have a set yet refuses its swap codes.
+
+## Special prints
+
+`PRINTS` in `src/config/data.ts` has the odds: about 1 label in 100 is special, by pure luck, with no
+limit on bad luck. Saves and swap codes hold the place in that list, so never move or remove an entry.
+Faded and crooked labels are not printed any more, but whoever has one keeps it. Special labels are
+not spares: they can't be reprinted, and are offered for a swap from the Specials page only. An older
+build refuses the swap codes of the kinds it doesn't know.
 
 ## How a swap works
 
@@ -71,12 +82,12 @@ The camera only works on `localhost` or over https.
 |---|---|
 | `index.html` | The page: header, the five tabs (Home, Print, Book, Reprint, Swap), the panel, the reveal and the scanner. |
 | `src/main.ts` | Boot: fonts, styles, the save, the new-day check. |
-| `src/config/data.ts` | Every tunable: labels, pictures, odds, misprints. |
+| `src/config/data.ts` | Every tunable: labels, pictures, odds, special prints. |
 | `src/core/` | Data types and small helpers. |
 | `src/game/game.ts` | The rules: days, printing, book and spares. No DOM. |
 | `src/game/reprint.ts` | Reprinting spares into a better label. No DOM. |
 | `src/game/swap.ts` | The swap codes and the steps of a swap. No DOM. |
-| `src/render/label.ts` | Drawing labels: the two-block code, pictures, misprints. |
+| `src/render/label.ts` | Drawing labels: the two-block code, pictures, special prints. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds, vibration. |
 | `src/storage/` | The save (the whole game) in localStorage. |
 | `src/platform/` | Capacitor glue: the Android back button, the dev channel, and the iPhone Home Screen check. |
@@ -117,8 +128,9 @@ code's SHA-256 is in the repo (`src/platform/dev.ts`). For a new code, put the o
 - *Get a regular pack* prints a batch on top of the daily ones, with the normal odds. It counts
   for the bad luck limit like a daily one.
 - *Get a show pack* has one legendary, always last. It leaves the bad luck limit alone.
+- *Get a special pack* has at least one special label, in any place. It leaves the limit alone too.
 
-Labels from both packs are real and stay in the book. Neither uses up a waiting batch or moves the
+Labels from these packs are real and stay in the book. None of them uses up a waiting batch or moves the
 next free one.
 
 ## Viz Pick Dev

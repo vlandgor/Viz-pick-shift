@@ -1,10 +1,10 @@
 // The Reprint tab: choose what to make, pick the spares, see what they make, print it.
-import { MISPRINTS, RAR, REPRINT_CHOOSE_MAX, REPRINT_COST, SETS } from "../config/data";
+import { RAR, REPRINT_CHOOSE_MAX, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
-import { count, def, labelOf, labelsOf, setOf } from "../game/game";
+import { count, def, spareOf, labelOf, labelsOf, setOf } from "../game/game";
 import { canAdd, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
-import { labelHTML, miniHTML } from "../render/label";
-import { PRINTER_TOP, backBtn, foot } from "./render";
+import { miniHTML } from "../render/label";
+import { backBtn, foot, printed, specialNote } from "./render";
 
 let tray: Copy[] = [];
 /** the colour being used up. null = still choosing what to make */
@@ -25,7 +25,7 @@ export function trayRemove(k: number) { tray.splice(k, 1); pick = null; }
 export function trayFill(r: number): string {
   tray = fill(r, tray);
   if (tray.length === REPRINT_COST) return "";
-  return usable(r, tray).length ? "Misprints only go in if you tap them." : `That's all you have. It takes ${REPRINT_COST}.`;
+  return `That's all you have. It takes ${REPRINT_COST}.`;
 }
 export function setPick(id: number) { pick = id; }
 export function runReprint() {
@@ -43,9 +43,10 @@ const dot = (r: number) => `<i style="background:${RAR[r].c}"></i>`;
 function done() {
   const { c, isNew, fresh } = out!; out!.fresh = false;
   // an Epic or a Legendary only peeks out: the big reveal shows it, and closing that ends this
-  if (def(c).r >= 3) return `${PRINTER_TOP}<div class="feedbox"><div class="feed peek ${fresh ? "slide" : ""}" aria-hidden="true">${labelHTML(c)}</div></div>`;
-  return `${PRINTER_TOP}<div class="feedbox"><div class="feed ${fresh ? "slide" : ""}">${labelHTML(c)}</div></div>
- <div class="note ${fresh ? "late" : ""}"><b>${isNew ? "New for your book" : "You already have this one"}</b><span>${c.v ? `And it's a misprint: ${MISPRINTS[c.v].toLowerCase()}!` : isNew ? "It's stuck in and safe." : "It goes to your spares."}</span></div>
+  const secret = def(c).r >= 3, top = printed(c, "Reprinted", fresh, secret), cls = `run ${c.v ? "odd1" : ""}`;
+  if (secret) return `<div class="${cls}">${top}</div>`;
+  return `<div class="${cls}">${top}
+ <div class="note ${fresh ? "late" : ""}">${c.v ? specialNote : `<b>${isNew ? "New for your book" : "You already have this one"}</b><span>${isNew ? "It's stuck in and safe." : "It goes to your spares."}</span>`}</div></div>
  ${foot(`<button class="pri" data-do="reDone">Done</button>`)}`;
 }
 
@@ -75,7 +76,7 @@ export function reprintView(): string {
   const k = from, need = REPRINT_COST, res = result(tray), left = need - tray.length, cs = usable(k, tray), better = RAR[k + 1].n;
   const body = res?.choose
     ? `<div class="sh">${dot(res.r)}<b>Pick your ${better} label</b></div><p class="hint">${need} of the same label, so you choose one from its collection, ${SETS[setOf(tray[0].id)].short}.</p>
- <div class="gr">${labelsOf(setOf(tray[0].id)).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, count(l.id) - 1, `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
+ <div class="gr">${labelsOf(setOf(tray[0].id)).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, spareOf(l.id), `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
     : `<div class="cd rcd">${recipe(k)}<p>${need} ${RAR[k].n} spares make 1 random ${better}.${k + 1 <= REPRINT_CHOOSE_MAX ? ` <b>All the same label? You choose it.</b>` : ""}</p></div>
  <div class="sh">${dot(k)}<b>Your ${RAR[k].n} spares</b>${left && cs.length ? `<button class="fillb" data-do="reFill" data-r="${k}">Fill for me</button>` : ""}</div>
  ${cs.length || tray.length ? "" : `<p class="empty">No ${RAR[k].n} spares yet. When you print a label you already have, it shows up here.</p>`}
