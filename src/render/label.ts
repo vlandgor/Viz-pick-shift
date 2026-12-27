@@ -1,5 +1,5 @@
 // Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
-import { PALETTE, RAR, SETS } from "../config/data";
+import { BLUES, BLUES_NEGATIVE, PALETTE, RAR, SETS } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
 import { plural, rng } from "../core/util";
 import { def, labelOf, labelsOf, setOf } from "../game/game";
@@ -9,14 +9,30 @@ const CUT = 3, DOUBLE = 4, NEGATIVE = 5, TWIN = 6;
 
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
 
+/** how light a colour is, 0 to 255 */
+const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11; };
+/** the blue for every letter of a Rare picture. "w" stays the paper: those are the highlights */
+function blueInk(l: LabelDef, v: number): Record<string, string> {
+  const [dark, main, pale, white] = v === NEGATIVE ? BLUES_NEGATIVE : BLUES, n: Record<string, number> = {};
+  for (const ch of l.art!.join("")) if (PALETTE[ch] && ch !== "w") n[ch] = (n[ch] ?? 0) + 1;
+  // the most used colour, but not a white or a light grey
+  const top = Object.keys(n).filter(ch => !"ih".includes(ch)).sort((a, b) => n[b] - n[a])[0];
+  const ink: Record<string, string> = { w: v === NEGATIVE ? RAR[l.r].c : PALETTE.w };
+  for (const ch in n) {
+    const at = light(PALETTE[ch]);
+    ink[ch] = ch === top ? main : at > 225 ? white : at < light(PALETTE[top]) - 12 ? dark : pale;
+  }
+  return ink;
+}
 /** a picture label: only the picture, its background is the paper (see paper()).
  *  ghost = the grey shape in the book for one you are missing, one = all of it in this colour */
-function picture(l: LabelDef, ghost: boolean, one = "") {
+function picture(l: LabelDef, ghost: boolean, v = 0, one = "") {
+  const inks = l.r === 2 ? blueInk(l, v) : PALETTE;
   const rows = l.art!, h = rows.length, w = Math.max(...rows.map(r => r.length));
   const ox = 1 + Math.floor((19 - w) / 2), oy = 1 + Math.floor((8 - h) / 2);
   let px = "";
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (PALETTE[ch] && !(ghost && ch === "w")) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : one || PALETTE[ch]}"/>`;
+    if (PALETTE[ch] && !(ghost && ch === "w")) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : one || inks[ch]}"/>`;
   }));
   return svg((ghost ? `<rect width="21" height="10" fill="#eef1f5"/>` : "") + px);
 }
@@ -45,19 +61,19 @@ function blocks(l: LabelDef, ghost: boolean, v = 0, ink = RAR[l.r].c) {
     return `<rect x="${ox}" width="10" height="10" fill="${ghost ? "#e6eaf0" : neg ? "#fff" : ink}"/>${d ? `<path fill="${neg ? ink : "#fff"}" d="${d}"/>` : ""}`;
   }).join(""));
 }
-const code = (l: LabelDef, ghost = false, v = 0) => l.art ? picture(l, ghost) : blocks(l, ghost, v);
+const code = (l: LabelDef, ghost = false, v = 0) => l.art ? picture(l, ghost, v) : blocks(l, ghost, v);
 /** the second print of a double one, in another ink */
-const again = (l: LabelDef) => `<div class="two">${l.art ? picture(l, false, "#f0469a") : blocks(l, false, 0, l.r ? "#d6336c" : "#e8590c")}</div>`;
+const again = (l: LabelDef) => `<div class="two">${l.art ? picture(l, false, 0, "#f0469a") : blocks(l, false, 0, l.r ? "#d6336c" : "#e8590c")}</div>`;
 
-/** what a picture is printed on: gloss for Rare, hologram for Epic, hologram and gold for
- *  Legendary. ui/shine.ts paints the canvas */
-const paper = (l: LabelDef) => l.r < 3 ? "" : `<canvas class="foil"${l.r === 4 ? ` data-gold="1"` : ""}></canvas>`;
+/** what a picture is printed on: plain paper for Rare, purple gloss for Epic (only css), a hologram
+ *  for Legendary. ui/shine.ts paints the canvas */
+const paper = (l: LabelDef) => l.r < 4 ? "" : `<canvas class="foil"></canvas>`;
 
 /** the print itself, inside a box that crops it. the faded and crooked ones are a
  *  class on the box */
 function ink(l: LabelDef, v = 0) {
   const print = code(l, false, v) + (v === DOUBLE ? again(l) : "");
-  if (!l.art) return `<div class="ink v${v}">${print}</div>`;
+  if (l.r < 3) return `<div class="ink v${v}">${print}</div>`;
   return `<div class="ink shiny v${v}">${paper(l)}<div class="shade" aria-hidden="true">${code(l)}</div><div class="pic">${print}</div><i class="glint"></i></div>`;
 }
 

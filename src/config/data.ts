@@ -49,6 +49,12 @@ export const PALETTE: Record<string, string> = {
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
+/** a Rare picture is printed in blue ink only: dark, main, light and pale. its most used colour
+ *  gets the main blue, and the others a darker or lighter one (blueInk in render/label.ts) */
+export const BLUES = ["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"];
+/** the same four on a negative print, where the paper is blue */
+export const BLUES_NEGATIVE = ["#cfe6fb", "#ffffff", "#8ec5f7", "#1257a0"];
+
 /** the collections. each has its own page in the book, and a batch is a mix of all of them.
  *  `from` is the id of its first label: a set runs up to the next one's `from`,
  *  which leaves room for 50 labels each.
@@ -177,7 +183,7 @@ export const LABELS: LabelDef[] = [
   { id: 166, n: "BROWN EGGS", r: 1 },
   { id: 167, n: "Cheese", r: 2, art: ["..........yyy..", ".......yyyyyy..", "....yyyyyyyyy..", ".yyyyyyyyyyyy..", ".oooooooooooo..", ".yyooyyyyyyyy..", ".yyooyyyyooyy..", ".yyyyyyyyooyy.."] },
   { id: 168, n: "Milk Carton", r: 2, art: ["...uuuuu...", "..uuuuuuu..", ".iiiiiiiii.", ".ikkiiiiii.", ".ikkkiiiii.", ".iiiiikkii.", ".iiiiiikii.", ".uuuuuuuuu."] },
-  { id: 169, n: "Fried Egg", r: 2, art: ["....hhhhh....", "..hhiiiiihh..", ".hiiiyyyiiih.", ".hiiywyyyiih.", "hiiiyyyyyiih.", ".hiiiyyyiiiih", "..hhiiiiihhh.", "....hhhhh...."] },
+  { id: 169, n: "Fried Egg", r: 2, art: ["..kkkkkkkk.......", ".kiiiiiiiikk.....", "kiiiyyiiiiiik....", "kiiywyyiiiiikkkkk", "kiiyyyyiiiiikkkkk", "kiiiyyiiiiiik....", ".kiiiiiiiikk.....", "..kkkkkkkk......."] },
   { id: 170, n: "Butter", r: 2, art: ["...eeeeeeeeeeee.", "..eeeeeeeeeeeey.", ".yyyyoyyyyyyyyy.", ".yyyyoyyyyyyyyy.", ".yyyyoyyyyyyyy..", "ssssssssssssssss", "..ssssssssssss.."] },
   { id: 171, n: "Cow", r: 3, art: ["..s.......s..", "..ss.....ss..", "kkkkkiiiiikkk", "..kkkkiiiii..", "..kikkiikii..", "..iiiiiiiii..", "..ppppppppp..", "..ppkpppkpp.."] },
   { id: 172, n: "Mouse", r: 3, art: ["....sss.........", "...sppps........", "..ssppppsss.....", ".sskssssssss...p", "psssssssssssss.p", ".sssssssssssss.p", "...ssssssssssspp", "...pp....pp....."] },

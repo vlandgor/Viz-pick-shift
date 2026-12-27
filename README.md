@@ -29,7 +29,8 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 
 ## Shine and tilt
 
-Rare labels are glossy, Epic ones are a hologram, Legendary ones a hologram in a gold frame. In the
+Rare pictures are printed in blue ink on plain paper, Epic ones in full color on glossy purple, and
+Legendary ones on a hologram in a gold frame. In the
 big reveal (blue and gold for a Legendary, purple for an Epic), and when a label is opened from the book, it leans up to 12 degrees towards a finger
 and the light moves with it. Labels never move by themselves; only
 closing the big reveal sends one off to its tab. The numbers are in `src/ui/shine.ts` and the "shine" part of
