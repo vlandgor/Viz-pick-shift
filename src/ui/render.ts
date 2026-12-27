@@ -58,7 +58,7 @@ const key = () => S.batch ? `${S.lastDay}/${S.waiting}/${S.batch.out}` : "";
 /** the batches printed since the app was opened, newest first. a new day starts a new list.
  *  not saved: it is only what you see under the printer */
 let run: Batch[] = [], runDay = 0;
-export function clearRun() { run = []; }
+export function clearRun() { run = []; drawn = ""; }
 function track(b: Batch) {
   if (run[0] === b) return;
   if (runDay !== S.lastDay) { run = []; runDay = S.lastDay; }

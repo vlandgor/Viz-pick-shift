@@ -18,7 +18,7 @@ export const TABS: Tab[] = ["home", "print", "book", "reprint", "swap"];
 export let tab: Tab = "home";
 
 export function show(t: Tab) {
-  closeOver(); closeSpecials(); tab = t;
+  closeOver(); closeSpecials(); $("lab").classList.remove("on"); tab = t;
   TABS.forEach(id => $(id).classList.toggle("on", id === t));
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
     if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -39,13 +39,14 @@ export function closeOver() {
   if (isOn("reveal")) { $("reveal").classList.remove("on"); const f = afterReveal; afterReveal = null; f?.(); }
 }
 /** a reload now would interrupt something */
-export const busy = () => ["menu", "sheet", "reveal", "scan", "specials"].some(isOn);
+export const busy = () => ["menu", "sheet", "reveal", "scan", "specials", "lab"].some(isOn);
 /** the Android back button. false = nothing left to close, so leave the app */
 export function back(): boolean {
   if (locked) return false;
   if (isOn("menu") && menuBack()) return true;
   if (["menu", "sheet", "reveal", "scan"].some(isOn)) { closeOver(); return true; }
   if (isOn("specials")) { closeSpecials(); return true; }
+  if (isOn("lab")) { $("lab").querySelector<HTMLElement>(".back")!.click(); return true; }
   if (tab === "reprint" && reprintBack()) { render(); return true; }
   if (tab === "book" && bookPage() !== null) { toShelf(); return true; }
   if (tab !== "home") { show("home"); return true; }
@@ -60,7 +61,7 @@ export function openSet(set: number) {
 }
 export function toShelf() { setPage(null); render(); $("book").scrollTop = shelfTop; }
 
-function openSheet(html: string, label: string) {
+export function openSheet(html: string, label: string) {
   $("menu").classList.remove("on");
   $("sheet").innerHTML = html; $("sheet").setAttribute("aria-label", label);
   $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("sheet").scrollTop = 0;

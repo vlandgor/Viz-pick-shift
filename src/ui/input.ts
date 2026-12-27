@@ -3,9 +3,10 @@ import { REPRINT_COST } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
 import { type Pack, S, batchChance, count, countOf, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
-import { devOptions, tryCode, versionTap } from "../platform/dev";
+import { IS_DEV, devOptions, tryCode, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
 import { type Filter, JAM, JAM_OUT, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
+import { labActions, labInput } from "./lab";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, closeSpecials, openLabel, openSet, openSpecial, openSpecials, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
@@ -76,6 +77,9 @@ function extraPack(pack: Pack) {
   if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then get another pack."); }
 }
 
+/** put another book on screen: nothing of the old one stays */
+function otherBook(load: () => void) { setDeal(null); resetReprint(); setPage(null); load(); clearRun(); batchDone(); }
+
 /** a switch in the menu moves in place */
 const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", String(on));
 
@@ -86,7 +90,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   install: () => askInstall(), playHere: () => askName(true),
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); setDeal(null); resetReprint(); setPage(null); newGame(n); clearRun(); batchDone(); show("home"); },
+  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); otherBook(() => newGame(n)); show("home"); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
   version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else redrawMenu(); } },
@@ -134,9 +138,10 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   cancelSwap: () => { cancelPending(); toast("Swap cancelled. You kept your label."); },
   closeSwap: closeClosing,
 };
+if (IS_DEV) Object.assign(ACTIONS, labActions(() => ACTIONS.print($("print")), otherBook, () => Date.now() < quiet));
 
 /** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
-const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
+const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick", "labPack", "labOdds"]);
 
 export function initInput() {
   document.addEventListener("click", e => {
@@ -159,5 +164,6 @@ export function initInput() {
     const n = ($("nameIn") as HTMLInputElement).value.trim(); if (!n) { $("nameIn").focus(); return; }
     sfx.tap(); S.name = n.slice(0, 14); nameDone(); hooks.changed();
   });
+  if (IS_DEV) labInput();
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeOver(); });
 }

@@ -2,7 +2,7 @@
 // and How to play open as pages inside it.
 import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST } from "../config/data";
 import { $, esc } from "../core/util";
-import { BUILD, devOptions } from "../platform/dev";
+import { BUILD, IS_DEV, devOptions } from "../platform/dev";
 import { inIosBrowser } from "../platform/ios";
 import { S, dayNo, owned, spareCount } from "../game/game";
 import { buzzOn, canBuzz } from "./buzz";
@@ -36,7 +36,7 @@ function top() {
 }
 const settings = () => `<div class="cd rows">${toggle("sound", "Sounds", soundOn())}${canBuzz() ? toggle("buzz", "Vibration", buzzOn()) : ""}${inIosBrowser()
   ? row('data-do="install"', "Add to Home Screen") : ""}<button class="danger" data-do="wipe"><span>Start over</span></button></div>${devOptions()
-  ? `<h3>Dev options</h3><div class="cd rows">${toggle("unlock", "Unlock everything", !!S.unlocked)}
+  ? `<h3>Dev options</h3><div class="cd rows">${IS_DEV ? row('data-do="lab"', "Test lab<small>Labels, odds and a test book</small>") : ""}${toggle("unlock", "Unlock everything", !!S.unlocked)}
  ${row('data-do="extra"', "Get a regular pack<small>Random labels</small>")}${row('data-do="showPack"', "Get a show pack<small>Legendary last</small>")}${row('data-do="specialPack"', "Get a special pack<small>One special label</small>")}</div>` : ""}<i class="grow"></i>`;
 const how = () => `<div class="cd"><ol class="steps">
  <li><b>Print</b>${BATCH_SIZE} random labels every day. Any of them can be the big one.</li>
