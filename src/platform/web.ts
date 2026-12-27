@@ -49,14 +49,25 @@ export async function askBrowserToInstall() {
     if ((await q!.userChoice)?.outcome === "accepted") toast("Adding it. This can take a minute.");
   } catch (e) { askInstall(false, true); }
 }
+/** opens this page in Safari, from another app on an iPhone. Like openChrome, it may not be allowed */
+export function openSafari(failed: (link: string, copied: boolean) => void) { leave(`x-safari-${location.origin}${location.pathname}`, failed); }
+/** the way out when a step isn't there: the link, to paste in Safari */
+export async function copyLink() {
+  const link = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(link); toast("Link copied. Open Safari and paste it."); }
+  catch (e) { toast(`Type this in Safari: ${link.replace("https://", "")}`); }
+}
 /** opens this page in Chrome. Not every app allows that, so the link is copied too, and failed() runs if
  *  the page is still here after a moment */
 export function openChrome(failed: (link: string, copied: boolean) => void) {
+  leave(`intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`, failed);
+}
+function leave(to: string, failed: (link: string, copied: boolean) => void) {
   const link = location.origin + location.pathname;
   let copied = false;
   navigator.clipboard?.writeText(link).then(() => { copied = true; }, () => {});
   setTimeout(() => { if (!document.hidden && document.hasFocus()) failed(link.replace("https://", ""), copied); }, 1800);
-  location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
+  location.href = to;
 }
 
 const AWAY = 60000;

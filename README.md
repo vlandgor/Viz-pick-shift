@@ -151,7 +151,9 @@ its work stays there. `main` is Viz Pick Dev, where changes are tried first.
   goes through `storageKey` in `src/platform/channel.ts`.
 - The dev options are hidden behind the code.
 - On iPhone the Home Screen app and Safari keep separate sign-ins, so the game asks to be added before the
-  first start. On Android they share one in Chrome, so it asks after.
+  first start. On Android they share one in Chrome, so it asks after. An iPhone has no install button for web pages,
+  so the game shows the steps, and Safari's differ by version (`iosSteps` in `src/platform/ios.ts`): check them when a
+  new iOS comes out.
 - On Android, Chrome allows the game's own *Add* button only after a tap and about 30 seconds on the page. The game
   offers it once, when the button works and nothing is open; Settings has it any time. Other browsers and pages
   open inside another app (a QR scanner, a chat) can't be relied on, so there the game sends people to Chrome
