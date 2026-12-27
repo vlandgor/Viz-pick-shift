@@ -18,8 +18,9 @@ export const BATCH_SIZE = 5;
 export const ODDS = [60, 25, 12, 2.5, 0.5];
 /** bad luck has a limit: after this many batches in a row without a legendary, the next one has one */
 export const LEGENDARY_AFTER = 69;
-/** one free batch a day. missed days wait, up to this many batches */
-export const MAX_WAITING = 3;
+/** a new book starts with this many batches. then there is one a day, and batches that are not
+ *  printed wait, however many there are */
+export const START_BATCHES = 3;
 
 /** special prints: a label where the printer went wrong. the game keeps them a secret: it never
  *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is

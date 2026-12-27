@@ -1,6 +1,6 @@
 // The rules behind the Test lab of the Dev build (ui/lab.ts): a pack you choose, a try of 1,000
 // packs, and ready situations for the test book. No DOM here.
-import { BATCH_SIZE, LABELS, MAX_WAITING, PRINTS, RAR, REPRINT_COST, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, PRINTS, RAR, REPRINT_COST, SETS } from "../config/data";
 import type { Copy } from "../core/types";
 import { type Luck, S, addCopy, def, held, hooks, labelOf, labelsOf, rollLabels, rollOf, rollRarity, spareOf } from "./game";
 
@@ -31,7 +31,7 @@ export function tryPacks(luck: Luck, packs = 1000): Tried {
 // ---- situations: they change the open book, so the lab only offers them for the test book ----
 
 /** as if a day went by. the real clock and the next midnight stay as they are */
-export function skipDay() { S.start--; S.waiting = Math.min(MAX_WAITING, S.waiting + 1); hooks.changed(); }
+export function skipDay() { S.start--; S.waiting++; hooks.changed(); }
 
 /** every label of a set but one, so the next one finishes it. returns the missing one */
 export function almostFinish(set: number): number {

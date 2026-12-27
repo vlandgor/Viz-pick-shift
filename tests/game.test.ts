@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PALETTE, PRINTS, RAR, SETS } from "../src/config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES } from "../src/config/data";
 import { S, addCopy, batchChance, bookCopy, canGive, collected, count, countOf, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, removeCopy, rollPrint, setOf, spareCount, spares, specials, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
@@ -104,10 +104,10 @@ describe("mixed batches", () => {
 
 describe("an extra batch (dev options)", () => {
   it("leaves the waiting batches and the next free one alone", () => {
-    const t = today(); S.waiting = MAX_WAITING;
+    const t = today(); S.waiting = 3;
     for (let k = 0; k < 3; k++) { expect(extraBatch()).toBe(true); batch(); }
     expect(total()).toBe(15);
-    expect(S.waiting).toBe(MAX_WAITING); expect(S.lastDay).toBe(t);
+    expect(S.waiting).toBe(3); expect(S.lastDay).toBe(t);
     S.waiting = 0; extraBatch(); batch();
     expect(print()).toBeNull(); expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1);
   });
@@ -123,7 +123,7 @@ describe("a show pack (dev options)", () => {
       expect(extraBatch("show")).toBe(true); const last = S.batch!.labels[BATCH_SIZE - 1];
       const rs = batch(); expect(rs.indexOf(4)).toBe(BATCH_SIZE - 1); expect(last.v).toBe(0);
     }
-    expect(S.waiting).toBe(1);
+    expect(S.waiting).toBe(START_BATCHES);
   });
 });
 
@@ -183,17 +183,22 @@ describe("special labels", () => {
       extraBatch("special"); const vs = S.batch!.labels.map(c => { if (def(c).r > 1) expect(c.v).not.toBe(6); return c.v; });
       expect(vs.some(v => v > 0)).toBe(true); vs.forEach(v => seen.add(v)); batch();
     }
-    expect([...seen].sort()).toEqual([0, 3, 4, 5, 6]); expect(S.waiting).toBe(1);
+    expect([...seen].sort()).toEqual([0, 3, 4, 5, 6]); expect(S.waiting).toBe(START_BATCHES);
     expect(specials().every(c => countOf(c) > 0)).toBe(true);
   });
 });
 
 describe("days", () => {
-  it("gives one batch a day and lets missed days wait, up to the limit", () => {
+  it("gives one batch a day and keeps every batch that was not printed", () => {
     const t = today(); S.waiting = 0;
     expect(newDay(t)).toBe(false);
     expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1); expect(dayNo()).toBe(2);
-    newDay(t + 9); expect(S.waiting).toBe(MAX_WAITING);
+    newDay(t + 2); expect(S.waiting).toBe(2); newDay(t + 30); expect(S.waiting).toBe(30);
+  });
+  it("a new book starts with 3 batches, and the next day adds one", () => {
+    expect(S.waiting).toBe(3); newDay(today() + 1); expect(S.waiting).toBe(4);
+    for (let k = 0; k < 4; k++) batch();
+    expect(total()).toBe(20); expect(print()).toBeNull();
   });
   it("a clock moved back and forth gives nothing extra", () => {
     const t = today(); S.waiting = 0; newDay(t + 1); newDay(t - 5); newDay(t + 1);

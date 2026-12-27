@@ -41,7 +41,7 @@ function home() {
     : ["All printed", "Next batch at midnight.", ""];
   return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="yl"></div>
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
- <div class="cd hero">${PRINTER}<small>Today's batch</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
+ <div class="cd hero">${PRINTER}<small>${!mid && w > 1 ? "Your batches" : "Today's batch"}</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
  <div class="cd bk"><div class="rw"><small>Your book</small><b>${owned()} of ${LABELS.length} labels</b></div>
  <div class="tiles">${homeSets().map(k => `<button data-do="openBook" data-s="${k}">${coverHTML(k)}<span><span class="rw"><b>${SETS[k].short}</b><em>${tally(k)}</em></span>${bar(k)}</span></button>`).join("")}</div>
  ${SETS.length > HOME_SETS ? `<button class="all" data-tab="book">All ${SETS.length} collections</button>` : ""}
@@ -99,7 +99,7 @@ function print() {
     const all = bs.reduce((a, x) => a + x.labels.length, 0), fresh = bs.reduce((a, x) => a + x.isNew.filter(Boolean).length, 0);
     const got = b ? `<h1>${bs.length > 1 ? `${bs.length} batches` : "Batch"} printed</h1><p class="sub">${[[fresh, "new label"] as const, [all - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
  ${gotLabels(bs)}`
-      : `<h1>Today's batch</h1><p class="sub">${BATCH_SIZE} random labels, in any order</p>`;
+      : `<h1>${S.waiting > 1 ? "Your batches" : "Today's batch"}</h1><p class="sub">${BATCH_SIZE} random labels${S.waiting > 1 ? " in each" : ""}, in any order</p>`;
     return `${idlePrinter()}<div class="after">${got}</div>${foot(S.waiting
       ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
       : `<div class="bt">${sp

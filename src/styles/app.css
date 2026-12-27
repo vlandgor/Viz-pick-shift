@@ -28,7 +28,7 @@ nav button{all:unset;cursor:pointer;flex:1;height:64px;display:flex;flex-directi
 nav svg,.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .ic{flex:none}
 nav [aria-current]{color:var(--blue);font-weight:800}
-.badge{position:absolute;top:4px;left:calc(50% + 4px);min-width:18px;height:18px;border-radius:99px;background:#b80d0d;color:#fff;font:700 12px/18px "Nunito Sans";text-align:center}
+.badge{position:absolute;top:4px;left:calc(50% + 4px);min-width:18px;padding:0 4px;height:18px;border-radius:99px;background:#b80d0d;color:#fff;font:700 12px/18px "Nunito Sans";text-align:center}
 
 h1,h2{font-size:24px;font-weight:800;line-height:1.25}h2{font-weight:700}h3{font-size:20px;font-weight:600;line-height:1.25}
 small{font-size:14px;color:var(--soft);display:block}
