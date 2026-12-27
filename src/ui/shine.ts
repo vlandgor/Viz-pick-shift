@@ -1,4 +1,4 @@
-// The shine on Rare and better labels, and tilting a label with a finger.
+// The shine on Epic and Legendary labels, and tilting a label with a finger.
 // Everything that moves follows two numbers on the label, --u (left/right) and --v (up/down),
 // from -1 to 1: 0,0 is flat. The style sheet turns them into the lean, the glint, the shadow and
 // the gold. Only the hologram needs a drawing: a small canvas, one pixel for each foil square.
@@ -15,17 +15,17 @@ const channel = (h: number, s: number, l: number, n: number) => {
   return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
 };
 
-/** the foil is a quiet tint of the label's colour. the rainbow only shows, pale, where the light
+/** the foil is a quiet tint of gold. the rainbow only shows, pale, where the light
  *  falls on it. every square leans a little differently, so the edge of the light is not smooth */
-const TINT = { epic: [240, 233, 251], gold: [253, 241, 217] };
+const TINT = [253, 241, 217];
 function paint(c: HTMLCanvasElement, u: number, v: number) {
   const x = c.getContext("2d"); if (!x) return;
-  const base = c.dataset.gold === "1" ? TINT.gold : TINT.epic, im = x.createImageData(W, H), px = im.data;
+  const im = x.createImageData(W, H), px = im.data;
   for (let j = 0, i = 0; j < H; j++) for (let a = 0; a < W; a++, i++) {
     const n = NOISE[i] - .5, d = (a + j * .8) / W;
     const raw = d * .9 - u * .4 - v * .25 + n * .06, h = raw - Math.floor(raw);
     const light = .1 + .5 * Math.exp(-(((d - .69 - u * .6 + v * .3 + n * .1) / .3) ** 2));
-    for (let k = 0; k < 3; k++) px[i * 4 + k] = base[k] * (1 - light) + 255 * channel(h, .75, .84, k * 8 % 12) * light + n * 5;
+    for (let k = 0; k < 3; k++) px[i * 4 + k] = TINT[k] * (1 - light) + 255 * channel(h, .75, .84, k * 8 % 12) * light + n * 5;
     px[i * 4 + 3] = 255;
   }
   x.putImageData(im, 0, 0);

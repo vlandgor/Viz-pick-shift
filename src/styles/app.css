@@ -66,17 +66,17 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .lab.md{width:min(264px,100%);margin:0 auto;padding:9px 11px 8px;box-shadow:0 2px 7px #0001;font-size:11px}.lab.md{--fs:19px}.md .ink{margin:7px 0 6px}
 .lab.sm{padding:8px 9px}.lab.sm{--fs:15px;--em:0px}.sm .ln em,.sm .lf{display:none}.sm .ink{margin:6px 0 0}
 
-/* shine: Rare is glossy, Epic a hologram, Legendary a hologram with gold. --u and --v are the
+/* shine: Rare is plain blue ink, Epic glossy purple, Legendary a hologram with gold. --u and --v are the
    lean of the label, -1 to 1 (ui/shine.ts), so the light moves when the label does */
 .lab,.mi{--u:0;--v:0}
-.shiny{background:#d4ebfb}.shiny .foil{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.shiny{background:#c7a3f8}.shiny .foil{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .pic,.shade{position:relative;transform:translate(calc(var(--u)*var(--up)),calc(var(--v)*var(--up)))}.lab{--up:4px}.lab.r4{--up:5px}.mi{--up:0px}
 .shade{position:absolute;inset:0;opacity:.17;transform:translate(calc(var(--u)*-4px + 2px),calc(var(--v)*-4px + 5px))}.shade svg{filter:brightness(0) blur(2px)}
 .mi .shade{transform:translate(1px,1.5px)}.mi .shade svg{filter:brightness(0) blur(.6px)}.v1 .shade{opacity:.1}
 /* faded ink still has to read on a hologram */
 :is(.r3,.r4) .v1 .pic svg{opacity:.72;-webkit-mask:linear-gradient(100deg,#000 20%,#0009 45%,#000 60%,#0008);mask:linear-gradient(100deg,#000 20%,#0009 45%,#000 60%,#0008)}
 .glint{position:absolute;top:0;bottom:0;left:-100%;width:300%;pointer-events:none;transform:translateX(calc(var(--u)*17% + var(--v)*5% - 9%));background:linear-gradient(112deg,#fff0 40%,#ffffff33 46%,#ffffff80 50.500%,#fff0 51%,#fff0 52.300%,#ffffff57 52.600%,#ffffff57 53.500%,#fff0 53.900%)}
-.r3 .glint,.r4 .glint{opacity:.55}
+.glint{opacity:.55}
 .lab.r4,.mi.r4:not(.no){--gold:linear-gradient(115deg,#e3a41c 0,#efb52f 30%,#f9d983 44%,#f3c04a 56%,#e3a41c 100%)}
 .lab.r4{border:4px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100% border-box}
 .lab.r4 .ln em{color:#4a2c00;background:var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100%}
@@ -94,7 +94,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .lab.dbl{overflow:hidden}.lab.dbl .ink{overflow:visible}.dbl .lf{position:relative;z-index:2}
 .two{position:absolute;inset:0;transform:translate(7%,16%) rotate(2.500deg);mix-blend-mode:multiply;opacity:.8;z-index:1}
 /* paper and ink swap their colours */
-.lab.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}.lab.neg .ln em{background:#fff;color:var(--r)}.neg .lf{color:#fff}.neg .shiny{filter:invert(1)}.mi.neg{background:var(--r);border-color:var(--r)!important;color:#fff}
+.lab.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}.lab.neg .ln em{background:#fff;color:var(--r)}.neg .lf{color:#fff}.neg .shiny{filter:invert(1)}.neg.r3 .shiny{filter:invert(1) hue-rotate(180deg)}.mi.neg{background:var(--r);border-color:var(--r)!important;color:#fff}
 /* a bad cut: the end of the label before it, then the start of this one, in the size of a normal label */
 .lab.cut{position:relative;overflow:hidden}.size{visibility:hidden}.pt{position:absolute;left:0;right:0;overflow:hidden;background:#fff}
 .lab .pt{padding:inherit}.lab .prev{top:0;height:36%;display:flex;flex-direction:column;justify-content:flex-end}.prev>*{flex:none}.lab .own{top:36%;bottom:0;border-top:3px dashed #9aa3b0}
