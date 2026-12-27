@@ -1,10 +1,7 @@
 apply plugin: 'com.android.application'
 
-// Versions and release signing come from the environment, so CI can set them and no
-// secret ever lives in the repository. Local builds fall back to safe defaults and
-// produce an unsigned release.
+// Versions come from the environment, so CI can set them. Local builds fall back to safe defaults.
 def env = { String name, String fallback -> System.getenv(name) ?: fallback }
-def releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")
 
 android {
     namespace = "com.playcebo.vizpickshift"
@@ -16,7 +13,7 @@ android {
         versionCode Integer.parseInt(env("VERSION_CODE", "1"))
         versionName env("VERSION_NAME", "1.0.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        // the launcher name; the dev build overrides it so it can't be mistaken for the real app
+        // the launcher name; the dev build overrides it
         manifestPlaceholders = [appLabel: "@string/app_name"]
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -36,24 +33,13 @@ android {
             enableV1Signing true            // v1 as well as v2, so older installers accept it too
             enableV2Signing true
         }
-        release {
-            if (releaseKeystore) {
-                storeFile file(releaseKeystore)
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-            }
-        }
     }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (releaseKeystore) {
-                signingConfig signingConfigs.release
-            }
         }
-        // "Viz Pick Dev": installs next to the real app and loads the game from GitHub Pages,
+        // "Viz Pick Dev", the only app we ship: it loads the game from GitHub Pages,
         // so every merge to main reaches the phone the next time the app opens.
         // Its own files live in src/dev/; tools/dev-shell.mjs writes its Capacitor config.
         dev {
@@ -70,7 +56,7 @@ android {
 }
 
 // every build is named after the game and its version, e.g.
-// viz-pick-shift-1.0.0-120-release.aab, viz-pick-shift-1.0.0-120-release.apk, viz-pick-shift-1.0.0-120-debug.apk
+// viz-pick-shift-1.0.0-120-dev.apk
 base {
     archivesName = "viz-pick-shift-${android.defaultConfig.versionName}-${android.defaultConfig.versionCode}"
 }

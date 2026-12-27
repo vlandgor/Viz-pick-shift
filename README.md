@@ -66,7 +66,7 @@ This branch (Viz Pick Web) has accounts and a server, the [Supabase](https://sup
 
 **A swap:** Ana offers a spare and shows her code (QR, or 6 letters to type). Ben scans it, picks what he
 gives and says yes. The deal shows up on Ana's phone, and when she confirms both books change in one step.
-Either can walk away before that. The Android apps can't swap with this version.
+Either can walk away before that. Viz Pick Dev can't swap with this version.
 
 **Changing the rules or labels:** `src/config/data.ts` has them for the screens and the tables
 `game.rules` and `game.labels` for the server. Change both, the second with a new migration;
@@ -118,30 +118,9 @@ The camera only works on `localhost` or over https.
 | `tests/` | Vitest tests, for the server and the phone. |
 | `tools/` | The dev app's setup script and offline page, the web build's offline part, and the icon generator. |
 
-## Viz Pick, the production app
-
-The app coworkers play: **Viz Pick** (`com.playcebo.vizpickshift`). The game is inside the app, so
-it works offline, and it only changes when someone installs a newer version. Merges to `main`
-never touch it.
-
-Download link: <https://vlandgor.github.io/Viz-pick-shift/viz-pick.apk>
-
-To release a new version: raise `version` in `package.json`, merge, then Actions → *Android
-build* → *Run workflow* with *publish* ticked. With the signing secrets set (see Android below),
-that puts it at the link. Without them it leaves `viz-pick-unsigned.apk` on the `prod`
-pre-release; sign that with the production key and commit it as `release/viz-pick.apk`, which the
-page uses as long as the pre-release has no signed `viz-pick.apk`:
-
-```
-apksigner sign --ks viz-pick.keystore --ks-key-alias vizpick --out release/viz-pick.apk viz-pick-unsigned.apk
-```
-
-Every version must be signed with the same key, or phones refuse the update. The key is not in
-this repository. Its book is separate from the Dev app's; the two can swap labels.
-
 ## Dev options
 
-Both apps have them in the menu (☰), under Settings. In Viz Pick they are hidden: tap the version line at the
+Viz Pick Dev and Viz Pick Web have them in the menu (☰), under Settings. In Viz Pick Web they are hidden: tap the version line at the
 bottom of the menu 5 times and type the code to show them, and tap 5 times more to hide them. Only the
 code's SHA-256 is in the repo (`src/platform/dev.ts` on `main`; Viz Pick Web's is on the server, see above). For a new code, put the output of
 `printf %s 'newcode' | sha256sum` there, in small letters.
@@ -160,17 +139,17 @@ next free one.
 
 The game as a web page people add to their Home Screen, with nothing to download from unknown
 sources: <https://vlandgor.github.io/Viz-pick-shift/web/>. It is built from the **`web`** branch, and
-its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) and is locked.
+its work stays there. `main` is Viz Pick Dev, where changes are tried first.
 
 - Every push to `web` puts the new version online (`.github/workflows/web.yml`). That starts main's
-  *Dev web build*, because GitHub Pages has one site per repository: it holds the Dev page, both APKs
+  *Dev web build*, because GitHub Pages has one site per repository: it holds the Dev page, its APK
   and this in `web/`. Run by hand on a branch without the `web/` steps, that workflow takes this page offline
   until the next deploy.
 - It opens offline: `tools/web/sw.js` keeps the game's files on the phone, and the book is a copy. A new version downloads in the background
   and starts the next time the game is opened, or on coming back after a minute away.
 - Its data is on the server. The Dev page is on the same web address and shares its storage, so every key
   goes through `storageKey` in `src/platform/channel.ts`.
-- The dev options are hidden behind the code, as in Viz Pick.
+- The dev options are hidden behind the code.
 - On iPhone the Home Screen app and Safari keep separate sign-ins, so the game asks to be added before the
   first start. On Android they share one in Chrome, so it asks after.
 - On Android, Chrome allows the game's own *Add* button only after a tap and about 30 seconds on the page. The game
@@ -185,7 +164,7 @@ its work stays there. `main` is the mobile version (Viz Pick and Viz Pick Dev) a
 ## Viz Pick Dev
 
 A test app for your phone. It's named **Viz Pick Dev** (`com.playcebo.vizpickshift.dev`),
-so it installs alongside the real app. Instead of a bundled copy of the game it loads the
+and there is no copy of the game inside it: it loads the
 newest build from **https://vlandgor.github.io/Viz-pick-shift/**:
 
 - Every merge to `main` redeploys that page (`.github/workflows/dev-web.yml`). The next
@@ -224,35 +203,15 @@ server instead.
 ## Android
 
 The game is wrapped for Android with [Capacitor](https://capacitorjs.com). `android/` is
-the native project; `capacitor.config.json` holds the app ID (`com.playcebo.vizpickshift`)
-and name. Capacitor ships the Vite build in `dist/`, so run `npm run build` before
+the native project; `capacitor.config.json` holds the base app ID (`com.playcebo.vizpickshift`, the
+dev build adds `.dev`) and name. Capacitor ships the Vite build in `dist/`, so run `npm run build` before
 `npx cap sync` (the `sync` and `android:*` scripts do this for you).
 
 **Builds run on GitHub.** Every merge to `main` and every pull request runs the *Android
-build* workflow (`.github/workflows/android.yml`). Download the results from the run's
-**Artifacts**:
+build* workflow (`.github/workflows/android.yml`), which builds only Viz Pick Dev. The APK is in the
+run's **Artifacts** as `viz-pick-shift-dev-…`. The version code goes up automatically with every run.
 
-- `viz-pick-shift-debug-…`: a debug APK you can install straight onto a phone.
-- `viz-pick-shift-dev-…`: the Dev app described above.
-- `viz-pick-shift-release-…`: an AAB for Google Play and an APK. They are signed only once
-  the signing secrets below are set.
-
-To build a specific version, open **Actions → Android build → Run workflow** and enter a
-version name. The version code goes up automatically with every run, as Play requires.
-
-**Release signing** (optional until Play). Add these under *Settings → Secrets and
-variables → Actions*:
-
-| Secret | Value |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | your upload keystore, base64-encoded |
-| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
-| `ANDROID_KEY_ALIAS` | key alias |
-| `ANDROID_KEY_PASSWORD` | key password |
-
-The upload keystore never goes in the repository; `.gitignore` blocks it.
-
-**Building locally** needs Node 22 and JDK 21: `npm ci`, then `npm run android:debug`.
+**Building locally** needs Node 22 and JDK 21: `npm ci`, then `npm run android:dev`.
 
 ## Icon
 
