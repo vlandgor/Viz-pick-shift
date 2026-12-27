@@ -59,11 +59,9 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .ln em{flex:none;font:800 12px "Nunito Sans",sans-serif;color:#fff;background:var(--r);padding:4px 9px;border-radius:99px}
 .lf{display:flex;justify-content:space-between;color:#444;text-transform:uppercase}
 .ink{position:relative;overflow:hidden}.lab .ink{margin:11px 0 9px}.ink svg{display:block;width:100%}
-/* misprints */
+/* the two special prints that are not made any more. the others are further down */
 .v1 svg{opacity:.38;-webkit-mask:linear-gradient(100deg,#000 20%,#0004 45%,#000 60%,#0003);mask:linear-gradient(100deg,#000 20%,#0004 45%,#000 60%,#0003)}
 .v2 svg{transform:rotate(-7deg) scale(.9)}
-.v3 svg{transform:translate(27%,14%)}
-.v4 .twice{position:absolute;inset:0;transform:translate(5%,9%);opacity:.5;mix-blend-mode:multiply}
 .lab.xl{padding:20px;border:0}.lab.xl{--fs:34px}
 .lab.md{width:min(264px,100%);margin:0 auto;padding:9px 11px 8px;box-shadow:0 2px 7px #0001;font-size:11px}.lab.md{--fs:19px}.md .ink{margin:7px 0 6px}
 .lab.sm{padding:8px 9px}.lab.sm{--fs:15px;--em:0px}.sm .ln em,.sm .lf{display:none}.sm .ink{margin:6px 0 0}
@@ -90,6 +88,19 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .tilt .lab.r4::after{border-radius:0}
 .sheet .tilt{padding:8px 8px 24px}.sheet .tilt .lab{box-shadow:0 14px 30px #00103c3d,0 2px 5px #00103c24}
 
+/* special prints. all of them get the same stamp */
+.stp{display:inline-block;text-transform:uppercase;font:700 15px/1 "Roboto Condensed",sans-serif;letter-spacing:.07em;color:#d0191b;background:#fff;border:2.500px solid;border-radius:4px;padding:3px 7px;transform:rotate(-4deg);position:relative;z-index:3}.lf{align-items:center}.md .stp{font-size:12px;border-width:2px;padding:2px 5px}.sm .stp{display:none}
+/* printed twice, the second time crooked and in another ink */
+.lab.dbl{overflow:hidden}.lab.dbl .ink{overflow:visible}.dbl .lf{position:relative;z-index:2}
+.two{position:absolute;inset:0;transform:translate(7%,16%) rotate(2.500deg);mix-blend-mode:multiply;opacity:.8;z-index:1}
+/* paper and ink swap their colours */
+.lab.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}.lab.neg .ln em{background:#fff;color:var(--r)}.neg .lf{color:#fff}.neg .shiny{filter:invert(1)}.mi.neg{background:var(--r);border-color:var(--r)!important;color:#fff}
+/* a bad cut: the end of the label before it, then the start of this one, in the size of a normal label */
+.lab.cut{position:relative;overflow:hidden}.size{visibility:hidden}.pt{position:absolute;left:0;right:0;overflow:hidden;background:#fff}
+.lab .pt{padding:inherit}.lab .prev{top:0;height:36%;display:flex;flex-direction:column;justify-content:flex-end}.prev>*{flex:none}.lab .own{top:36%;bottom:0;border-top:3px dashed #9aa3b0}
+.cut>.stp{position:absolute;right:12px;bottom:10px}
+.cuts .prev{top:0;height:46%;display:flex;flex-direction:column;justify-content:flex-end}.cuts .own{top:54%;bottom:0}
+
 /* print */
 #print,#reprint{--bg:#f4f6fa}#print{align-items:center}#reprint .mach,#reprint .feedbox{align-self:center}
 #print .cen{margin-bottom:12px}
@@ -102,7 +113,16 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .slide{animation:feed .8s steps(9) both}@keyframes feed{from{transform:translateY(-101%)}}
 .peek{transform:translateY(-80%)}.peek .lf span+span{visibility:hidden}
 .note{text-align:center;margin-top:8px;display:flex;flex-direction:column;gap:4px}.note b{font-size:20px;line-height:1.25}.note span{color:var(--soft)}
-.late{animation:late .3s .8s both}@keyframes late{from{opacity:0}}
+/* a special label jams: it stops halfway and moves again after JAM_OUT (render.ts). until then
+   the words that wait are hidden, and .oops is shown */
+.run{width:100%;display:flex;flex-direction:column;align-items:center;--at:.8s}.odd1{--at:2.4s}
+.jam{animation:jam 2.4s linear both}@keyframes jam{0%{transform:translateY(-101%)}4%,8%{transform:translateY(-86%)}9%,12%{transform:translateY(-72%)}13%,77%{transform:translateY(-54%)}81%{transform:translateY(-40%)}87%{transform:translateY(-26%)}93%{transform:translateY(-12%)}}
+.oops{animation:gone .2s 1.7s both}@keyframes gone{to{opacity:0;visibility:hidden}}
+.feedbox+.oops{height:0;margin:0;position:relative;top:-64px}
+.lcd .oops{position:absolute;white-space:nowrap}.lcd .bad{color:#ff8d8d}.mt .r{background:#ff4d4d}
+.jam .stp{animation:late .2s 2.4s both}
+button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color:var(--blue);font-weight:700;text-decoration:none;padding:8px 12px;margin:-4px 0 -8px}.sv .ic{width:18px;height:18px;stroke-width:2.2}
+.late{animation:late .3s var(--at,.8s) both}@keyframes late{from{opacity:0}}
 /* every label printed in a row, small, under the big one */
 .ses{width:100%;margin-top:16px;font-size:14px}.ses .rw span{color:var(--soft)}.ses .gr.five{margin-top:8px}.ses .mi.now{box-shadow:0 0 0 2.5px var(--blue)}
 /* idle: the printer has a screen, and what it printed is bigger */
@@ -133,7 +153,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 /* a name is always one line: it shrinks a little, and what still doesn't fit ends in dots */
 .mi span{display:block;font:700 12px/16px "Roboto Condensed",sans-serif;font-size:clamp(11px,100cqw/var(--w),12px);margin-top:4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi>i{position:absolute;right:-4px;top:-8px;background:var(--blue);color:#fff;font:800 12px/16px "Nunito Sans";padding:0 6px;border-radius:99px;border:1.5px solid #fff}
-.mi>u{position:absolute;left:-4px;top:-8px;background:var(--yellow);font:800 12px/18px "Nunito Sans";width:20px;height:20px;border:1px solid #fff;border-radius:50%;text-align:center;text-decoration:none}
+.mi>u{position:absolute;left:-5px;top:-9px;z-index:3;background:#d0191b;color:#fff;font:800 11px/15px "Nunito Sans";padding:0 6px;border:1.5px solid #fff;border-radius:99px;text-decoration:none}
 .mi.no{border:1.5px dashed #bcc4d0;box-shadow:none;background:#fafbfc;color:#6b7280}.mi>i.n{background:var(--yellow);color:var(--ink)}
 .five .mi span{font-size:11px}
 .empty{text-align:center;color:var(--soft);padding:32px 16px}
@@ -151,6 +171,11 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}.scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:50%;bottom:0;width:min(480px,100%);max-height:88dvh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}
 .sheet.on{transform:translate(-50%,0);visibility:visible}.sheet p{margin:8px 0 16px;color:#46474a}.sheet h3{margin-top:24px}.sheet input{margin-bottom:12px}
+/* Specials: a page over the tabs, under the panels */
+.page{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;background:#fff}.page.on{display:flex;animation:fade .16s}
+.page .back{color:#fff;margin:0;width:48px;min-height:48px}
+.sps{display:grid;grid-template-columns:1fr 1fr;gap:24px 16px;align-items:start}.sps button{display:block;border:0;border-radius:8px;padding:0;min-height:0;background:none;font-weight:400;text-align:center}.sps .lab{margin-bottom:8px;box-shadow:0 0 2px #0002,0 2px 6px #0000002e}.sps .lab.sm{--fs:18px;padding:10px 11px}
+.burger{position:relative}#fresh{position:absolute;right:6px;top:8px;width:15px;height:15px;border-radius:50%;background:var(--yellow);border:2px solid var(--blue);animation:late .3s both}.nw{flex:none;font:800 12px/20px "Nunito Sans";background:var(--yellow);color:var(--ink);border-radius:99px;padding:0 10px}
 /* the menu */
 .drawer{position:absolute;left:0;top:0;bottom:0;width:min(89%,400px);background:#f4f6fa;display:flex;flex-direction:column;transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:6}.drawer.on{transform:none;visibility:visible;box-shadow:4px 0 24px #0003}
 .drawer header{gap:0;padding-left:16px;padding-right:4px}.drawer header:has([data-do=menuBack]){padding-left:4px}.drawer header .burger:last-child{margin-left:auto}

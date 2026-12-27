@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, ODDS, PALETTE, RAR, SETS } from "../src/config/data";
-import { S, addCopy, batchChance, bookCopy, canGive, collected, count, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, setOf, spareCount, spares, today } from "../src/game/game";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PALETTE, PRINTS, RAR, SETS } from "../src/config/data";
+import { S, addCopy, batchChance, bookCopy, canGive, collected, count, countOf, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, removeCopy, rollPrint, setOf, spareCount, spares, specials, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -23,16 +23,18 @@ describe("the sets", () => {
     });
   });
   it("odds add up to 100", () => expect(ODDS.reduce((a, b) => a + b, 0)).toBe(100));
-  it("misprints fit in a swap code", () => expect(MISPRINTS.length).toBeLessThanOrEqual(8));
+  it("special prints fit in a swap code", () => expect(PRINTS.length).toBeLessThanOrEqual(8));
 });
 
+/** every copy you have, also the special ones */
+const total = () => Object.values(S.have).flat().reduce((a, n) => a + n, 0);
 /** print a whole batch: its rarities */
 const batch = () => Array.from({ length: BATCH_SIZE }, () => def(print()!).r);
 
 describe("printing", () => {
   it("one batch gives 5 labels, never all common", () => {
     for (let k = 0; k < 2000; k++) { S.waiting = 1; expect(batch().some(r => r > 0)).toBe(true); expect(printing()).toBe(false); }
-    expect(print()).toBeNull(); expect(owned() + spareCount()).toBe(2000 * BATCH_SIZE);
+    expect(print()).toBeNull(); expect(total()).toBe(2000 * BATCH_SIZE);
   });
   it("the best label can come out in any place", () => {
     const at = [0, 0, 0, 0, 0], runs = 20000; let n = 0;
@@ -46,18 +48,17 @@ describe("printing", () => {
     print(); print();
     const next = S.batch!.labels[2];
     expect(loadState(JSON.parse(JSON.stringify(S)))).toBe(true);
-    expect(owned() + spareCount()).toBe(2);
+    expect(total()).toBe(2);
     expect(print()).toEqual(next);
   });
-  it("odds and misprints come out about right", () => {
-    const runs = 60000, has = [0, 0, 0, 0, 0]; let mis = 0;
+  it("odds come out about right", () => {
+    const runs = 60000, has = [0, 0, 0, 0, 0];
     for (let k = 0; k < runs; k++) {
       S.dry = 0; S.batch = null; extraBatch(); const b = S.batch!;
-      mis += b.labels.filter(c => c.v).length; new Set(b.labels.map(c => def(c).r)).forEach(r => has[r]++);
+      new Set(b.labels.map(c => def(c).r)).forEach(r => has[r]++);
     }
     [1, 2, 3, 4].forEach(r => expect(Math.abs(has[r] / runs / batchChance(r) - 1)).toBeLessThan(r === 4 ? .15 : .05));
     expect([3, 4].map(r => Math.round(1 / batchChance(r)))).toEqual([8, 37]);
-    expect(mis / runs / BATCH_SIZE).toBeCloseTo(0.05, 2);
   });
 });
 
@@ -80,14 +81,14 @@ describe("the bad luck limit", () => {
   });
   it("starts at zero in an older book, and a show pack or a swapped legendary leaves it alone", () => {
     delete S.dry; S.waiting = 1; const got = batch().includes(4); expect(S.dry).toBe(got ? 0 : 1);
-    S.dry = 40; extraBatch(true); expect(S.dry).toBe(40); addCopy({ id: 29, v: 0 }); expect(S.dry).toBe(40);
+    S.dry = 40; extraBatch("show"); expect(S.dry).toBe(40); S.batch = null; extraBatch("special"); expect(S.dry).toBe(40); addCopy({ id: 29, v: 0 }); expect(S.dry).toBe(40);
   });
 });
 
 describe("mixed batches", () => {
   it("draw every label of every set, each as likely as the others of its colour", () => {
     const n = new Map<number, number>(), runs = 40000;
-    for (let k = 0; k < runs; k++) { S.batch = null; extraBatch(true); S.batch!.labels.forEach(c => n.set(c.id, (n.get(c.id) ?? 0) + 1)); }
+    for (let k = 0; k < runs; k++) { S.batch = null; extraBatch("show"); S.batch!.labels.forEach(c => n.set(c.id, (n.get(c.id) ?? 0) + 1)); }
     [0, 1, 2, 4].forEach(r => {
       const all = LABELS.filter(l => l.r === r), want = all.reduce((a, l) => a + n.get(l.id)!, 0) / all.length;
       all.forEach(l => expect(Math.abs(n.get(l.id)! / want - 1)).toBeLessThan(.15));
@@ -105,7 +106,7 @@ describe("an extra batch (dev options)", () => {
   it("leaves the waiting batches and the next free one alone", () => {
     const t = today(); S.waiting = MAX_WAITING;
     for (let k = 0; k < 3; k++) { expect(extraBatch()).toBe(true); batch(); }
-    expect(owned() + spareCount()).toBe(15);
+    expect(total()).toBe(15);
     expect(S.waiting).toBe(MAX_WAITING); expect(S.lastDay).toBe(t);
     S.waiting = 0; extraBatch(); batch();
     expect(print()).toBeNull(); expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1);
@@ -119,7 +120,7 @@ describe("an extra batch (dev options)", () => {
 describe("a show pack (dev options)", () => {
   it("has one clean legendary, always last", () => {
     for (let k = 0; k < 2000; k++) {
-      expect(extraBatch(true)).toBe(true); const last = S.batch!.labels[BATCH_SIZE - 1];
+      expect(extraBatch("show")).toBe(true); const last = S.batch!.labels[BATCH_SIZE - 1];
       const rs = batch(); expect(rs.indexOf(4)).toBe(BATCH_SIZE - 1); expect(last.v).toBe(0);
     }
     expect(S.waiting).toBe(1);
@@ -132,7 +133,7 @@ describe("unlock everything (dev options)", () => {
     const real = JSON.stringify(S.have);
     S.unlocked = true;
     expect(owned()).toBe(LABELS.length); expect(collected()).toBe(1);
-    LABELS.forEach(l => expect(bookCopy(l.id)).toEqual({ id: l.id, v: l.id === 1 ? 2 : 0 }));
+    LABELS.forEach(l => expect(bookCopy(l.id)).toEqual({ id: l.id, v: 0 }));
     expect(spareCount()).toBe(1); expect(canGive({ id: 30, v: 0 })).toBe(false);
     expect(spares().every(c => c.id === 1)).toBe(true); expect(justFinished()).toBeNull();
     S.unlocked = false;
@@ -141,6 +142,49 @@ describe("unlock everything (dev options)", () => {
   it("a label printed meanwhile still counts as new and stays", () => {
     S.unlocked = true; expect(addCopy({ id: 5, v: 0 })).toBe(true); expect(canGive({ id: 5, v: 0 })).toBe(false);
     S.unlocked = false; expect(count(5)).toBe(1);
+  });
+});
+
+describe("special labels", () => {
+  it("are about 1 in 100, pure luck, and twins are only on labels with a code", () => {
+    const runs = 400000;
+    [0, 1, 2, 3, 4].forEach(r => {
+      const n = PRINTS.map(() => 0); for (let k = 0; k < runs; k++) n[rollPrint(r)]++;
+      PRINTS.forEach((p, v) => {
+        if (!v) return;
+        const odds = p.codeOnly && r > 1 ? 0 : p.odds;
+        if (!odds) expect(n[v]).toBe(0); else expect(Math.abs(n[v] / runs / odds - 1)).toBeLessThan(.2);
+      });
+    });
+    expect(PRINTS.reduce((a, p) => a + p.odds, 0)).toBeCloseTo(.0107, 3);
+  });
+  it("fill the place in the book as an ordinary label, and are listed on their own, newest first", () => {
+    expect(addCopy({ id: 2, v: 3 })).toBe(true); expect(bookCopy(2)).toEqual({ id: 2, v: 0 }); expect(owned()).toBe(1);
+    addCopy({ id: 26, v: 5 }, "Ana");
+    expect(specials()).toEqual([{ id: 26, v: 5, day: today(), from: "Ana" }, { id: 2, v: 3, day: today() }]); expect(S.freshFind).toBe(true);
+  });
+  it("are never spares, and can be given away when another copy stays", () => {
+    addCopy({ id: 2, v: 3 }); expect(canGive({ id: 2, v: 3 })).toBe(false);
+    addCopy({ id: 2, v: 0 }); expect(canGive({ id: 2, v: 3 })).toBe(true);
+    // the special one keeps the place in the book, so the ordinary one is free
+    expect(spares()).toEqual([{ id: 2, v: 0, n: 1 }]); expect(spareCount()).toBe(1);
+    removeCopy({ id: 2, v: 3 }); expect(specials()).toEqual([]); expect(spareCount()).toBe(0);
+    addCopy({ id: 3, v: 4 }); addCopy({ id: 3, v: 4 }); expect(spareCount()).toBe(0); expect(canGive({ id: 3, v: 4 })).toBe(true);
+    removeCopy({ id: 3, v: 4 }); expect(specials().length).toBe(1);
+  });
+  it("in a book from before Specials are put on the list once", () => {
+    const old = JSON.parse(JSON.stringify(S)); delete old.finds; old.have = { 1: [2, 1], 9: [0, 0, 2], 26: [1] };
+    loadState(old); expect(specials().map(f => [f.id, f.v, f.day])).toEqual([[9, 2, 0], [9, 2, 0], [1, 1, 0]]); expect(S.freshFind).toBe(true);
+    S.freshFind = false; loadState(JSON.parse(JSON.stringify(S))); expect(specials().length).toBe(3); expect(S.freshFind).toBe(false);
+  });
+  it("a special pack (dev options) has one for sure", () => {
+    const seen = new Set<number>();
+    for (let k = 0; k < 500; k++) {
+      extraBatch("special"); const vs = S.batch!.labels.map(c => { if (def(c).r > 1) expect(c.v).not.toBe(6); return c.v; });
+      expect(vs.some(v => v > 0)).toBe(true); vs.forEach(v => seen.add(v)); batch();
+    }
+    expect([...seen].sort()).toEqual([0, 3, 4, 5, 6]); expect(S.waiting).toBe(1);
+    expect(specials().every(c => countOf(c) > 0)).toBe(true);
   });
 });
 
@@ -172,11 +216,6 @@ describe("book and spares", () => {
     expect(addCopy({ id: 1, v: 0 })).toBe(true); expect(canGive({ id: 1, v: 0 })).toBe(false);
     expect(addCopy({ id: 1, v: 0 })).toBe(false); expect(canGive({ id: 1, v: 0 })).toBe(true);
     expect(spares()).toEqual([{ id: 1, v: 0, n: 1 }]);
-  });
-  it("shows a misprint in the book, and either copy can be offered", () => {
-    addCopy({ id: 2, v: 0 }); addCopy({ id: 2, v: 3 });
-    expect(bookCopy(2)).toEqual({ id: 2, v: 3 });
-    expect(count(2)).toBe(2); expect(spares().length).toBe(2); expect(spareCount()).toBe(1);
   });
   it("finishing each set is celebrated once", () => {
     [1, 0].forEach(set => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LABELS } from "../src/config/data";
 import type { Deal } from "../src/core/types";
-import { S, addCopy, count, loadState, newGame } from "../src/game/game";
+import { S, addCopy, count, loadState, newGame, specials } from "../src/game/game";
 import { DONE, cancelPending, confirm, decode, doneCode, encode, offerCode, qrText, read, sayYes, setOffer, spell, yesCode } from "../src/game/swap";
 
 // two phones: each is a save, and `on` picks up the right one for a step
@@ -34,7 +34,7 @@ const vladConfirms = (yes: string) => on("vlad", () => {
 describe("codes", () => {
   it("are 12 letters and survive a round trip, also typed with dashes and lookalikes", () => {
     for (let k = 0; k < 500; k++) {
-      const c = { t: k % 3, nonce: Math.floor(Math.random() * 2 ** 20), id: LABELS[k % LABELS.length].id, v: k % 5, pid: Math.floor(Math.random() * 2 ** 20) };
+      const c = { t: k % 3, nonce: Math.floor(Math.random() * 2 ** 20), id: LABELS[k % LABELS.length].id, v: k % 7, pid: Math.floor(Math.random() * 2 ** 20) };
       const s = encode(c); expect(s).toHaveLength(12);
       expect(decode(s)).toEqual(c);
       expect(decode(spell(s).toLowerCase().replace(/0/g, "o").replace(/1/g, "l"))).toEqual(c);
@@ -52,8 +52,8 @@ describe("a swap", () => {
   it("moves one label each way and loses none", () => {
     const { yes } = untilYes(), done = vladConfirms(yes);
     const r = on("maya", () => read(done)); expect(r.k).toBe("done");
-    on("vlad", () => { expect(count(28)).toBe(1); expect(S.have[23][2]).toBe(1); expect(S.offer).toBeNull(); expect(S.swaps).toBe(1); });
-    on("maya", () => { expect(count(23)).toBe(1); expect(S.have[23][0]).toBe(1); expect(count(28)).toBe(1); expect(S.pending).toBeNull(); });
+    on("vlad", () => { expect(count(28)).toBe(1); expect(S.have[23][2]).toBe(1); expect(specials()).toMatchObject([{ ...BANANA, from: "Maya: <b>" }]); expect(S.offer).toBeNull(); expect(S.swaps).toBe(1); });
+    on("maya", () => { expect(count(23)).toBe(1); expect(S.have[23][0]).toBe(1); expect(specials()).toEqual([]); expect(count(28)).toBe(1); expect(S.pending).toBeNull(); });
     expect(total("vlad") + total("maya")).toBe(4);
   });
   it("can't be done twice with the same codes", () => {

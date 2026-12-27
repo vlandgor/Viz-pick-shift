@@ -1,9 +1,9 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
-import { BATCH_SIZE, LABELS, MISPRINTS, RAR, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, count, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spares } from "../game/game";
+import { S, bookCopy, count, countOf, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
@@ -66,8 +66,20 @@ function track(b: Batch) {
 }
 /** small labels, a row for each batch. labels still to come are empty places */
 const rows = (bs: Batch[], cls: (b: Batch, k: number) => string, hide?: Batch) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
-  k < b.out && !(b === hide && k === b.out - 1) ? miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
+  k < b.out && !(b === hide && k === b.out - 1) ? miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}" data-v="${c.v}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
 export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
+/** how long a special label takes to come out: the printer stops halfway. in ms, the same time as
+ *  .jam in app.css. JAM_OUT = when it moves again */
+export const JAM = 2400, JAM_OUT = 1850;
+/** the printer and what came out of it. a special label jams on its way out. anim = it comes out now,
+ *  secret = it only peeks out, the big reveal shows it first */
+export function printed(c: Copy, title: string, anim: boolean, secret: boolean) {
+  const top = !c.v ? PRINTER_TOP : `<div class="mach scr"><div class="lcd"><small class="bad">Print error</small>${anim ? `<b class="oops">Paper jam...</b>` : ""}<b class="${anim ? "late" : ""}">${secret ? "&nbsp;" : title}</b></div><div class="mt"><i class="r"></i><i></i></div><div class="slot"></div></div>`;
+  const move = anim ? c.v ? "jam" : "slide" : "";
+  return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c)}</div></div>${c.v && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
+}
+/** the note under a special label */
+export const specialNote = `<b>This one is special</b><button class="link sv" data-do="specials">Saved in Specials ${icon('<path d="M9 5l7 7-7 7"/>')}</button>`;
 /** how long until the next free batch, for the printer's screen */
 const countdown = () => { const m = nextBatchIn(), h = Math.floor(m / 60); return `${h ? `${h} h ` : ""}${m % 60} min`; };
 /** the countdown moves on while the screen is open. cheaper than a redraw */
@@ -78,7 +90,7 @@ const idlePrinter = () => `<div class="mach scr"><div class="lcd">${S.waiting
   : `<small>Next batch in</small><b id="next">${countdown()}</b>`}</div><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
 /** everything printed in a row, bigger: three across for one batch, four for more */
 const gotLabels = (bs: Batch[]) => `<div class="got ${bs.length > 1 ? "many" : ""}">${bs.flatMap(b => b.labels.map((c, k) =>
-  miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}"`, "", b.isNew[k]))).join("")}</div>`;
+  miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}" data-v="${c.v}"`, "", b.isNew[k]))).join("")}</div>`;
 function print() {
   const b = S.batch;
   if (!b || (!printing() && !live)) {
@@ -100,10 +112,11 @@ function print() {
   const secret = live && !!c && def(c).r >= 3;
   track(b);
   const total = run.reduce((a, x) => a + x.out, 0);
-  return `<div class="cen"><h1>Label ${b.out} of ${n}</h1></div>
- ${PRINTER_TOP}${c ? `<div class="feedbox"><div class="feed ${secret ? `peek ${anim ? "slide" : ""}` : anim ? "slide" : ""}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c)}</div></div>
- ${secret ? "" : `<div class="note ${anim ? "late" : ""}"><b>${b.isNew[b.out - 1] ? "New for your book" : "You already have this one"}</b><span>${c.v ? `And it's a misprint: ${MISPRINTS[c.v].toLowerCase()}!` : b.isNew[b.out - 1] ? "It's stuck in and safe." : "It goes to your spares, ready to swap."}</span></div>`}
- <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(secret ? total - 1 : total, "label")}</span></div>${rows(run, (x, k) => x === b && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "", secret ? b : undefined)}</div>` : ""}
+  const title = `Label ${b.out} of ${n}`;
+  return `<div class="run ${c?.v ? "odd1" : ""}">${c?.v ? "" : `<div class="cen"><h1>${title}</h1></div>`}
+ ${!c ? PRINTER_TOP : `${printed(c, title, anim, secret)}
+ ${secret ? "" : `<div class="note ${anim ? "late" : ""}">${c.v ? specialNote : `<b>${b.isNew[b.out - 1] ? "New for your book" : "You already have this one"}</b><span>${b.isNew[b.out - 1] ? "It's stuck in and safe." : "It goes to your spares, ready to swap."}</span>`}</div>`}
+ <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(secret ? total - 1 : total, "label")}</span></div>${rows(run, (x, k) => x === b && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "", secret ? b : undefined)}</div>`}</div>
  ${secret ? "" : foot(left ? `<button class="pri" data-do="print">${left === 1 ? "Print the last label" : "Print the next label"}</button>` : `<button class="pri" data-do="batchDone">Done</button>`)}`;
 }
 
@@ -122,9 +135,9 @@ function book() {
   const set = page, labels = labelsOf(set), miss = labels.length - owned(set), sp = spareCount(set);
   const chip = (f: Filter, t: string) => `<button data-do="filter" data-f="${f}" aria-pressed="${filter === f}">${t}</button>`;
   const secs = [4, 3, 2, 1, 0].map(r => {
-    const all = labels.filter(l => l.r === r), ls = all.filter(l => filter === "all" || (filter === "missing" ? !count(l.id) : count(l.id) > 1));
+    const all = labels.filter(l => l.r === r), ls = all.filter(l => filter === "all" || (filter === "missing" ? !count(l.id) : spareOf(l.id) > 0));
     return ls.length ? `<div class="sh"><i style="background:${RAR[r].c}"></i><b>${RAR[r].n}</b><span>${all.filter(l => count(l.id)).length} of ${all.length}</span></div>
- <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), count(l.id) - 1, `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
+ <div class="gr">${ls.map(l => miniHTML(l, bookCopy(l.id), spareOf(l.id), `data-do="label" data-id="${l.id}"`)).join("")}</div>` : "";
   }).join("");
   return `<div class="bh">${backBtn("bookBack")}<h1>${SETS[set].n}</h1>${pill(set)}</div>${bar(set)}<div class="chips">${chip("all", "All")}${chip("missing", "Missing " + miss)}${chip("spares", "Spares " + sp)}</div>${filter === "spares" && sp && canReprint() ? `<button class="mt1" data-do="toReprint">Reprint into a better label</button>` : ""}
  ${secs || `<p class="empty">${filter === "missing" ? "Nothing missing. You finished the set!" : "No spares yet. Print a few more batches."}</p>`}`;
@@ -150,9 +163,9 @@ const offering = (c: Copy, small: string, extra = "") => `<div class="cd off"><s
 
 function swap() {
   if (deal) {
-    const { d, yes } = deal, who = esc(d.name), left = count(d.give.id) - 1, has = held(d.get.id) > 0;
+    const { d, yes } = deal, who = esc(d.name), left = d.give.v ? countOf(d.give) - 1 : count(d.give.id) - 1, has = held(d.get.id) > 0;
     return `${head("Good deal?")}<div class="cd dl"><div class="dh"><small>You give</small><span class="tg">${left} left after this</span></div>${labelHTML(d.give, "md")}</div>
- <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has ? "" : "g"}">${has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
+ <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has && !d.get.v ? "" : "g"}">${d.get.v ? "A special one" : has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
  <p class="wt">${yes ? `<b>✓ ${who} said yes.</b> Waiting for you.` : `Say yes, then let ${who} scan your code.`}</p>
  ${foot(`<div class="bt"><button data-do="noDeal">No thanks</button><button class="pri" data-do="yesDeal">${yes ? "Swap" : "Yes, swap"}</button></div>`)}`;
   }
@@ -167,7 +180,7 @@ function swap() {
  <div class="cd qc"><small>Let ${who} scan this last code</small><p>${who} gets your label when this is scanned.</p>${qr(doneCode(p))}</div>${foot(`<button class="pri" data-do="closeSwap">${who} has scanned it</button>`)}`;
   }
   const o = S.offer;
-  if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · ${SETS[setOf(o.id)].n} · ${plural(count(o.id) - 1, "spare")}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
+  if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · ${SETS[setOf(o.id)].n}${o.v ? "" : ` · ${plural(spareOf(o.id), "spare")}`}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
  <div class="cd qc"><small>Let them scan this</small><p>They pick a label and say yes. Then scan the code on their phone.</p>${qr(offerCode())}</div>${foot(scanBtn("Scan their code"))}`;
 
   const sp = spares();
@@ -186,5 +199,6 @@ const TITLE: Record<Tab, string> = { home: "Viz Pick", print: "Print", book: "Bo
 export function render() {
   $(tab).innerHTML = DRAW[tab](); shine($(tab));
   $("title").textContent = TITLE[tab];
+  $("fresh").hidden = !S.freshFind;
   $("printN").hidden = !S.waiting; $("printN").textContent = String(S.waiting);
 }

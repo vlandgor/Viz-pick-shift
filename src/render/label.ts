@@ -1,19 +1,22 @@
 // Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
-import { MISPRINTS, PALETTE, RAR, SETS } from "../config/data";
+import { PALETTE, RAR, SETS } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
 import { plural, rng } from "../core/util";
 import { def, labelOf, labelsOf, setOf } from "../game/game";
 
+/** the special prints, as places in PRINTS */
+const CUT = 3, DOUBLE = 4, NEGATIVE = 5, TWIN = 6;
+
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
 
 /** a picture label: only the picture, its background is the paper (see paper()).
- *  ghost = the grey shape in the book for one you are missing */
-function picture(l: LabelDef, ghost: boolean) {
+ *  ghost = the grey shape in the book for one you are missing, one = all of it in this colour */
+function picture(l: LabelDef, ghost: boolean, one = "") {
   const rows = l.art!, h = rows.length, w = Math.max(...rows.map(r => r.length));
   const ox = 1 + Math.floor((19 - w) / 2), oy = 1 + Math.floor((8 - h) / 2);
   let px = "";
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (PALETTE[ch] && !(ghost && ch === "w")) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : PALETTE[ch]}"/>`;
+    if (PALETTE[ch] && !(ghost && ch === "w")) px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${ghost ? "#c3ccd8" : one || PALETTE[ch]}"/>`;
   }));
   return svg((ghost ? `<rect width="21" height="10" fill="#eef1f5"/>` : "") + px);
 }
@@ -33,37 +36,50 @@ export function cells(id: number): boolean[][] {
     return on;
   });
 }
-/** the two-block code */
-function blocks(l: LabelDef, ghost: boolean) {
-  const Q = 1.25;
-  return svg(cells(l.id).map((on, b) => {
+/** the two-block code. a twin has the first block on both sides, a negative swaps ink and paper */
+function blocks(l: LabelDef, ghost: boolean, v = 0, ink = RAR[l.r].c) {
+  const Q = 1.25, [a, z] = cells(l.id), neg = v === NEGATIVE;
+  return svg([a, v === TWIN ? a : z].map((on, b) => {
     const ox = b * 11; let d = "";
     if (!ghost) on.forEach((w, k) => { if (w) d += `M${ox + Q * (1 + k % 6)} ${Q * (1 + Math.floor(k / 6))}h${Q}v${Q}h-${Q}z`; });
-    return `<rect x="${ox}" width="10" height="10" fill="${ghost ? "#e6eaf0" : RAR[l.r].c}"/>${d ? `<path fill="#fff" d="${d}"/>` : ""}`;
+    return `<rect x="${ox}" width="10" height="10" fill="${ghost ? "#e6eaf0" : neg ? "#fff" : ink}"/>${d ? `<path fill="${neg ? ink : "#fff"}" d="${d}"/>` : ""}`;
   }).join(""));
 }
-const code = (l: LabelDef, ghost = false) => l.art ? picture(l, ghost) : blocks(l, ghost);
+const code = (l: LabelDef, ghost = false, v = 0) => l.art ? picture(l, ghost) : blocks(l, ghost, v);
+/** the second print of a double one, in another ink */
+const again = (l: LabelDef) => `<div class="two">${l.art ? picture(l, false, "#f0469a") : blocks(l, false, 0, l.r ? "#d6336c" : "#e8590c")}</div>`;
 
 /** what a picture is printed on: gloss for Rare, hologram for Epic, hologram and gold for
  *  Legendary. ui/shine.ts paints the canvas */
 const paper = (l: LabelDef) => l.r < 3 ? "" : `<canvas class="foil"${l.r === 4 ? ` data-gold="1"` : ""}></canvas>`;
 
-/** the print itself, inside a box that crops it. a misprint is a class on the box */
-function ink(l: LabelDef, v: number) {
-  const print = code(l) + (v === 4 ? `<div class="twice">${code(l)}</div>` : "");
+/** the print itself, inside a box that crops it. the faded and crooked ones are a
+ *  class on the box */
+function ink(l: LabelDef, v = 0) {
+  const print = code(l, false, v) + (v === DOUBLE ? again(l) : "");
   if (!l.art) return `<div class="ink v${v}">${print}</div>`;
   return `<div class="ink shiny v${v}">${paper(l)}<div class="shade" aria-hidden="true">${code(l)}</div><div class="pic">${print}</div><i class="glint"></i></div>`;
 }
 
 /** its number in its own set */
 const no = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return `No. ${String(all.indexOf(l) + 1).padStart(2, "0")} / ${all.length}`; };
-export const copyName = (c: Copy) => def(c).n + (c.v ? ` (${MISPRINTS[c.v].toLowerCase()})` : "");
+export const copyName = (c: Copy) => def(c).n + (c.v ? " (special)" : "");
+/** all special labels get the same stamp: the player finds out what is different */
+const STAMP = `<span class="stp">Special</span>`;
+/** a class for the look of a special label */
+const look = (v: number) => v === CUT ? "cut" : v === DOUBLE ? "dbl" : v === NEGATIVE ? "neg" : "";
+/** a bad cut shows the end of the label before this one in its set */
+const before = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return all[(all.indexOf(l) + all.length - 1) % all.length]; };
 
 /** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in a deal, "sm" on offer */
 export function labelHTML(c: Copy, size = "") {
-  const l = def(c);
-  return `<div class="lab r${l.r} ${size}" style="--r:${RAR[l.r].c};${fit(l.n)}"><div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>${ink(l, c.v)}
- <div class="lf"><span>${c.v ? "MISPRINT: " + MISPRINTS[c.v] : SETS[setOf(l.id)].n}</span><span>${no(l)}</span></div></div>`;
+  const l = def(c), name = `<div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>`;
+  const end = (x: LabelDef, stamp = false) => `<div class="lf">${stamp ? STAMP : `<span>${SETS[setOf(x.id)].n}</span>`}<span>${no(x)}</span></div>`;
+  // the parts of a bad cut lie over a hidden label, which gives them the size of a normal one
+  const inner = c.v === CUT
+    ? `<div class="pt own">${name}${ink(l)}</div><div class="pt prev" aria-hidden="true">${ink(before(l))}${end(before(l))}</div><div class="size" aria-hidden="true">${name}<div class="ink">${code(l)}</div>${end(l)}</div>${STAMP}`
+    : name + ink(l, c.v) + "\n " + end(l, c.v > 0);
+  return `<div class="lab r${l.r} ${size} ${look(c.v)}" style="--r:${RAR[l.r].c};${fit(l.n)}">${inner}</div>`;
 }
 
 /** about how wide a name is, in em of the label font: a long one shrinks by it to fit its line */
@@ -73,6 +89,7 @@ const fit = (n: string) => `--w:${em(n).toFixed(2)}`;
 /** a label in the book or in a list of spares. c = null for a missing one, extra = how
  *  many spares, shown in the corner. isNew = a "New" tag there instead */
 export function miniHTML(l: LabelDef, c: Copy | null, extra: number, attrs: string, cls = "", isNew = false) {
+  const cut = c?.v === CUT ? `<div class="ink cuts"><div class="size">${code(l)}</div><div class="pt prev">${ink(before(l))}</div><div class="pt own">${ink(l)}</div></div>` : "";
   const what = c ? `${copyName(c)}, ${RAR[l.r].n}${extra > 0 ? `, ${plural(extra, "spare")}` : ""}${isNew ? ", new" : ""}` : `${l.n}, missing`;
-  return `<button class="mi r${l.r} ${c ? "" : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${c ? ink(l, c.v) : `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : isNew ? `<i class="n">New</i>` : ""}${c?.v ? `<u title="Misprint">★</u>` : ""}</button>`;
+  return `<button class="mi r${l.r} ${c ? look(c.v) : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${cut || (c ? ink(l, c.v) : "") || `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : isNew ? `<i class="n">New</i>` : ""}${c?.v ? `<u title="Special">★</u>` : ""}</button>`;
 }
