@@ -1,7 +1,7 @@
 // The Test lab, only in the Dev build: choose the labels of a pack, change the odds, and set up a
 // book. It can use a book of its own, so testing leaves the real one alone.
 import "../styles/lab.css";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, PRINTS, RAR, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, PRINTS, RAR, REPRINT_COST, SETS } from "../config/data";
 import { $ } from "../core/util";
 import { type Luck, REAL, S, extraBatch, hooks, labelOf, loadState, newGame, printing, setDailyLuck } from "../game/game";
 import { type Slot, type Tried, almostFinish, anySlot, canPrint, fillBook, giveSpares, putPack, skipDay, tryPacks } from "../game/lab";
@@ -79,7 +79,7 @@ function book() {
   const row = (act: string, t: string, small: string) => `<button data-do="${act}" ${off}><span><b>${t}</b><small>${small}</small></span>${PLAY}</button>`;
   return `${testToggle()}${lab.test ? "" : `<p class="luck">Turn on the test book to use these. They never change your real book.</p>`}
  <div class="${lab.test ? "" : "dis"}"><h3>Printer</h3><div class="cd rows">${step("waiting", "Batches waiting", "", S.waiting)}${step("dry", "Packs without a legendary", dry >= LEGENDARY_AFTER ? "The next pack has one for sure" : `A sure one after ${LEGENDARY_AFTER}`, dry)}</div>
- <h3>Labels</h3><div class="cd rows">${row("labAlmost", "Fill a collection", "All but one label")}${row("labSpares", "7 spares of each color", "Ready to reprint")}${row("labFill", "Fill the whole book", `All ${LABELS.length} labels, for real`)}</div></div>`;
+ <h3>Labels</h3><div class="cd rows">${row("labAlmost", "Fill a collection", "All but one label")}${row("labSpares", `${REPRINT_COST} spares of each color`, "Ready to reprint")}${row("labFill", "Fill the whole book", `All ${LABELS.length} labels, for real`)}</div></div>`;
 }
 
 const DRAW: Record<Tab, () => string> = { pack, odds, book };
@@ -176,7 +176,7 @@ export function labActions(print: () => void, otherBook: (load: () => void) => v
     // book. only for the test book
     labCount: b => {
       const by = +b.dataset.by!;
-      if (b.dataset.w === "waiting") S.waiting = Math.max(0, S.waiting + by);
+      if (b.dataset.w === "waiting") S.waiting = Math.max(0, Math.min(MAX_WAITING, S.waiting + by));
       // it goes round, so the limit is one tap from zero
       else S.dry = ((S.dry ?? 0) + by + LEGENDARY_AFTER + 1) % (LEGENDARY_AFTER + 1);
       hooks.changed(); draw();
@@ -190,6 +190,6 @@ export function labActions(print: () => void, otherBook: (load: () => void) => v
     labSpares: () => { giveSpares(); draw(); toast("Done. Open the Reprint tab to use them."); },
     labFill: () => { fillBook(); draw(); toast(`All ${LABELS.length} labels are in the test book.`); },
     labEmpty: () => { const n = S.name; otherBook(() => newGame(n)); draw(); toast("The test book is empty again."); },
-    labDay: () => { skipDay(); clearRun(); draw(); toast("A day went by. You have a new batch."); },
+    labDay: () => { const full = S.waiting >= MAX_WAITING; skipDay(); clearRun(); draw(); toast(full ? `A day went by. ${MAX_WAITING} batches are the most that can wait.` : "A day went by. You have a new batch."); },
   };
 }

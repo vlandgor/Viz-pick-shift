@@ -2,7 +2,7 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, ODDS, PRINTS, SETS, START_BATCHES } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS, START_BATCHES } from "../config/data";
 import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
@@ -37,12 +37,15 @@ export function loadState(saved: unknown): boolean {
   return true;
 }
 
+/** more batches to print, up to the limit. a book that already has more keeps them */
+export function addWaiting(n: number) { S.waiting = Math.max(S.waiting, Math.min(MAX_WAITING, S.waiting + n)); }
 /** hand out the batches of the days since the last visit. true if there is a new one.
  *  a clock set back gives nothing */
 export function newDay(t = today()): boolean {
   if (t <= S.lastDay) return false;
-  S.waiting += t - S.lastDay; S.lastDay = t;
-  return true;
+  const before = S.waiting;
+  addWaiting(t - S.lastDay); S.lastDay = t;
+  return S.waiting > before;
 }
 /** minutes until the next free batch, at the player's midnight. 1 at the least */
 export function nextBatchIn(d = new Date()): number {

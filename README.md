@@ -7,7 +7,7 @@ with the labels you print for the produce cooler. In the app it is just called *
   rolls on its own (60% Common, 25% Uncommon, 12% Rare, 2.5% Epic, 0.5% Legendary), so the best one can
   come out in any place. A batch is never all commons, and after 69 batches in a row without a legendary
   the next one has one. A new book starts with 3 batches, and
-  batches that are not printed wait, with no limit. Everything printed since the app was opened stays on screen as small labels, a row
+  batches that are not printed wait, up to 5. Everything printed since the app was opened stays on screen as small labels, a row
   for each batch.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
   five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares.
@@ -16,7 +16,7 @@ with the labels you print for the produce cooler. In the app it is just called *
   the odds or the kinds. The first one adds a Specials page to the menu. In the book it fills the
   place of the ordinary label.
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
-  higher, of any set. It takes 7 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
+  higher, of any set. It takes 5 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
   copy in the book can never go in.
 - **Swap.** Face to face, one spare for one spare. The phones scan each other's codes; there is
   no account and no server.

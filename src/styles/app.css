@@ -139,7 +139,7 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .mt1{margin-top:12px}
 .dock{--bg:#fff;padding-top:12px;box-shadow:0 -2px 10px #0002}.dock::before{display:none}
 /* one row: too small for names, the list above has them */
-.gr.tray{grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 12px}.tray .mi{padding:7px 3px;border-radius:6px}.tray .mi span{display:none}.tray .mi>u{transform:scale(.8)}.tray .slotx{min-height:0;height:40px;border-radius:6px}
+.gr.tray{grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}.tray .mi{padding:7px 3px;border-radius:6px}.tray .mi span{display:none}.tray .mi>u{transform:scale(.8)}.tray .slotx{min-height:40px;border-radius:6px}
 .slotx{border:1.5px dashed #bcc4d0;border-radius:8px;min-height:56px;background:#fafbfc}
 
 /* book */
