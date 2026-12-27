@@ -10,10 +10,11 @@ try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 
 import { S, hooks, loadState, newDay, newGame } from "./game/game";
 import { loadGame, saveGame } from "./storage/save";
-import { initDev } from "./platform/dev";
+import { IS_DEV, initDev } from "./platform/dev";
 import { inIosBrowser } from "./platform/ios";
 import { initNative } from "./platform/native";
 import { initInput } from "./ui/input";
+import { startLab } from "./ui/lab";
 import { render, tick } from "./ui/render";
 import { initTilt } from "./ui/shine";
 import { askInstall, askName } from "./ui/screens";
@@ -22,6 +23,7 @@ import { askInstall, askName } from "./ui/screens";
 hooks.changed = () => { saveGame(S); render(); };
 
 initInput(); initTilt(); initNative();
+if (IS_DEV) startLab();
 if (!loadState(loadGame())) newGame();
 if (!S.name) { if (inIosBrowser()) askInstall(true); else askName(true); }
 initDev();

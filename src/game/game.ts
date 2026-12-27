@@ -109,20 +109,28 @@ function syncFinds() {
 
 // ---- printing ----
 const LEGENDARY = ODDS.length - 1;
-function rollRarity(): number {
-  let x = Math.random() * ODDS.reduce((a, b) => a + b, 0), r = 0;
-  while (r < LEGENDARY && x >= ODDS[r]) { x -= ODDS[r]; r++; }
+/** other chances than the real ones (the Test lab, ui/lab.ts). special = out of 100, null = the real luck */
+export interface Luck { odds: number[]; special: number | null }
+export const REAL: Luck = { odds: ODDS, special: null };
+let daily = REAL;
+/** the chances of the daily batches and of a regular pack */
+export function setDailyLuck(l: Luck) { daily = l; }
+export function rollRarity(odds = ODDS): number {
+  let x = Math.random() * odds.reduce((a, b) => a + b, 0), r = 0;
+  while (r < LEGENDARY && x >= odds[r]) { x -= odds[r]; r++; }
   return r;
 }
 /** a random label of one rarity, of any set, every label with the same chance */
-export function rollOf(r: number): Copy {
+export function rollOf(r: number, special: number | null = null): Copy {
   const pool = LABELS.filter(l => l.r === r);
-  return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollPrint(r) };
+  return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollPrint(r, special) };
 }
 /** the kinds of special print a label of this colour can have */
 const kinds = (r: number) => PRINTS.map((p, v) => ({ v, odds: p.codeOnly && r > 1 ? 0 : p.odds })).filter(p => p.odds > 0);
+const anyKind = (r: number) => { const ks = kinds(r); return ks[Math.floor(Math.random() * ks.length)].v; };
 /** pure luck: almost always 0, a clean print */
-export function rollPrint(r: number): number {
+export function rollPrint(r: number, special: number | null = null): number {
+  if (special !== null) return Math.random() * 100 < special ? anyKind(r) : 0;
   let x = Math.random();
   for (const p of kinds(r)) { if (x < p.odds) return p.v; x -= p.odds; }
   return 0;
@@ -131,10 +139,11 @@ export function rollPrint(r: number): number {
 export const printing = () => !!S.batch && S.batch.out < S.batch.labels.length;
 
 /** the rarities of one batch: every label rolls on its own, and all commons is rolled again */
-function rollRarities(): number[] {
+function rollRarities(odds = ODDS): number[] {
+  const onlyCommon = odds.every((o, r) => !r || !o);
   for (;;) {
-    const rs = Array.from({ length: BATCH_SIZE }, rollRarity);
-    if (rs.some(r => r > 0)) return rs;
+    const rs = Array.from({ length: BATCH_SIZE }, () => rollRarity(odds));
+    if (onlyCommon || rs.some(r => r > 0)) return rs;
   }
 }
 /** the chance (0 to 1) that a batch has at least one label of this colour, for any but the commons.
@@ -143,12 +152,17 @@ export const batchChance = (r: number) => (1 - (1 - ODDS[r] / 100) ** BATCH_SIZE
 
 /** every batch is mixed: each label can come from any set */
 const toBatch = (rs: number[]) => ({ labels: rs.map(r => rollOf(r)), out: 0, isNew: [] });
-/** a normal batch. too many in a row without a legendary, and one label turns into one */
-function rollBatch() {
-  const rs = rollRarities();
-  if (!rs.includes(LEGENDARY) && (S.dry ?? 0) >= LEGENDARY_AFTER) rs[Math.floor(Math.random() * rs.length)] = LEGENDARY;
-  S.dry = rs.includes(LEGENDARY) ? 0 : (S.dry ?? 0) + 1;
-  return toBatch(rs);
+/** the labels of a normal batch. dry = the batches in a row without a legendary before it: too many,
+ *  and one label turns into one */
+export function rollLabels(dry: number, luck = REAL): Copy[] {
+  const rs = rollRarities(luck.odds);
+  if (!rs.includes(LEGENDARY) && dry >= LEGENDARY_AFTER) rs[Math.floor(Math.random() * rs.length)] = LEGENDARY;
+  return rs.map(r => rollOf(r, luck.special));
+}
+function rollBatch(luck = daily) {
+  const labels = rollLabels(S.dry ?? 0, luck);
+  S.dry = labels.some(c => def(c).r === LEGENDARY) ? 0 : (S.dry ?? 0) + 1;
+  return { labels, out: 0, isNew: [] };
 }
 /** the show pack: one legendary, always last and never special. it leaves the bad luck count alone */
 function showBatch() {
@@ -158,16 +172,16 @@ function showBatch() {
 }
 /** the special pack: a normal mix where one label is special. every kind is as likely as the others */
 function specialBatch() {
-  const b = toBatch(rollRarities()), c = b.labels[Math.floor(Math.random() * BATCH_SIZE)], ks = kinds(def(c).r);
-  c.v = ks[Math.floor(Math.random() * ks.length)].v;
+  const b = toBatch(rollRarities()), c = b.labels[Math.floor(Math.random() * BATCH_SIZE)];
+  c.v = anyKind(def(c).r);
   return b;
 }
 export type Pack = "regular" | "show" | "special";
 /** dev option: put a batch on the printer that is not one of the daily ones. the waiting
  *  batches and the day of the next free one stay as they are. false = finish the open batch first */
-export function extraBatch(pack: Pack = "regular"): boolean {
+export function extraBatch(pack: Pack = "regular", luck = daily): boolean {
   if (printing()) return false;
-  S.batch = pack === "show" ? showBatch() : pack === "special" ? specialBatch() : rollBatch();
+  S.batch = pack === "show" ? showBatch() : pack === "special" ? specialBatch() : rollBatch(luck);
   return true;
 }
 

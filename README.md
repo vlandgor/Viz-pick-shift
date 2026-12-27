@@ -131,8 +131,23 @@ code's SHA-256 is in the repo (`src/platform/dev.ts`). For a new code, put the o
 - *Get a show pack* has one legendary, always last. It leaves the bad luck limit alone.
 - *Get a special pack* has at least one special label, in any place. It leaves the limit alone too.
 
-Labels from these packs are real and stay in the book. None of them uses up a waiting batch or moves the
+Labels from these packs are real and stay in the book (or in the test book, when that is open). None of them uses up a waiting batch or moves the
 next free one.
+
+### The Test lab
+
+Only in Viz Pick Dev: every other build leaves its code out. It opens from Settings, or from the
+yellow *Test book* button in the blue bar.
+
+- *Pack*: choose the five labels one by one, with the rarity and the print, or leave some random.
+- *Odds*: change the chances of every rarity and of special prints. Common gets the rest. Print one pack with
+  them, or try 1,000 packs without printing. *Keep these odds* uses them for daily batches too.
+- *Book*: go to the next day, change the waiting batches and the bad luck count, fill a collection up to its last
+  label, or get spares to reprint. These only work on the test book.
+
+The test book is a second save (`vizpick-test`) with the whole game in it, so the real one stays as it is. The
+first time the lab opens, it switches to the test book; the switch in the lab goes back. The code is in
+`src/ui/lab.ts` and `src/game/lab.ts`.
 
 ## Viz Pick Dev
 
