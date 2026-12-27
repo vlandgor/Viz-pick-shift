@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES } from "../src/config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES } from "../src/config/data";
 import { S, addCopy, batchChance, bookCopy, canGive, collected, count, countOf, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, removeCopy, rollPrint, setOf, spareCount, spares, specials, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
@@ -189,11 +189,15 @@ describe("special labels", () => {
 });
 
 describe("days", () => {
-  it("gives one batch a day and keeps every batch that was not printed", () => {
+  it("gives one batch a day and keeps the ones that were not printed, up to 5", () => {
     const t = today(); S.waiting = 0;
     expect(newDay(t)).toBe(false);
     expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1); expect(dayNo()).toBe(2);
-    newDay(t + 2); expect(S.waiting).toBe(2); newDay(t + 30); expect(S.waiting).toBe(30);
+    newDay(t + 2); expect(S.waiting).toBe(2); newDay(t + 30); expect(S.waiting).toBe(5); expect(MAX_WAITING).toBe(5);
+    expect(newDay(t + 31)).toBe(false); expect(S.waiting).toBe(5); print(); expect(newDay(t + 32)).toBe(true); expect(S.waiting).toBe(5);
+  });
+  it("a book that saved more before there was a limit keeps them", () => {
+    S.waiting = 9; expect(newDay(today() + 1)).toBe(false); expect(S.waiting).toBe(9);
   });
   it("a new book starts with 3 batches, and the next day adds one", () => {
     expect(S.waiting).toBe(3); newDay(today() + 1); expect(S.waiting).toBe(4);

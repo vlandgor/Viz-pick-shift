@@ -63,13 +63,13 @@ describe("situations", () => {
     addCopy({ id: 21, v: 4 }); addCopy({ id: 1, v: 4 }); expect(almostFinish(0)).toBe(21); expect(S.finds!.map(f => f.id)).toEqual([1]);
   });
   it("spares are enough for a reprint of every colour, and a second time adds none", () => {
-    giveSpares(); [0, 1, 2, 3].forEach(r => expect(usableCount(r)).toBe(7)); giveSpares(); expect(spareCount()).toBe(28);
+    giveSpares(); [0, 1, 2, 3].forEach(r => expect(usableCount(r)).toBe(5)); giveSpares(); expect(spareCount()).toBe(20);
   });
   it("a full book has every label and no celebrations waiting", () => {
     fillBook(); expect([collected(), owned(), spareCount(), justFinished()]).toEqual([LABELS.length, LABELS.length, 0, null]);
   });
-  it("the next day brings a batch and leaves the real day alone", () => {
+  it("the next day brings a batch, up to the limit, and leaves the real day alone", () => {
     skipDay(); expect([dayNo(), S.waiting, S.lastDay]).toEqual([2, 4, today()]);
-    for (let k = 0; k < 4; k++) skipDay(); expect([dayNo(), S.waiting]).toEqual([6, 8]);
+    for (let k = 0; k < 4; k++) skipDay(); expect([dayNo(), S.waiting]).toEqual([6, 5]);
   });
 });

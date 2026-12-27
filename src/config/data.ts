@@ -18,9 +18,10 @@ export const BATCH_SIZE = 5;
 export const ODDS = [60, 25, 12, 2.5, 0.5];
 /** bad luck has a limit: after this many batches in a row without a legendary, the next one has one */
 export const LEGENDARY_AFTER = 69;
-/** a new book starts with this many batches. then there is one a day, and batches that are not
- *  printed wait, however many there are */
+/** a new book starts with this many batches. then there is one a day */
 export const START_BATCHES = 3;
+/** batches that are not printed wait, up to this many */
+export const MAX_WAITING = 5;
 
 /** special prints: a label where the printer went wrong. the game keeps them a secret: it never
  *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is
@@ -38,7 +39,7 @@ export const PRINTS: { n: string; odds: number; codeOnly?: boolean }[] = [
 ];
 
 /** a reprint: this many spares of one colour become one label a colour higher */
-export const REPRINT_COST = 7;
+export const REPRINT_COST = 5;
 /** spares of one single label let you choose the new one, up to this colour (index into RAR).
  *  anything above it is always random, so the legendaries stay special */
 export const REPRINT_CHOOSE_MAX = 3;
