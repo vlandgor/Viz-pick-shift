@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 // @ts-expect-error plain JavaScript
 import { openDb } from "../tools/backend/db.mjs";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, REPRINT_CHOOSE_MAX, REPRINT_COST, START_BATCHES } from "../src/config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, REPRINT_CHOOSE_MAX, REPRINT_COST, START_BATCHES, TWIN, isSpecial } from "../src/config/data";
 import type { Copy, GameState } from "../src/core/types";
 import { def, setOf } from "../src/game/game";
 
@@ -32,7 +32,7 @@ describe("the server and data.ts", () => {
     const [r] = (await db.query("select * from game.rules")).rows;
     expect({ ...r, odds: r.odds.map(Number), misprint_odds: r.misprint_odds.map((x: string) => (+x).toFixed(8)) }).toEqual({
       one: true, batch_size: BATCH_SIZE, odds: ODDS, legendary_after: LEGENDARY_AFTER, start_batches: START_BATCHES, max_waiting: MAX_WAITING, misprints: PRINTS.length - 1,
-      misprint_odds: PRINTS.slice(1).map(p => p.odds.toFixed(8)), misprint_code_only: PRINTS.flatMap((p, v) => p.codeOnly ? [v] : []), reprint_cost: REPRINT_COST, reprint_choose_max: REPRINT_CHOOSE_MAX });
+      misprint_odds: PRINTS.slice(1).map(p => p.odds.toFixed(8)), misprint_code_only: PRINTS.flatMap((p, v) => p.codeOnly ? [v] : []), misprint_ordinary: [TWIN], reprint_cost: REPRINT_COST, reprint_choose_max: REPRINT_CHOOSE_MAX });
   });
   it("have the same labels", async () => {
     expect((await db.query("select * from game.labels order by id")).rows)
@@ -126,10 +126,39 @@ describe("special prints", () => {
     for (let k = 0; k < 60; k++) {
       await rpc("dev_special_pack", {}, ana);
       const [b] = (await db.query("select b.id, b.labels, b.misprints from game.batches b join game.players p on p.batch = b.id where p.id = $1", [ana])).rows;
-      expect(b.misprints.some((v: number) => v > 0)).toBe(true); b.misprints.forEach((v: number, i: number) => { seen.add(v); if (v === 6) expect(def({ id: b.labels[i], v }).r).toBeLessThan(2); });
+      expect(b.misprints.some(isSpecial)).toBe(true); b.misprints.forEach((v: number, i: number) => { seen.add(v); if (v === 6) expect(def({ id: b.labels[i], v }).r).toBeLessThan(2); });
       await db.query("update game.batches set printed = 5 where id = $1", [b.id]);
     }
-    expect([...seen].sort()).toEqual([0, 3, 4, 5, 6]); expect(await state(ana)).toMatchObject({ dry: 40, waiting: START_BATCHES });
+    expect([...seen].filter(v => v !== TWIN).sort()).toEqual([0, 3, 4, 5]); expect(await state(ana)).toMatchObject({ dry: 40, waiting: START_BATCHES });
+  });
+});
+
+describe("twins", () => {
+  it("the server knows the same special kinds", async () => {
+    for (let v = 0; v < PRINTS.length; v++) expect((await db.query("select game.is_special($1) as x", [v])).rows[0].x).toBe(isSpecial(v));
+  });
+  it("go in the book as an ordinary label, not on the Specials page", async () => {
+    await load(ana, [{ id: 8, v: TWIN }]); const { state: s, got } = await print(ana);
+    expect(got).toEqual({ id: 8, v: TWIN, isNew: true }); expect([s.finds, s.freshFind, s.have[8]]).toEqual([[], false, [0, 0, 0, 0, 0, 0, 1]]);
+  });
+  it("from before leave the Specials page, and nothing else does", async () => {
+    await give(ana, 8, 1, TWIN); await give(ana, 2, 1, 3);
+    const find = (id: number, v: number) => db.query("insert into game.finds (player, label, misprint, day) values ($1, $2, $3, now())", [ana, id, v]);
+    await find(8, TWIN); await db.query("update game.players set fresh_find = true where id = $1", [ana]);
+    expect(await state(ana)).toMatchObject({ finds: [], freshFind: false, have: { 8: [0, 0, 0, 0, 0, 0, 1] } });
+    await find(2, 3); expect((await state(ana)).finds!.map(f => f.id)).toEqual([2]);
+  });
+  it("can be reprinted, but not the last copy", async () => {
+    await give(ana, 8, 2, TWIN); await give(ana, 1, 5);
+    await expect(reprint(ana, [...of(8, 2, TWIN), ...of(1, 3)])).rejects.toThrow("spare");
+    const { state: s } = await reprint(ana, [...of(8, 1, TWIN), ...of(1, 4)]); expect([s.have[8], s.have[1]]).toEqual([[0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 0]]);
+  });
+  it("in a swap stay off the Specials page on both sides, also one with an old row there", async () => {
+    await give(ana, 8, 1); await give(ana, 8, 1, TWIN); await give(ben, 2, 1); await give(ben, 2, 1, 3);
+    await db.query("insert into game.finds (player, label, misprint, day) values ($1, 8, 6, now())", [ana]);
+    const code = (await rpc("offer_label", { p_label: 8, p_misprint: TWIN }, ana)).state.offer!.code, o = (await rpc("read_offer", { p_code: code }, ben)).offer!;
+    await rpc("say_yes", { p_swap: o.swap, p_label: 2, p_misprint: 0 }, ben); const a = (await rpc("confirm_swap", { p_swap: o.swap, p_label: 2, p_misprint: 0 }, ana)).state, b = await state(ben);
+    expect([a.finds, a.freshFind, b.finds, b.freshFind]).toEqual([[], false, [], false]); expect([a.have[8][0], a.have[8][6], b.have[8][6]]).toEqual([1, 0, 1]);
   });
 });
 

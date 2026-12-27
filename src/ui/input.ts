@@ -1,5 +1,5 @@
 // Every tap goes through one place: [data-tab] opens a tab, [data-do] runs an action.
-import { REPRINT_COST } from "../config/data";
+import { REPRINT_COST, isSpecial } from "../config/data";
 import { $, esc } from "../core/util";
 import type { Copy } from "../core/types";
 import { S, batchChance, countOf, def, hooks, printing } from "../game/game";
@@ -26,7 +26,7 @@ function landed(isNew: boolean, r: number) {
 
 /** the printer's sound, and no taps until the label has been seen. a special one jams first */
 function comesOut(c: Copy) {
-  if (!c.v) { quiet = Date.now() + 1150; sfx.print(); return; }
+  if (!isSpecial(c.v)) { quiet = Date.now() + 1150; sfx.print(); return; }
   sfx.jam(JAM_OUT / 1000); quiet = Date.now() + JAM + 350;
   // the dot on the menu waits for the label too
   $("fresh").style.animationDelay = `${JAM}ms`;
@@ -35,21 +35,21 @@ function comesOut(c: Copy) {
 /** the server prints the label, then it slides out here */
 const printNext = (b: HTMLElement | null) => act(b, api.print, ({ got }) => {
   $("print").scrollTop = 0;
-  const b = S.batch!, c = got!, last = b.out === b.labels.length, isNew = !!c.isNew, r = def(c).r;
+  const b = S.batch!, c = got!, last = b.out === b.labels.length, isNew = !!c.isNew, r = def(c).r, odd = isSpecial(c.v);
   comesOut(c);
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
-  if (r >= 3) setTimeout(() => reveal(c, c.v ? "This one is special" : last ? "Last label" : "Look at that", isNew,
-    c.v ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), c.v ? JAM + 100 : 1100);
-  else setTimeout(() => landed(isNew, r), c.v ? JAM : 800);
+  if (r >= 3) setTimeout(() => reveal(c, odd ? "This one is special" : last ? "Last label" : "Look at that", isNew,
+    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), odd ? JAM + 100 : 1100);
+  else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
 }, feed);
 
 function runReprint(b: HTMLElement) {
   const { tray, pick } = order(); let a: Answer;
   void act(b, async () => a = await api.reprint(tray, pick), ({ got }) => {
-    const c = got!, isNew = !!c.isNew, r = def(c).r;
+    const c = got!, isNew = !!c.isNew, r = def(c).r, odd = isSpecial(c.v);
     $("reprint").scrollTop = 0; comesOut(c);
-    if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, c.v ? SAVED : `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), c.v ? JAM + 100 : 1100);
-    else setTimeout(() => landed(isNew, r), c.v ? JAM : 800);
+    if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, odd ? SAVED : `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), odd ? JAM + 100 : 1100);
+    else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
   }, () => reprinted(a.got!, !!a.got!.isNew));
 }
 
@@ -104,7 +104,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   reDone: () => { if (Date.now() < quiet) return; sfx.tap(); resetReprint(); render(); },
   filter: b => setFilter(b.dataset.f as Filter),
   // a special label that was swapped away in the meantime opens as an ordinary one
-  label: b => { const c = { id: +b.dataset.id!, v: +(b.dataset.v ?? 0) }; if (c.v && countOf(c)) openSpecial(c); else openLabel(c.id); },
+  label: b => { const c = { id: +b.dataset.id!, v: +(b.dataset.v ?? 0) }; if (isSpecial(c.v) && countOf(c)) openSpecial(c); else openLabel(c.id); },
   specials: () => { if (Date.now() < quiet) return; if (S.freshFind) void api.findsSeen().catch(() => {}); openSpecials(); }, specialsBack: closeSpecials,
   special: b => openSpecial({ id: +b.dataset.id!, v: +b.dataset.v! }),
   offerSpecial: b => {

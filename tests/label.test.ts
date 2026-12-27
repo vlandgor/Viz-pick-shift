@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { BLUES, LABELS } from "../src/config/data";
-import { cells, labelHTML } from "../src/render/label";
+import { BLUES, LABELS, TWIN } from "../src/config/data";
+import { cells, labelHTML, miniHTML } from "../src/render/label";
 
 it("every regular label has its own code, about half white, the same on every draw", () => {
   const seen = new Set<string>();
@@ -22,4 +22,11 @@ it("a Rare picture is printed in blue ink on plain paper, better ones keep their
     expect(inks.has(BLUES[1])).toBe(true);
     for (const c of inks) expect([...BLUES, "#ffffff"]).toContain(c);
   }
+});
+
+it("a twin has the same block on both sides and a small tag, not the stamp of a special label", () => {
+  const l = LABELS.find(l => l.id === 8)!, twin = labelHTML({ id: 8, v: TWIN }), sides = [...twin.matchAll(/ d="([^"]+)"/g)].map(m => m[1].replace(/M\S+ /g, m => `M${+m.slice(1) % 11} `));
+  expect(sides.length).toBe(2); expect(sides[0]).toBe(sides[1]); expect(twin).toContain(">Twin<"); expect(twin).not.toContain("Special");
+  const mini = miniHTML(l, { id: 8, v: TWIN }, 1, ""); expect(mini).toContain(">Twin<"); expect(mini).not.toContain("★");
+  expect(labelHTML({ id: 8, v: 0 }) + miniHTML(l, { id: 8, v: 0 }, 1, "")).not.toContain("Twin");
 });
