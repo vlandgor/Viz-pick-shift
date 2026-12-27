@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { LABELS } from "../src/config/data";
+import { LABELS, TWIN } from "../src/config/data";
 import type { Copy } from "../src/core/types";
-import { S, addCopy, count, def, loadState, newGame, setOf } from "../src/game/game";
+import { S, addCopy, bookCopy, count, def, loadState, newGame, setOf } from "../src/game/game";
 import { canAdd, canReprint, fill, free, reprint, result, usable, usableCount } from "../src/game/reprint";
 import { setOffer } from "../src/game/swap";
 
@@ -59,6 +59,18 @@ describe("reprint", () => {
     newGame(); add(1, 5); add(2, 4); add(3, 1); add(3, 3, 1);
     const f = fill(0); expect(f.length).toBe(5); expect(f.every(c => c.v === 0)).toBe(true); expect(result(f)).not.toBeNull();
     newGame(); add(1, 3); add(2, 6, 1); expect(canReprint()).toBe(false); expect(fill(0)).toEqual(of(1, 2));
+  });
+  it("takes twins only when the player puts them in, and never the last copy", () => {
+    add(8, 3); add(8, 1, TWIN); add(1, 3);
+    expect(usableCount(0)).toBe(5); expect(canReprint()).toBe(true);
+    expect(usable(0)).toEqual([{ id: 1, v: 0, n: 2 }, { id: 8, v: 0, n: 3 }, { id: 8, v: TWIN, n: 0 }]);
+    const f = fill(0); expect(f.length).toBe(5); expect(f.some(c => c.v === TWIN)).toBe(false); expect(usable(0, f)).toEqual([]);
+    const tray = [...of(8, 1, TWIN), ...of(8, 2), ...of(1, 2)]; expect(result(tray)).toEqual({ r: 1, choose: false });
+    expect(reprint(tray)).not.toBeNull(); expect(bookCopy(8)).toEqual({ id: 8, v: 0 }); expect(count(8)).toBe(1);
+    // only twins are left: filling stops before them
+    newGame(); add(8, 3, TWIN); add(1, 4); expect(usableCount(0)).toBe(5);
+    const g = fill(0); expect(g).toEqual(of(1, 3)); expect(usable(0, g)).toEqual([{ id: 8, v: TWIN, n: 2 }]);
+    expect(result([...g, ...of(8, 2, TWIN)])).not.toBeNull(); expect(canAdd([...g, ...of(8, 2, TWIN)].slice(1), { id: 8, v: TWIN })).toBe(false);
   });
   it("keeps a label promised in an open swap, and takes down an offer it used up", () => {
     add(1, 6);

@@ -1,11 +1,11 @@
 // Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
-import { BLUES, BLUES_NEGATIVE, PALETTE, RAR, SETS } from "../config/data";
+import { BLUES, BLUES_NEGATIVE, PALETTE, RAR, SETS, TWIN, isSpecial } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
 import { plural, rng } from "../core/util";
 import { def, labelOf, labelsOf, setOf } from "../game/game";
 
 /** the special prints, as places in PRINTS */
-const CUT = 3, DOUBLE = 4, NEGATIVE = 5, TWIN = 6;
+const CUT = 3, DOUBLE = 4, NEGATIVE = 5;
 
 const svg = (inner: string) => `<svg viewBox="0 0 21 10" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
 
@@ -79,9 +79,11 @@ function ink(l: LabelDef, v = 0) {
 
 /** its number in its own set */
 const no = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return `No. ${String(all.indexOf(l) + 1).padStart(2, "0")} / ${all.length}`; };
-export const copyName = (c: Copy) => def(c).n + (c.v ? " (special)" : "");
+export const copyName = (c: Copy) => def(c).n + (isSpecial(c.v) ? " (special)" : c.v === TWIN ? " (twin)" : "");
 /** all special labels get the same stamp: the player finds out what is different */
 const STAMP = `<span class="stp">Special</span>`;
+/** the small tag of a twin */
+const TAG = `<em class="tw">Twin</em>`;
 /** a class for the look of a special label */
 const look = (v: number) => v === CUT ? "cut" : v === DOUBLE ? "dbl" : v === NEGATIVE ? "neg" : "";
 /** a bad cut shows the end of the label before this one in its set */
@@ -90,11 +92,11 @@ const before = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return all[
 /** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in a deal, "sm" on offer */
 export function labelHTML(c: Copy, size = "") {
   const l = def(c), name = `<div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>`;
-  const end = (x: LabelDef, stamp = false) => `<div class="lf">${stamp ? STAMP : `<span>${SETS[setOf(x.id)].n}</span>`}<span>${no(x)}</span></div>`;
+  const end = (x: LabelDef, stamp = false) => `<div class="lf">${stamp ? STAMP : `<span>${SETS[setOf(x.id)].n}${c.v === TWIN ? TAG : ""}</span>`}<span>${no(x)}</span></div>`;
   // the parts of a bad cut lie over a hidden label, which gives them the size of a normal one
   const inner = c.v === CUT
     ? `<div class="pt own">${name}${ink(l)}</div><div class="pt prev" aria-hidden="true">${ink(before(l))}${end(before(l))}</div><div class="size" aria-hidden="true">${name}<div class="ink">${code(l)}</div>${end(l)}</div>${STAMP}`
-    : name + ink(l, c.v) + "\n " + end(l, c.v > 0);
+    : name + ink(l, c.v) + "\n " + end(l, isSpecial(c.v));
   return `<div class="lab r${l.r} ${size} ${look(c.v)}" style="--r:${RAR[l.r].c};${fit(l.n)}">${inner}</div>`;
 }
 
@@ -107,5 +109,5 @@ const fit = (n: string) => `--w:${em(n).toFixed(2)}`;
 export function miniHTML(l: LabelDef, c: Copy | null, extra: number, attrs: string, cls = "", isNew = false) {
   const cut = c?.v === CUT ? `<div class="ink cuts"><div class="size">${code(l)}</div><div class="pt prev">${ink(before(l))}</div><div class="pt own">${ink(l)}</div></div>` : "";
   const what = c ? `${copyName(c)}, ${RAR[l.r].n}${extra > 0 ? `, ${plural(extra, "spare")}` : ""}${isNew ? ", new" : ""}` : `${l.n}, missing`;
-  return `<button class="mi r${l.r} ${c ? look(c.v) : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${cut || (c ? ink(l, c.v) : "") || `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : isNew ? `<i class="n">New</i>` : ""}${c?.v ? `<u title="Special">★</u>` : ""}</button>`;
+  return `<button class="mi r${l.r} ${c ? look(c.v) : "no"} ${cls}" style="--r:${RAR[l.r].c};${fit(l.n)}" ${attrs} aria-label="${what}">${cut || (c ? ink(l, c.v) : "") || `<div class="ink">${code(l, true)}</div>`}<span>${l.n}</span>${extra > 0 ? `<i>+${extra}</i>` : isNew ? `<i class="n">New</i>` : ""}${c && isSpecial(c.v) ? `<u title="Special">★</u>` : c?.v === TWIN ? TAG : ""}</button>`;
 }

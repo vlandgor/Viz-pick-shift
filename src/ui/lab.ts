@@ -1,7 +1,7 @@
 // The Test lab, only in the Dev build: choose the labels of a pack, change the odds, and set up a
 // book. It can use a book of its own, so testing leaves the real one alone.
 import "../styles/lab.css";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, PRINTS, RAR, REPRINT_COST, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, PRINTS, RAR, REPRINT_COST, SETS, isSpecial } from "../config/data";
 import { $ } from "../core/util";
 import { type Luck, REAL, S, extraBatch, hooks, labelOf, loadState, newGame, printing, setDailyLuck } from "../game/game";
 import { type Slot, type Tried, almostFinish, anySlot, canPrint, fillBook, giveSpares, putPack, skipDay, tryPacks } from "../game/lab";
@@ -20,7 +20,7 @@ let tried: Tried | null = null;
 
 const PRESETS: [string, Luck][] = [["Real odds", REAL], ["Lucky day", { odds: [35, 25, 20, 12, 8], special: 15 }], ["All equal", { odds: [20, 20, 20, 20, 20], special: 20 }]];
 const KINDS: [number, string][] = [[0, "Clean"], [3, "Bad cut"], [4, "Double"], [5, "Negative"], [6, "Twin"]];
-const REAL_SPECIAL = Math.round(PRINTS.reduce((a, p) => a + p.odds, 0) * 100);
+const REAL_SPECIAL = Math.round(PRINTS.reduce((a, p, v) => a + (isSpecial(v) ? p.odds : 0), 0) * 100);
 
 const keepUp = () => { saveLab(lab); setDailyLuck(lab.keep ? lab.luck : REAL); $("test").hidden = !lab.test; };
 /** before the save is read: open the book that was open last */

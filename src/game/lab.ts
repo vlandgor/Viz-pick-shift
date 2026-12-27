@@ -1,6 +1,6 @@
 // The rules behind the Test lab of the Dev build (ui/lab.ts): a pack you choose, a try of 1,000
 // packs, and ready situations for the test book. No DOM here.
-import { BATCH_SIZE, LABELS, PRINTS, RAR, REPRINT_COST, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, PRINTS, RAR, REPRINT_COST, SETS, isSpecial } from "../config/data";
 import type { Copy } from "../core/types";
 import { type Luck, S, addCopy, addWaiting, def, held, hooks, labelOf, labelsOf, rollLabels, rollOf, rollRarity, spareOf } from "./game";
 
@@ -22,7 +22,7 @@ export function tryPacks(luck: Luck, packs = 1000): Tried {
   const n = RAR.map(() => 0), all = packs * BATCH_SIZE; let special = 0, withLegendary = 0, dry = 0, longest = 0;
   for (let k = 0; k < packs; k++) {
     const labels = rollLabels(dry, luck), top = labels.some(c => def(c).r === RAR.length - 1);
-    labels.forEach(c => { n[def(c).r]++; if (c.v) special++; });
+    labels.forEach(c => { n[def(c).r]++; if (isSpecial(c.v)) special++; });
     if (top) { withLegendary++; dry = 0; } else longest = Math.max(longest, ++dry);
   }
   return { packs, got: n.map(x => x / all * 100), special: special / all * 100, withLegendary, longest };

@@ -1,6 +1,6 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
-import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, RAR, SETS, TWIN, isSpecial } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, countOf, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares } from "../game/game";
@@ -74,12 +74,14 @@ export const JAM = 2400, JAM_OUT = 1850;
 /** the printer and what came out of it. a special label jams on its way out. anim = it comes out now,
  *  secret = it only peeks out, the big reveal shows it first */
 export function printed(c: Copy, title: string, anim: boolean, secret: boolean) {
-  const top = !c.v ? PRINTER_TOP : `<div class="mach scr"><div class="lcd"><small class="bad">Print error</small>${anim ? `<b class="oops">Paper jam...</b>` : ""}<b class="${anim ? "late" : ""}">${secret ? "&nbsp;" : title}</b></div><div class="mt"><i class="r"></i><i></i></div><div class="slot"></div></div>`;
-  const move = anim ? c.v ? "jam" : "slide" : "";
-  return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c)}</div></div>${c.v && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
+  const odd = isSpecial(c.v), top = !odd ? PRINTER_TOP : `<div class="mach scr"><div class="lcd"><small class="bad">Print error</small>${anim ? `<b class="oops">Paper jam...</b>` : ""}<b class="${anim ? "late" : ""}">${secret ? "&nbsp;" : title}</b></div><div class="mt"><i class="r"></i><i></i></div><div class="slot"></div></div>`;
+  const move = anim ? odd ? "jam" : "slide" : "";
+  return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c)}</div></div>${odd && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
 }
-/** the note under a special label */
-export const specialNote = `<b>This one is special</b><button class="link sv" data-do="specials">Saved in Specials ${icon('<path d="M9 5l7 7-7 7"/>')}</button>`;
+/** the note under a label that just came out. spare = where one you already have goes */
+export const printNote = (c: Copy, isNew: boolean, spare: string) => isSpecial(c.v) ? specialNote
+  : `<b>${isNew ? "New for your book" : "You already have this one"}</b><span>${c.v === TWIN ? `${isNew ? "And" : "But"} both sides match. Nice find!` : isNew ? "It's stuck in and safe." : spare}</span>`;
+const specialNote = `<b>This one is special</b><button class="link sv" data-do="specials">Saved in Specials ${icon('<path d="M9 5l7 7-7 7"/>')}</button>`;
 /** how long until the next free batch, for the printer's screen */
 const countdown = () => { const m = nextBatchIn(), h = Math.floor(m / 60); return `${h ? `${h} h ` : ""}${m % 60} min`; };
 /** the countdown moves on while the screen is open. cheaper than a redraw */
@@ -113,9 +115,10 @@ function print() {
   track(b);
   const total = run.reduce((a, x) => a + x.out, 0);
   const title = `Label ${b.out} of ${n}`;
-  return `<div class="run ${c?.v ? "odd1" : ""}">${c?.v ? "" : `<div class="cen"><h1>${title}</h1></div>`}
+  const odd = !!c && isSpecial(c.v);
+  return `<div class="run ${odd ? "odd1" : ""}">${odd ? "" : `<div class="cen"><h1>${title}</h1></div>`}
  ${!c ? PRINTER_TOP : `${printed(c, title, anim, secret)}
- ${secret ? "" : `<div class="note ${anim ? "late" : ""}">${c.v ? specialNote : `<b>${b.isNew[b.out - 1] ? "New for your book" : "You already have this one"}</b><span>${b.isNew[b.out - 1] ? "It's stuck in and safe." : "It goes to your spares, ready to swap."}</span>`}</div>`}
+ ${secret ? "" : `<div class="note ${anim ? "late" : ""}">${printNote(c, b.isNew[b.out - 1], "It goes to your spares, ready to swap.")}</div>`}
  <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(secret ? total - 1 : total, "label")}</span></div>${rows(run, (x, k) => x === b && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "", secret ? b : undefined)}</div>`}</div>
  ${secret ? "" : foot(left ? `<button class="pri" data-do="print">${left === 1 ? "Print the last label" : "Print the next label"}</button>` : `<button class="pri" data-do="batchDone">Done</button>`)}`;
 }
@@ -159,13 +162,13 @@ function qr(code: string) {
 }
 const scanBtn = (t: string, pri = true) => `<button class="${pri ? "pri" : ""}" data-do="scan">${CAM}${t}</button>`;
 const head = (t: string) => `<h1>${t}</h1><div class="yl"></div>`;
-const offering = (c: Copy, small: string, extra = "") => `<div class="cd off"><small>${small}</small><div class="or"><div class="ol">${labelHTML(c, "sm")}</div><div><h3 class="cap">${copyName(c)}</h3><p>${RAR[def(c).r].n}${extra}</p>`;
+const offering = (c: Copy, small: string, extra = "") => `<div class="cd off"><small>${small}</small><div class="or"><div class="ol">${labelHTML(c, "sm")}</div><div><h3 class="cap">${isSpecial(c.v) ? copyName(c) : def(c).n}</h3><p>${RAR[def(c).r].n}${c.v === TWIN ? " · Twin" : ""}${extra}</p>`;
 
 function swap() {
   if (deal) {
-    const { d, yes } = deal, who = esc(d.name), left = d.give.v ? countOf(d.give) - 1 : count(d.give.id) - 1, has = held(d.get.id) > 0;
+    const { d, yes } = deal, who = esc(d.name), special = isSpecial(d.get.v), left = isSpecial(d.give.v) ? countOf(d.give) - 1 : count(d.give.id) - 1, has = held(d.get.id) > 0;
     return `${head("Good deal?")}<div class="cd dl"><div class="dh"><small>You give</small><span class="tg">${left} left after this</span></div>${labelHTML(d.give, "md")}</div>
- <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has && !d.get.v ? "" : "g"}">${d.get.v ? "A special one" : has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
+ <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has && !special ? "" : "g"}">${special ? "A special one" : has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
  <p class="wt">${yes ? `<b>✓ ${who} said yes.</b> Waiting for you.` : `Say yes, then let ${who} scan your code.`}</p>
  ${foot(`<div class="bt"><button data-do="noDeal">No thanks</button><button class="pri" data-do="yesDeal">${yes ? "Swap" : "Yes, swap"}</button></div>`)}`;
   }
@@ -180,7 +183,7 @@ function swap() {
  <div class="cd qc"><small>Let ${who} scan this last code</small><p>${who} gets your label when this is scanned.</p>${qr(doneCode(p))}</div>${foot(`<button class="pri" data-do="closeSwap">${who} has scanned it</button>`)}`;
   }
   const o = S.offer;
-  if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · ${SETS[setOf(o.id)].n}${o.v ? "" : ` · ${plural(spareOf(o.id), "spare")}`}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
+  if (o && !wanted) return `${head("Swap with a coworker")}${offering(o, "You're offering", ` · ${SETS[setOf(o.id)].n}${isSpecial(o.v) ? "" : ` · ${plural(spareOf(o.id), "spare")}`}`)}<button class="link" data-do="unoffer">Change label</button></div></div></div>
  <div class="cd qc"><small>Let them scan this</small><p>They pick a label and say yes. Then scan the code on their phone.</p>${qr(offerCode())}</div>${foot(scanBtn("Scan their code"))}`;
 
   const sp = spares();
