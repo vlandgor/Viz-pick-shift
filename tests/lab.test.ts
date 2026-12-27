@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { LABELS, LEGENDARY_AFTER, MAX_WAITING, RAR, SETS } from "../src/config/data";
+import { LABELS, LEGENDARY_AFTER, RAR, SETS } from "../src/config/data";
 import { REAL, S, addCopy, collected, dayNo, def, extraBatch, held, justFinished, newGame, owned, print, printing, setDailyLuck, spareCount, today } from "../src/game/game";
 import { almostFinish, anySlot, canPrint, fillBook, giveSpares, putPack, skipDay, tryPacks } from "../src/game/lab";
 import { usableCount } from "../src/game/reprint";
@@ -12,7 +12,7 @@ describe("a pack you choose", () => {
       S.dry = 12; putPack([{ r: -1, id: 8, v: 6 }, { r: 3, id: 26, v: 5 }, { r: 3, id: 0, v: 0 }, anySlot(), { r: 4, id: 29, v: 0 }]);
       const got = []; while (printing()) got.push(print()!);
       expect([got[0], got[1], got[4]]).toEqual([{ id: 8, v: 6 }, { id: 26, v: 5 }, { id: 29, v: 0 }]); expect(def(got[2]).r).toBe(3);
-      expect([got.length, S.dry, S.waiting]).toEqual([5, 12, 1]);
+      expect([got.length, S.dry, S.waiting]).toEqual([5, 12, 3]);
     }
   });
   it("only offers prints a label can have", () => {
@@ -68,8 +68,8 @@ describe("situations", () => {
   it("a full book has every label and no celebrations waiting", () => {
     fillBook(); expect([collected(), owned(), spareCount(), justFinished()]).toEqual([LABELS.length, LABELS.length, 0, null]);
   });
-  it("the next day brings a batch, up to the limit, and leaves the real day alone", () => {
-    skipDay(); expect([dayNo(), S.waiting, S.lastDay]).toEqual([2, 2, today()]);
-    for (let k = 0; k < 4; k++) skipDay(); expect([dayNo(), S.waiting]).toEqual([6, MAX_WAITING]);
+  it("the next day brings a batch and leaves the real day alone", () => {
+    skipDay(); expect([dayNo(), S.waiting, S.lastDay]).toEqual([2, 4, today()]);
+    for (let k = 0; k < 4; k++) skipDay(); expect([dayNo(), S.waiting]).toEqual([6, 8]);
   });
 });

@@ -2,7 +2,7 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, ODDS, PRINTS, SETS, START_BATCHES } from "../config/data";
 import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
@@ -20,7 +20,7 @@ export const rand20 = () => Math.floor(Math.random() * (1 << 20));
 export function newGame(name = "") {
   const t = today();
   S = {
-    v: SAVE_V, name, pid: rand20(), start: t, lastDay: t, waiting: 1, batch: null, have: {},
+    v: SAVE_V, name, pid: rand20(), start: t, lastDay: t, waiting: START_BATCHES, batch: null, have: {},
     offer: null, pending: null, closing: null, last: null, used: [], swaps: 0, done: [],
   };
   hooks.changed();
@@ -41,9 +41,8 @@ export function loadState(saved: unknown): boolean {
  *  a clock set back gives nothing */
 export function newDay(t = today()): boolean {
   if (t <= S.lastDay) return false;
-  const before = S.waiting;
-  S.waiting = Math.min(MAX_WAITING, S.waiting + t - S.lastDay); S.lastDay = t;
-  return S.waiting > before;
+  S.waiting += t - S.lastDay; S.lastDay = t;
+  return true;
 }
 /** minutes until the next free batch, at the player's midnight. 1 at the least */
 export function nextBatchIn(d = new Date()): number {
