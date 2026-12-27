@@ -18,16 +18,28 @@ export const BATCH_SIZE = 5;
 export const ODDS = [60, 25, 12, 2.5, 0.5];
 /** bad luck has a limit: after this many batches in a row without a legendary, the next one has one */
 export const LEGENDARY_AFTER = 69;
-/** one free batch a day. missed days wait, up to this many batches */
-export const MAX_WAITING = 3;
+/** a new book starts with this many batches. then there is one a day */
+export const START_BATCHES = 3;
+/** batches that are not printed wait, up to this many */
+export const MAX_WAITING = 5;
 
-/** print mistakes. a misprint fills the same place in the book, it is just rarer.
- *  index 0 is a clean print */
-export const MISPRINTS = ["", "Faded", "Crooked", "Cut off", "Double printed"];
-export const MISPRINT_ODDS = 0.05;
+/** special prints: a label where the printer went wrong. the game keeps them a secret: it never
+ *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is
+ *  ever guaranteed. odds = the chance for each label, codeOnly = only on labels with the two-block
+ *  code. saves and swap codes hold the place in this list, so only add at the end, 8 at most */
+export const PRINTS: { n: string; odds: number; codeOnly?: boolean }[] = [
+  { n: "clean", odds: 0 },
+  // these two are not printed any more, but whoever has one keeps it
+  { n: "faded", odds: 0 },
+  { n: "crooked", odds: 0 },
+  { n: "bad cut", odds: 1 / 300 },
+  { n: "double print", odds: 1 / 300 },
+  { n: "negative", odds: 1 / 500 },
+  { n: "twin", odds: 1 / 500, codeOnly: true },
+];
 
 /** a reprint: this many spares of one colour become one label a colour higher */
-export const REPRINT_COST = 7;
+export const REPRINT_COST = 5;
 /** spares of one single label let you choose the new one, up to this colour (index into RAR).
  *  anything above it is always random, so the legendaries stay special */
 export const REPRINT_CHOOSE_MAX = 3;
@@ -38,6 +50,12 @@ export const PALETTE: Record<string, string> = {
   b: "#7c4a1e", w: "#ffffff", v: "#7048e8", k: "#343a40", s: "#868e96", c: "#22b8cf", u: "#1c7ed6",
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
+
+/** a Rare picture is printed in blue ink only: dark, main, light and pale. its most used colour
+ *  gets the main blue, and the others a darker or lighter one (blueInk in render/label.ts) */
+export const BLUES = ["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"];
+/** the same four on a negative print, where the paper is blue */
+export const BLUES_NEGATIVE = ["#cfe6fb", "#ffffff", "#8ec5f7", "#1257a0"];
 
 /** the collections. each has its own page in the book, and a batch is a mix of all of them.
  *  `from` is the id of its first label: a set runs up to the next one's `from`,
@@ -167,7 +185,7 @@ export const LABELS: LabelDef[] = [
   { id: 166, n: "BROWN EGGS", r: 1 },
   { id: 167, n: "Cheese", r: 2, art: ["..........yyy..", ".......yyyyyy..", "....yyyyyyyyy..", ".yyyyyyyyyyyy..", ".oooooooooooo..", ".yyooyyyyyyyy..", ".yyooyyyyooyy..", ".yyyyyyyyooyy.."] },
   { id: 168, n: "Milk Carton", r: 2, art: ["...uuuuu...", "..uuuuuuu..", ".iiiiiiiii.", ".ikkiiiiii.", ".ikkkiiiii.", ".iiiiikkii.", ".iiiiiikii.", ".uuuuuuuuu."] },
-  { id: 169, n: "Fried Egg", r: 2, art: ["....hhhhh....", "..hhiiiiihh..", ".hiiiyyyiiih.", ".hiiywyyyiih.", "hiiiyyyyyiih.", ".hiiiyyyiiiih", "..hhiiiiihhh.", "....hhhhh...."] },
+  { id: 169, n: "Fried Egg", r: 2, art: ["..kkkkkkkk.......", ".kiiiiiiiikk.....", "kiiiyyiiiiiik....", "kiiywyyiiiiikkkkk", "kiiyyyyiiiiikkkkk", "kiiiyyiiiiiik....", ".kiiiiiiiikk.....", "..kkkkkkkk......."] },
   { id: 170, n: "Butter", r: 2, art: ["...eeeeeeeeeeee.", "..eeeeeeeeeeeey.", ".yyyyoyyyyyyyyy.", ".yyyyoyyyyyyyyy.", ".yyyyoyyyyyyyy..", "ssssssssssssssss", "..ssssssssssss.."] },
   { id: 171, n: "Cow", r: 3, art: ["..s.......s..", "..ss.....ss..", "kkkkkiiiiikkk", "..kkkkiiiii..", "..kikkiikii..", "..iiiiiiiii..", "..ppppppppp..", "..ppkpppkpp.."] },
   { id: 172, n: "Mouse", r: 3, art: ["....sss.........", "...sppps........", "..ssppppsss.....", ".sskssssssss...p", "psssssssssssss.p", ".sssssssssssss.p", "...ssssssssssspp", "...pp....pp....."] },

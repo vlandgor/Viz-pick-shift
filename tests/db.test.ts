@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 // @ts-expect-error plain JavaScript
 import { openDb } from "../tools/backend/db.mjs";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, MISPRINTS, MISPRINT_ODDS, ODDS, REPRINT_CHOOSE_MAX, REPRINT_COST } from "../src/config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, REPRINT_CHOOSE_MAX, REPRINT_COST, START_BATCHES } from "../src/config/data";
 import type { Copy, GameState } from "../src/core/types";
 import { def, setOf } from "../src/game/game";
 
@@ -30,9 +30,9 @@ const waiting = (p: string, n: number) => db.query("update game.players set wait
 describe("the server and data.ts", () => {
   it("have the same rules", async () => {
     const [r] = (await db.query("select * from game.rules")).rows;
-    expect({ ...r, odds: r.odds.map(Number), misprint_odds: +r.misprint_odds }).toEqual({
-      one: true, batch_size: BATCH_SIZE, odds: ODDS, legendary_after: LEGENDARY_AFTER, max_waiting: MAX_WAITING, misprints: MISPRINTS.length - 1,
-      misprint_odds: MISPRINT_ODDS, reprint_cost: REPRINT_COST, reprint_choose_max: REPRINT_CHOOSE_MAX });
+    expect({ ...r, odds: r.odds.map(Number), misprint_odds: r.misprint_odds.map((x: string) => (+x).toFixed(8)) }).toEqual({
+      one: true, batch_size: BATCH_SIZE, odds: ODDS, legendary_after: LEGENDARY_AFTER, start_batches: START_BATCHES, max_waiting: MAX_WAITING, misprints: PRINTS.length - 1,
+      misprint_odds: PRINTS.slice(1).map(p => p.odds.toFixed(8)), misprint_code_only: PRINTS.flatMap((p, v) => p.codeOnly ? [v] : []), reprint_cost: REPRINT_COST, reprint_choose_max: REPRINT_CHOOSE_MAX });
   });
   it("have the same labels", async () => {
     expect((await db.query("select * from game.labels order by id")).rows)
@@ -42,7 +42,7 @@ describe("the server and data.ts", () => {
 
 describe("who can do what", () => {
   it("nobody reads or changes a table from the web, signed in or not", async () => {
-    for (const role of ["anon", "authenticated"]) for (const t of ["players", "copies", "batches", "swaps", "secrets", "labels", "rules", "reprints"]) {
+    for (const role of ["anon", "authenticated"]) for (const t of ["players", "copies", "batches", "swaps", "secrets", "labels", "rules", "reprints", "finds"]) {
       await db.exec(`set role ${role}`);
       await expect(db.query(`select * from game.${t}`)).rejects.toThrow(/permission denied/);
       await db.exec("reset role");
@@ -64,7 +64,7 @@ describe("who can do what", () => {
 
 describe("printing", () => {
   it("one batch gives 5 labels, and the ones to come stay secret", async () => {
-    let s = await state(ana); expect(s.waiting).toBe(1); expect(s.batch).toBeNull(); expect(s.start).toBe(s.lastDay);
+    await waiting(ana, 1); let s = await state(ana); expect(s.batch).toBeNull(); expect(s.start).toBe(s.lastDay);
     for (let k = 1; k <= 5; k++) {
       const r = await print(ana); s = r.state;
       expect(s.batch!.out).toBe(k); expect(s.batch!.labels.length).toBe(5); expect(s.batch!.labels.slice(k)).toEqual(Array(5 - k).fill(null));
@@ -86,7 +86,60 @@ describe("printing", () => {
   });
 });
 
+/** put these labels on the printer */
+const load = (p: string, cs: Copy[]) => db.query("with b as (insert into game.batches (player, kind, labels, misprints) values ($1, 'daily', $2, $3) returning id) update game.players set batch = b.id from b where players.id = $1", [p, cs.map(c => c.id), cs.map(c => c.v)]);
+
+describe("special prints", () => {
+  it("are about 1 in 100, by pure luck, and twins are only on labels with a code", async () => {
+    const runs = 60000;
+    for (const r of [0, 1, 2, 4]) {
+      const n = PRINTS.map(() => 0);
+      for (const x of (await db.query("select v, count(*)::int as n from (select game.roll_special($1) as v from generate_series(1, $2)) t group by v", [r, runs])).rows) n[x.v] = x.n;
+      PRINTS.forEach((p, v) => { if (!v) return; const odds = p.codeOnly && r > 1 ? 0 : p.odds; if (!odds) expect(n[v]).toBe(0); else expect(Math.abs(n[v] / runs / odds - 1)).toBeLessThan(.5); });
+    }
+  }, 60000);
+  it("go on the Specials page, newest last, until they were seen", async () => {
+    await load(ana, [{ id: 2, v: 3 }, { id: 1, v: 0 }, { id: 26, v: 5 }]);
+    let s = (await print(ana)).state; expect(s.finds).toEqual([{ id: 2, v: 3, day: s.lastDay }]); expect(s.freshFind).toBe(true);
+    s = (await rpc("finds_seen", {}, ana)).state; expect(s.freshFind).toBe(false); expect(s.finds!.length).toBe(1);
+    expect((await print(ana)).state.freshFind).toBe(false);
+    s = (await print(ana)).state; expect(s.finds!.map(f => f.id)).toEqual([2, 26]); expect(s.freshFind).toBe(true);
+    s = (await rpc("start_over", {}, ana)).state; expect([s.finds, s.freshFind]).toEqual([[], false]);
+  });
+  it("change pages in a swap, with the name of who gave them", async () => {
+    await load(ana, [{ id: 2, v: 3 }]); await print(ana); await give(ana, 2, 1); await load(ben, [{ id: 2, v: 3 }, { id: 26, v: 5 }]); await print(ben); await print(ben); await give(ben, 26, 1);
+    const swap = async (g: Copy) => {
+      const code = (await rpc("offer_label", { p_label: 2, p_misprint: 3 }, ana)).state.offer!.code, o = (await rpc("read_offer", { p_code: code }, ben)).offer!;
+      await rpc("say_yes", { p_swap: o.swap, p_label: g.id, p_misprint: g.v }, ben); return (await rpc("confirm_swap", { p_swap: o.swap, p_label: g.id, p_misprint: g.v }, ana)).state;
+    };
+    await rpc("finds_seen", {}, ana); await rpc("finds_seen", {}, ben);
+    const a = await swap({ id: 26, v: 5 }), b = await state(ben);
+    expect(a.finds).toEqual([{ id: 26, v: 5, day: a.lastDay, from: "Ben" }]); expect(a.freshFind).toBe(true); expect(a.have[2]).toEqual([1, 0, 0, 0, 0, 0, 0]);
+    expect(b.finds).toEqual([{ id: 2, v: 3, day: b.lastDay }, { id: 2, v: 3, day: b.lastDay, from: "Ana" }]); expect(b.freshFind).toBe(true);
+    // the same kind both ways: each still has one
+    await give(ana, 2, 1, 3); await db.query("insert into game.finds (player, label, misprint, day) values ($1, 2, 3, now())", [ana]);
+    const c = await swap({ id: 2, v: 3 }); expect(c.finds!.filter(f => f.id === 2)).toEqual([{ id: 2, v: 3, day: c.lastDay, from: "Ben" }]); expect((await state(ben)).finds!.length).toBe(2);
+  });
+  it("a special pack (dev options) has one for sure, and leaves the bad luck count alone", async () => {
+    await expect(rpc("dev_special_pack", {}, ana)).rejects.toThrow("off"); await db.query("update game.players set dev = true, dry = 40 where id = $1", [ana]);
+    const seen = new Set<number>();
+    for (let k = 0; k < 60; k++) {
+      await rpc("dev_special_pack", {}, ana);
+      const [b] = (await db.query("select b.id, b.labels, b.misprints from game.batches b join game.players p on p.batch = b.id where p.id = $1", [ana])).rows;
+      expect(b.misprints.some((v: number) => v > 0)).toBe(true); b.misprints.forEach((v: number, i: number) => { seen.add(v); if (v === 6) expect(def({ id: b.labels[i], v }).r).toBeLessThan(2); });
+      await db.query("update game.batches set printed = 5 where id = $1", [b.id]);
+    }
+    expect([...seen].sort()).toEqual([0, 3, 4, 5, 6]); expect(await state(ana)).toMatchObject({ dry: 40, waiting: START_BATCHES });
+  });
+});
+
 describe("days", () => {
+  it("a new book starts with 3 batches, and the next day adds one", async () => {
+    expect((await state(ana)).waiting).toBe(3); await db.query("update game.players set last_day = last_day - 1 where id = $1", [ana]); expect((await state(ana)).waiting).toBe(4);
+  });
+  it("a book with more than the limit keeps them, and gets no more", async () => {
+    await waiting(ana, 7); await db.query("update game.players set last_day = last_day - 2 where id = $1", [ana]); expect((await state(ana)).waiting).toBe(7);
+  });
   it("missed days wait, up to the limit, and each day counts once", async () => {
     await waiting(ana, 0); await db.query("update game.players set last_day = last_day - 1 where id = $1", [ana]);
     expect((await state(ana)).waiting).toBe(1); expect((await state(ana)).waiting).toBe(1);
@@ -101,21 +154,21 @@ describe("days", () => {
 });
 
 describe("reprint", () => {
-  it("7 mixed spares become one random label a colour higher", async () => {
-    await give(ana, 1, 5); await give(ana, 51, 4);
-    const req = randomUUID(), tray = [...of(1, 4), ...of(51, 3)], r = await reprint(ana, tray, null, req);
+  it("5 mixed spares become one random label a colour higher", async () => {
+    await give(ana, 1, 4); await give(ana, 51, 3);
+    const req = randomUUID(), tray = [...of(1, 3), ...of(51, 2)], r = await reprint(ana, tray, null, req);
     expect(def(r.got!).r).toBe(1); expect(sum(r.state)).toBe(3);
     expect(await reprint(ana, tray, null, req)).toEqual(r);
   });
-  it("7 of the same label let you choose from its set, except for a legendary", async () => {
-    await give(ana, 1, 8);
-    for (const pick of [null, 21, 65]) await expect(reprint(ana, of(1, 7), pick)).rejects.toThrow("same collection");
-    expect((await reprint(ana, of(1, 7), 17)).got!.id).toBe(17);
-    await give(ana, 26, 8); expect(def((await reprint(ana, of(26, 7), 26)).got!).r).toBe(4);
+  it("5 of the same label let you choose from its set, except for a legendary", async () => {
+    await give(ana, 1, 6);
+    for (const pick of [null, 21, 65]) await expect(reprint(ana, of(1, 5), pick)).rejects.toThrow("same collection");
+    expect((await reprint(ana, of(1, 5), 17)).got!.id).toBe(17);
+    await give(ana, 26, 6); expect(def((await reprint(ana, of(26, 5), 26)).got!).r).toBe(4);
   });
-  it("never takes the last copy, mixed colours, legendaries, too few or made-up labels, and then changes nothing", async () => {
-    await give(ana, 1, 7); await give(ana, 13, 7); await give(ana, 29, 9); const before = (await state(ana)).have;
-    for (const t of [of(1, 7), [...of(1, 6), ...of(13)], of(29, 7), of(1, 6), of(1, 8), [...of(1, 6), ...of(99)], [], of(1, 7, 3)]) await expect(reprint(ana, t, 13)).rejects.toThrow();
+  it("never takes the last copy, a special one, mixed colours, legendaries, too few or made-up labels, and then changes nothing", async () => {
+    await give(ana, 1, 5); await give(ana, 2, 9, 3); await give(ana, 13, 5); await give(ana, 29, 9); const before = (await state(ana)).have;
+    for (const t of [of(1, 5), of(2, 5, 3), [...of(1, 4), ...of(13)], of(29, 5), of(1, 4), of(1, 6), [...of(1, 4), ...of(99)], [], of(1, 5, 3)]) await expect(reprint(ana, t, 13)).rejects.toThrow();
     expect((await state(ana)).have).toEqual(before);
   });
 });
@@ -132,8 +185,8 @@ describe("a swap", () => {
     expect((await state(ben)).pending).toMatchObject({ name: "Ana", give: BANANA, get: TURTLE });
     const a = await state(ana); expect(a.asked).toMatchObject({ name: "Ben", give: TURTLE, get: BANANA }); expect(sum(a)).toBe(2);
     const done = await confirm(o.swap); expect(done.got).toEqual({ ...BANANA, isNew: true });
-    expect(done.state.have).toEqual({ 23: [0, 0, 1, 0, 0], 28: [1, 0, 0, 0, 0] }); expect(done.state.swaps).toBe(1); expect(done.state.asked).toBeNull();
-    const b = await state(ben); expect(b.have).toEqual({ 23: [1, 0, 0, 0, 0], 28: [1, 0, 0, 0, 0] }); expect(b.news).toMatchObject({ name: "Ana", get: TURTLE, isNew: true }); expect(b.pending).toBeNull();
+    expect(done.state.have).toEqual({ 23: [0, 0, 1, 0, 0, 0, 0], 28: [1, 0, 0, 0, 0, 0, 0] }); expect(done.state.swaps).toBe(1); expect(done.state.asked).toBeNull();
+    const b = await state(ben); expect(b.have).toEqual({ 23: [1, 0, 0, 0, 0, 0, 0], 28: [1, 0, 0, 0, 0, 0, 0] }); expect(b.news).toMatchObject({ name: "Ana", get: TURTLE, isNew: true }); expect(b.pending).toBeNull();
     expect((await rpc("swap_seen", { p_swap: o.swap }, ben)).state.news).toBeNull();
     // a repeat after a lost answer swaps nothing more
     expect(sum((await confirm(o.swap)).state)).toBe(2); expect(sum(await state(ben))).toBe(2);
@@ -150,8 +203,8 @@ describe("a swap", () => {
     const cat = await join("Cat"); await expect(rpc("confirm_swap", { p_swap: o.swap, p_label: 23, p_misprint: 2 }, cat)).rejects.toThrow("changed");
   });
   it("a promised label can't be used for anything else", async () => {
-    await agree(); await give(ben, 24, 6); await give(ben, 24, 1, 1);
-    await expect(reprint(ben, [...of(24, 6), ...of(23)])).rejects.toThrow("spare");
+    await agree(); await give(ben, 24, 6);
+    await expect(reprint(ben, [...of(24, 4), ...of(23)])).rejects.toThrow("spare");
     await expect(rpc("offer_label", { p_label: 24, p_misprint: 0 }, ben)).rejects.toThrow("open swap");
     await expect(rpc("start_over", {}, ana)).rejects.toThrow("open swap");
   });
@@ -171,7 +224,7 @@ describe("a swap", () => {
   });
   it("an offer goes away when its label is reprinted", async () => {
     await give(ana, 1, 7); await give(ana, 2, 2); await rpc("offer_label", { p_label: 2, p_misprint: 0 }, ana);
-    expect((await reprint(ana, [...of(1, 6), ...of(2)])).state.offer).toBeNull();
+    expect((await reprint(ana, [...of(1, 4), ...of(2)])).state.offer).toBeNull();
   });
 });
 
@@ -182,6 +235,7 @@ describe("the rest", () => {
     expect((await rpc("set_finished", { p_set: 2 }, ana)).state.done).toEqual({ 2: 20 });
   });
   it("starting over empties the book and gives no new batch", async () => {
+    await waiting(ana, 1);
     for (let k = 0; k < 5; k++) await print(ana);
     const s = (await rpc("start_over", {}, ana)).state; expect(s).toMatchObject({ have: {}, waiting: 0, batch: null, name: "Ana" });
   });

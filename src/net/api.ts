@@ -23,6 +23,8 @@ export interface Answer {
   offer?: { swap: number; name: string; get: Copy };
   ok?: boolean;
 }
+/** the packs of the dev options */
+export type Pack = "regular" | "show" | "special";
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return "UTC"; } };
 
 /** one call at a time, in order, so an old answer never lands on top of a newer one */
@@ -70,11 +72,13 @@ export const api = {
   confirm: (swap: number, get: Copy) => call("confirm_swap", { p_swap: swap, p_label: get.id, p_misprint: get.v }),
   cancel: (swap: number) => call("cancel_swap", { p_swap: swap }),
   seen: (swap: number) => call("swap_seen", { p_swap: swap }),
+  /** Specials was opened, so nothing in it is new any more */
+  findsSeen: () => call("finds_seen"),
   finished: (set: number) => call("set_finished", { p_set: set }),
   startOver: () => call("start_over"),
   devOn: (code: string) => call("dev_on", { p_code: code }),
   devOff: () => call("dev_off"),
-  devPack: (show: boolean) => call("dev_pack", { p_show: show }),
+  devPack: (pack: Pack) => pack === "special" ? call("dev_special_pack") : call("dev_pack", { p_show: pack === "show" }),
 };
 
 // ---- the account: a name and a password. the server knows it by a made-up email ----

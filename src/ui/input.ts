@@ -1,15 +1,16 @@
 // Every tap goes through one place: [data-tab] opens a tab, [data-do] runs an action.
 import { REPRINT_COST } from "../config/data";
 import { $, esc } from "../core/util";
-import { S, batchChance, def, hooks, printing } from "../game/game";
-import { type Answer, ApiError, api, join, newPassword, signIn, signOut } from "../net/api";
+import type { Copy } from "../core/types";
+import { S, batchChance, countOf, def, hooks, printing } from "../game/game";
+import { type Answer, ApiError, type Pack, api, join, newPassword, signIn, signOut } from "../net/api";
 import { versionTap } from "../platform/dev";
 import { askBrowserToInstall, openChrome } from "../platform/web";
 import { parse } from "../game/swap";
-import { type Filter, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
+import { type Filter, JAM, JAM_OUT, SAVED, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, swapNote, wanted } from "./render";
 import { order, reprintBack, reprinted, resetReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, askPassword, closeOver, confirmLeave, confirmWipe, formMsg, nameDone, noChrome, openLabel, openSet, openShare, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
+import { type Tab, askCode, askInstall, askName, askPassword, closeOver, closeSpecials, confirmLeave, confirmWipe, formMsg, nameDone, noChrome, openLabel, openSet, openShare, openSpecial, openSpecials, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { checkFinished } from "./finish";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
@@ -23,25 +24,32 @@ function landed(isNew: boolean, r: number) {
   if (!checkFinished() && r === 2) sfx.rare(2);
 }
 
+/** the printer's sound, and no taps until the label has been seen. a special one jams first */
+function comesOut(c: Copy) {
+  if (!c.v) { quiet = Date.now() + 1150; sfx.print(); return; }
+  sfx.jam(JAM_OUT / 1000); quiet = Date.now() + JAM + 350;
+  // the dot on the menu waits for the label too
+  $("fresh").style.animationDelay = `${JAM}ms`;
+}
+
 /** the server prints the label, then it slides out here */
 const printNext = (b: HTMLElement | null) => act(b, api.print, ({ got }) => {
-  quiet = Date.now() + 1150; $("print").scrollTop = 0;
-  const b = S.batch!, last = b.out === b.labels.length, isNew = !!got!.isNew, r = def(got!).r;
-  sfx.print();
+  $("print").scrollTop = 0;
+  const b = S.batch!, c = got!, last = b.out === b.labels.length, isNew = !!c.isNew, r = def(c).r;
+  comesOut(c);
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
-  if (r >= 3) setTimeout(() => reveal(got!, last ? "Last label" : "Look at that", isNew,
-    `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), 1100);
-  else setTimeout(() => landed(isNew, r), 800);
+  if (r >= 3) setTimeout(() => reveal(c, c.v ? "This one is special" : last ? "Last label" : "Look at that", isNew,
+    c.v ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), c.v ? JAM + 100 : 1100);
+  else setTimeout(() => landed(isNew, r), c.v ? JAM : 800);
 }, feed);
 
 function runReprint(b: HTMLElement) {
   const { tray, pick } = order(); let a: Answer;
   void act(b, async () => a = await api.reprint(tray, pick), ({ got }) => {
-    quiet = Date.now() + 1150;
-    const isNew = !!got!.isNew, r = def(got!).r;
-    $("reprint").scrollTop = 0; sfx.print();
-    if (r >= 3) setTimeout(() => reveal(got!, "Reprinted", isNew, `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), 1100);
-    else setTimeout(() => landed(isNew, r), 800);
+    const c = got!, isNew = !!c.isNew, r = def(c).r;
+    $("reprint").scrollTop = 0; comesOut(c);
+    if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, c.v ? SAVED : `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), c.v ? JAM + 100 : 1100);
+    else setTimeout(() => landed(isNew, r), c.v ? JAM : 800);
   }, () => reprinted(a.got!, !!a.got!.isNew));
 }
 
@@ -60,10 +68,10 @@ async function onCode(text: string) {
 }
 
 /** dev options: a pack on top of the daily ones */
-async function extraPack(legendary: boolean, b: HTMLElement) {
+async function extraPack(pack: Pack, b: HTMLElement) {
   if (Date.now() < quiet) return;
   if (printing()) { show("print"); sfx.no(); toast("Finish this batch first, then get another pack."); return; }
-  if (await act(b, () => api.devPack(legendary), () => show("print"))) void printNext(null);
+  if (await act(b, () => api.devPack(pack), () => show("print"))) void printNext(null);
 }
 
 /** a switch in the menu moves in place */
@@ -82,7 +90,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   print: b => { if (Date.now() >= quiet) void printNext(b); },
   version: b => { if (!versionTap()) return; sfx.tap(); if (S.dev) void act(b, api.devOff, redrawMenu); else askCode(); },
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
-  extra: b => { void extraPack(false, b); }, showPack: b => { void extraPack(true, b); },
+  extra: b => { void extraPack("regular", b); }, showPack: b => { void extraPack("show", b); }, specialPack: b => { void extraPack("special", b); },
   batchDone,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
   toReprint: () => { resetReprint(); show("reprint"); },
@@ -95,7 +103,14 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   reGo: b => { if (Date.now() >= quiet) runReprint(b); },
   reDone: () => { if (Date.now() < quiet) return; sfx.tap(); resetReprint(); render(); },
   filter: b => setFilter(b.dataset.f as Filter),
-  label: b => openLabel(+b.dataset.id!),
+  // a special label that was swapped away in the meantime opens as an ordinary one
+  label: b => { const c = { id: +b.dataset.id!, v: +(b.dataset.v ?? 0) }; if (c.v && countOf(c)) openSpecial(c); else openLabel(c.id); },
+  specials: () => { if (Date.now() < quiet) return; if (S.freshFind) void api.findsSeen().catch(() => {}); openSpecials(); }, specialsBack: closeSpecials,
+  special: b => openSpecial({ id: +b.dataset.id!, v: +b.dataset.v! }),
+  offerSpecial: b => {
+    show("swap");
+    if (S.pending || S.asked) toast("Finish your open swap first."); else { if (!wanted) setDeal(null); ACTIONS.offer(b); }
+  },
   offerOf: b => {
     const c = plainSpare(+b.dataset.id!); show("swap");
     if (S.pending || S.asked) toast("Finish your open swap first."); else if (c) { setDeal(null); void act(null, () => api.offer(c)); }
@@ -116,7 +131,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
     if (asked) {
       void act(b, () => api.confirm(asked.swap, asked.get), ({ got }) => {
         $("swap").scrollTop = 0;
-        reveal(asked.get, `From ${esc(asked.name)}`, !!got!.isNew, "Swap done. Nice trade!", checkFinished, sfx.swap);
+        reveal(asked.get, `From ${esc(asked.name)}`, !!got!.isNew, swapNote(asked.get), checkFinished, sfx.swap);
       });
     } else if (deal) {
       const d = deal;
@@ -128,7 +143,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
 };
 
 /** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
-const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
+const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
 
 export function initInput() {
   document.addEventListener("click", e => {

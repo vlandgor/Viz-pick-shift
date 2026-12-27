@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 // Reprinting: spares of one colour go into the printer and one label a colour higher comes out.
 // It takes the same number for every colour (REPRINT_COST). Mixed spares give a random label; all of
-// the same label let you choose it (not for a legendary).. Only spares can go in,
-// never the last copy in the book. This picks the spares; the server checks them again and prints the
-// new label. No DOM here.
+// the same label let you choose it (not for a legendary). Only ordinary spares can go in, never the
+// last copy in the book and never a special label. This picks the spares; the server checks them again
+// and prints the new label. No DOM here.
 // ---------------------------------------------------------------------------
 import { LABELS, RAR, REPRINT_CHOOSE_MAX, REPRINT_COST } from "../config/data";
 import type { Copy } from "../core/types";
@@ -19,23 +19,21 @@ export function free(c: Copy, tray: Copy[] = []): number {
     count(c.id) - 1 - taken.filter(t => t.id === c.id).length));
 }
 /** can this copy join the tray? a tray holds one colour, and legendaries have nothing above them */
-export const canAdd = (tray: Copy[], c: Copy) => def(c).r < RAR.length - 1 && tray.length < REPRINT_COST
+export const canAdd = (tray: Copy[], c: Copy) => !c.v && def(c).r < RAR.length - 1 && tray.length < REPRINT_COST
   && (!tray.length || def(tray[0]).r === def(c).r) && free(c, tray) > 0;
 /** false when the tray holds something that is no longer a spare */
 export const valid = (tray: Copy[]) => tray.every((c, k) => canAdd(tray.slice(0, k), c));
 
-/** the spares of one colour that can still go in, misprints last so none goes in by accident */
+/** the spares of one colour that can still go in */
 export const usable = (r: number, tray: Copy[] = []) =>
-  spares().filter(c => def(c).r === r).map(c => ({ ...c, n: free(c, tray) })).filter(c => c.n > 0)
-    .sort((a, b) => Math.sign(a.v) - Math.sign(b.v));
-/** how many labels of one colour you could put in, counting every label once */
+  spares().filter(c => def(c).r === r).map(c => ({ ...c, n: free(c, tray) })).filter(c => c.n > 0);
+/** how many labels of one colour you could put in */
 export const usableCount = (r: number) => LABELS.filter(l => l.r === r)
-  .reduce((a, l) => a + Math.max(0, count(l.id) - 1 - (promised()?.id === l.id ? 1 : 0)), 0);
+  .reduce((a, l) => a + free({ id: l.id, v: 0 }), 0);
 /** is there any reprint to make right now? */
 export const canReprint = () => RAR.some((_, r) => r < RAR.length - 1 && usableCount(r) >= REPRINT_COST);
 
-/** top up the tray with spares of one colour, from the biggest piles first. misprints are left
- *  out: those only go in by hand */
+/** top up the tray with spares of one colour, from the biggest piles first. */
 export function fill(r: number, tray: Copy[] = []): Copy[] {
   const out = [...tray], need = REPRINT_COST;
   const piles = () => LABELS.filter(l => l.r === r).map(l => ({ id: l.id, v: 0 })).filter(c => canAdd(out, c))

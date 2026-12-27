@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LABELS, ODDS, PALETTE, RAR, SETS } from "../src/config/data";
-import { S, batchChance, blank, bookCopy, canGive, collected, count, dayNo, justFinished, labelsOf, nextBatchIn, owned, setOf, setState, spareCount, spares, today } from "../src/game/game";
+import { S, batchChance, blank, bookCopy, canGive, collected, count, dayNo, justFinished, labelsOf, nextBatchIn, owned, setOf, setState, spareCount, spares, specials, today } from "../src/game/game";
 import { addCopy } from "./book";
 
 beforeEach(() => setState(blank()));
@@ -35,7 +35,7 @@ describe("unlock everything (dev options)", () => {
     const real = JSON.stringify(S.have);
     S.unlocked = true;
     expect(owned()).toBe(LABELS.length); expect(collected()).toBe(1);
-    LABELS.forEach(l => expect(bookCopy(l.id)).toEqual({ id: l.id, v: l.id === 1 ? 2 : 0 }));
+    LABELS.forEach(l => expect(bookCopy(l.id)).toEqual({ id: l.id, v: 0 }));
     expect(spareCount()).toBe(1); expect(canGive({ id: 30, v: 0 })).toBe(false);
     expect(spares().every(c => c.id === 1)).toBe(true); expect(justFinished()).toBeNull();
     S.unlocked = false;
@@ -47,6 +47,21 @@ describe("unlock everything (dev options)", () => {
   it("a label printed meanwhile still counts as new and stays", () => {
     S.unlocked = true; expect(addCopy({ id: 5, v: 0 })).toBe(true); expect(canGive({ id: 5, v: 0 })).toBe(false);
     S.unlocked = false; expect(count(5)).toBe(1);
+  });
+});
+
+describe("special labels", () => {
+  it("fill the place in the book as an ordinary label, and are listed on their own, newest first", () => {
+    expect(addCopy({ id: 2, v: 3 })).toBe(true); expect(bookCopy(2)).toEqual({ id: 2, v: 0 }); expect(owned()).toBe(1);
+    S.finds = [{ id: 2, v: 3, day: 5 }, { id: 26, v: 5, day: 6, from: "Ana" }]; expect(specials().map(f => f.id)).toEqual([26, 2]);
+    delete S.finds; expect(specials()).toEqual([]);
+  });
+  it("are never spares, and can be given away when another copy stays", () => {
+    addCopy({ id: 2, v: 3 }); expect(canGive({ id: 2, v: 3 })).toBe(false);
+    addCopy({ id: 2, v: 0 }); expect(canGive({ id: 2, v: 3 })).toBe(true);
+    // the special one keeps the place in the book, so the ordinary one is free
+    expect(spares()).toEqual([{ id: 2, v: 0, n: 1 }]); expect(spareCount()).toBe(1);
+    addCopy({ id: 3, v: 4 }); addCopy({ id: 3, v: 4 }); expect(spareCount()).toBe(1); expect(canGive({ id: 3, v: 4 })).toBe(true);
   });
 });
 
@@ -69,11 +84,6 @@ describe("book and spares", () => {
     expect(addCopy({ id: 1, v: 0 })).toBe(true); expect(canGive({ id: 1, v: 0 })).toBe(false);
     expect(addCopy({ id: 1, v: 0 })).toBe(false); expect(canGive({ id: 1, v: 0 })).toBe(true);
     expect(spares()).toEqual([{ id: 1, v: 0, n: 1 }]);
-  });
-  it("shows a misprint in the book, and either copy can be offered", () => {
-    addCopy({ id: 2, v: 0 }); addCopy({ id: 2, v: 3 });
-    expect(bookCopy(2)).toEqual({ id: 2, v: 3 });
-    expect(count(2)).toBe(2); expect(spares().length).toBe(2); expect(spareCount()).toBe(1);
   });
   it("finishing each set is celebrated once", () => {
     [1, 0].forEach(set => {

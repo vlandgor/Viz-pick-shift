@@ -2,10 +2,10 @@
 import { expect, it } from "vitest";
 // @ts-expect-error plain JavaScript
 import { openDb } from "../tools/backend/db.mjs";
-import { LABELS, MISPRINT_ODDS } from "../src/config/data";
+import { LABELS, PRINTS } from "../src/config/data";
 import { def } from "../src/game/game";
 
-it("odds and misprints come out about right, from every set, in any place", async () => {
+it("odds and special prints come out about right, from every set, in any place", async () => {
   const { db, join } = await openDb(), ana = await join("Ana");
   const N = 4000;
   await db.query("update game.players set dry = -100000 where id = $1", [ana]);
@@ -18,5 +18,6 @@ it("odds and misprints come out about right, from every set, in any place", asyn
   expect(rows.every(b => b.labels.some((id: number) => def({ id, v: 0 }).r > 0))).toBe(true);
   expect(new Set(ids).size).toBe(LABELS.length);
   const bad = rows.flatMap(b => b.misprints as number[]).filter(v => v > 0);
-  expect(Math.abs(bad.length / ids.length - MISPRINT_ODDS)).toBeLessThan(.01); expect(new Set(bad).size).toBe(4);
+  // a little under the sum of all kinds: twins are only on commons and uncommons
+  expect(Math.abs(bad.length / ids.length - PRINTS.reduce((a, p) => a + p.odds, 0))).toBeLessThan(.003);
 }, 60000);
