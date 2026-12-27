@@ -1,10 +1,10 @@
 // The Reprint tab: choose what to make, pick the spares, see what they make, print it.
-import { RAR, REPRINT_CHOOSE_MAX, REPRINT_COST, SETS } from "../config/data";
+import { RAR, REPRINT_CHOOSE_MAX, REPRINT_COST, SETS, isSpecial } from "../config/data";
 import type { Copy } from "../core/types";
-import { count, def, spareOf, labelOf, labelsOf, setOf } from "../game/game";
+import { bookCopy, def, spareOf, labelOf, labelsOf, setOf } from "../game/game";
 import { canAdd, fill, reprint, result, usable, usableCount, valid } from "../game/reprint";
 import { miniHTML } from "../render/label";
-import { backBtn, foot, printed, specialNote } from "./render";
+import { backBtn, foot, printNote, printed } from "./render";
 
 let tray: Copy[] = [];
 /** the colour being used up. null = still choosing what to make */
@@ -21,10 +21,11 @@ export function reprintBack(): boolean { if (out || from === null) return false;
 export function resetReprint() { tray = []; pick = null; out = null; from = null; }
 export function trayAdd(c: Copy) { if (canAdd(tray, c)) tray.push(c); }
 export function trayRemove(k: number) { tray.splice(k, 1); pick = null; }
-/** put in every plain spare that fits. returns what to tell the player if the tray isn't full */
+/** put in every clean spare that fits. returns what to tell the player if the tray isn't full */
 export function trayFill(r: number): string {
   tray = fill(r, tray);
   if (tray.length === REPRINT_COST) return "";
+  if (usable(r, tray).length) return "Only twins are left. Tap one to add it.";
   return `That's all you have. It takes ${REPRINT_COST}.`;
 }
 export function setPick(id: number) { pick = id; }
@@ -43,10 +44,10 @@ const dot = (r: number) => `<i style="background:${RAR[r].c}"></i>`;
 function done() {
   const { c, isNew, fresh } = out!; out!.fresh = false;
   // an Epic or a Legendary only peeks out: the big reveal shows it, and closing that ends this
-  const secret = def(c).r >= 3, top = printed(c, "Reprinted", fresh, secret), cls = `run ${c.v ? "odd1" : ""}`;
+  const secret = def(c).r >= 3, top = printed(c, "Reprinted", fresh, secret), cls = `run ${isSpecial(c.v) ? "odd1" : ""}`;
   if (secret) return `<div class="${cls}">${top}</div>`;
   return `<div class="${cls}">${top}
- <div class="note ${fresh ? "late" : ""}">${c.v ? specialNote : `<b>${isNew ? "New for your book" : "You already have this one"}</b><span>${isNew ? "It's stuck in and safe." : "It goes to your spares."}</span>`}</div></div>
+ <div class="note ${fresh ? "late" : ""}">${printNote(c, isNew, "It goes to your spares.")}</div></div>
  ${foot(`<button class="pri" data-do="reDone">Done</button>`)}`;
 }
 
@@ -76,7 +77,7 @@ export function reprintView(): string {
   const k = from, need = REPRINT_COST, res = result(tray), left = need - tray.length, cs = usable(k, tray), better = RAR[k + 1].n;
   const body = res?.choose
     ? `<div class="sh">${dot(res.r)}<b>Pick your ${better} label</b></div><p class="hint">${need} of the same label, so you choose one from its collection, ${SETS[setOf(tray[0].id)].short}.</p>
- <div class="gr">${labelsOf(setOf(tray[0].id)).filter(l => l.r === res.r).map(l => miniHTML(l, count(l.id) ? { id: l.id, v: 0 } : null, spareOf(l.id), `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
+ <div class="gr">${labelsOf(setOf(tray[0].id)).filter(l => l.r === res.r).map(l => miniHTML(l, bookCopy(l.id), spareOf(l.id), `data-do="rePick" data-id="${l.id}" aria-pressed="${pick === l.id}"`, pick === l.id ? "fresh" : "")).join("")}</div>`
     : `<div class="cd rcd">${recipe(k)}<p>${need} ${RAR[k].n} spares make 1 random ${better}.${k + 1 <= REPRINT_CHOOSE_MAX ? ` <b>All the same label? You choose it.</b>` : ""}</p></div>
  <div class="sh">${dot(k)}<b>Your ${RAR[k].n} spares</b>${left && cs.length ? `<button class="fillb" data-do="reFill" data-r="${k}">Fill for me</button>` : ""}</div>
  ${cs.length || tray.length ? "" : `<p class="empty">No ${RAR[k].n} spares yet. When you print a label you already have, it shows up here.</p>`}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES } from "../src/config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES, TWIN, isSpecial } from "../src/config/data";
 import { S, addCopy, batchChance, bookCopy, canGive, collected, count, countOf, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, removeCopy, rollPrint, setOf, spareCount, spares, specials, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
@@ -180,11 +180,34 @@ describe("special labels", () => {
   it("a special pack (dev options) has one for sure", () => {
     const seen = new Set<number>();
     for (let k = 0; k < 500; k++) {
-      extraBatch("special"); const vs = S.batch!.labels.map(c => { if (def(c).r > 1) expect(c.v).not.toBe(6); return c.v; });
-      expect(vs.some(v => v > 0)).toBe(true); vs.forEach(v => seen.add(v)); batch();
+      extraBatch("special"); const vs = S.batch!.labels.map(c => { if (def(c).r > 1) expect(c.v).not.toBe(TWIN); return c.v; });
+      expect(vs.some(isSpecial)).toBe(true); vs.forEach(v => seen.add(v)); batch();
     }
-    expect([...seen].sort()).toEqual([0, 3, 4, 5, 6]); expect(S.waiting).toBe(START_BATCHES);
+    expect([...seen].filter(v => v !== TWIN).sort()).toEqual([0, 3, 4, 5]); expect(S.waiting).toBe(START_BATCHES);
     expect(specials().every(c => countOf(c) > 0)).toBe(true);
+  });
+});
+
+describe("twins", () => {
+  it("are ordinary labels: in the book before a clean copy, and never in Specials", () => {
+    expect(isSpecial(TWIN)).toBe(false); expect(addCopy({ id: 8, v: TWIN })).toBe(true);
+    expect(bookCopy(8)).toEqual({ id: 8, v: TWIN }); expect([spareCount(), specials().length, S.freshFind]).toEqual([0, 0, undefined]);
+    expect(canGive({ id: 8, v: TWIN })).toBe(false); expect(addCopy({ id: 8, v: 0 })).toBe(false); expect(bookCopy(8)).toEqual({ id: 8, v: TWIN });
+    // one spare: the clean one, but the twin can be given in its place
+    expect(spareCount()).toBe(1); expect(spares()).toEqual([{ id: 8, v: 0, n: 1 }, { id: 8, v: TWIN, n: 0 }]);
+    removeCopy({ id: 8, v: TWIN }); expect(bookCopy(8)).toEqual({ id: 8, v: 0 }); expect(spares()).toEqual([]);
+  });
+  it("are spares when there are more of them, also next to a special one", () => {
+    addCopy({ id: 8, v: TWIN }); addCopy({ id: 8, v: TWIN }); expect(spares()).toEqual([{ id: 8, v: TWIN, n: 1 }]);
+    addCopy({ id: 8, v: 5 }); addCopy({ id: 8, v: 0 }); expect(spares()).toEqual([{ id: 8, v: 0, n: 1 }, { id: 8, v: TWIN, n: 2 }]); expect(spareCount()).toBe(3);
+  });
+  it("in Specials from before move to the book, and an empty page has no news", () => {
+    const f = (id: number, v: number) => ({ id, v, day: 20000 });
+    const old = (finds: object[], have: object) => { loadState(JSON.parse(JSON.stringify({ ...S, finds, have, freshFind: true }))); };
+    old([f(8, 6)], { 8: [1, 0, 0, 0, 0, 0, 1] });
+    expect([specials(), S.freshFind, bookCopy(8), spareCount(), total()]).toEqual([[], false, { id: 8, v: TWIN }, 1, 2]);
+    old([f(8, 6), f(2, 3)], { 8: [0, 0, 0, 0, 0, 0, 1], 2: [0, 0, 0, 1] });
+    expect([specials(), S.freshFind, total()]).toEqual([[f(2, 3)], true, 2]);
   });
 });
 

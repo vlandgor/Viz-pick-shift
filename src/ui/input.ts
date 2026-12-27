@@ -1,5 +1,5 @@
 // Every tap goes through one place: [data-tab] opens a tab, [data-do] runs an action.
-import { REPRINT_COST } from "../config/data";
+import { REPRINT_COST, isSpecial } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
 import { type Pack, S, batchChance, count, countOf, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
@@ -28,7 +28,7 @@ function landed(isNew: boolean, r: number) {
 const SAVED = "It's saved in Specials.";
 /** the printer's sound, and no taps until the label has been seen. a special one jams first */
 function comesOut(c: Copy) {
-  if (!c.v) { sfx.print(); return; }
+  if (!isSpecial(c.v)) { sfx.print(); return; }
   sfx.jam(JAM_OUT / 1000); quiet = Date.now() + JAM + 350;
   // the dot on the menu waits for the label too
   $("fresh").style.animationDelay = `${JAM}ms`;
@@ -37,20 +37,20 @@ function comesOut(c: Copy) {
 function printNext() {
   feed(); $("print").scrollTop = 0;
   const c = print(); if (!c) return;
-  const b = S.batch!, last = b.out === b.labels.length, isNew = b.isNew[b.out - 1], r = def(c).r;
+  const b = S.batch!, last = b.out === b.labels.length, isNew = b.isNew[b.out - 1], r = def(c).r, odd = isSpecial(c.v);
   comesOut(c);
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
-  if (r >= 3) setTimeout(() => reveal(c, c.v ? "This one is special" : last ? "Last label" : "Look at that", isNew,
-    c.v ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), c.v ? JAM + 100 : 1100);
-  else setTimeout(() => landed(isNew, r), c.v ? JAM : 800);
+  if (r >= 3) setTimeout(() => reveal(c, odd ? "This one is special" : last ? "Last label" : "Look at that", isNew,
+    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), odd ? JAM + 100 : 1100);
+  else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
 }
 
 function runReprintNow() {
   const res = runReprint(); render(); if (!res) return;
-  const { c, isNew } = res, r = def(c).r;
+  const { c, isNew } = res, r = def(c).r, odd = isSpecial(c.v);
   $("reprint").scrollTop = 0; comesOut(c);
-  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, c.v ? SAVED : `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), c.v ? JAM + 100 : 1100);
-  else setTimeout(() => landed(isNew, r), c.v ? JAM : 800);
+  if (r >= 3) setTimeout(() => reveal(c, "Reprinted", isNew, odd ? SAVED : `Made from ${REPRINT_COST} of your spares.`, () => { resetReprint(); render(); checkFinished(); }), odd ? JAM + 100 : 1100);
+  else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
 }
 
 /** a scanned or typed code. true = the scanner can close */
@@ -65,7 +65,7 @@ function onCode(text: string): boolean {
   if (res.k === "done") got(res.deal.get, res.deal.name); else sfx.slip();
   return true;
 }
-function got(c: Copy, from: string, note = c.v ? `Swap done. ${SAVED}` : "Swap done. Nice trade!") {
+function got(c: Copy, from: string, note = isSpecial(c.v) ? `Swap done. ${SAVED}` : "Swap done. Nice trade!") {
   // the label is already in: it is new if this is the only copy
   reveal(c, `From ${esc(from)}`, count(c.id) === 1, note, checkFinished, sfx.swap);
 }
@@ -109,7 +109,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   reDone: () => { if (Date.now() < quiet) return; sfx.tap(); resetReprint(); render(); },
   filter: b => setFilter(b.dataset.f as Filter),
   // a special label that was swapped away in the meantime opens as an ordinary one
-  label: b => { const c = { id: +b.dataset.id!, v: +(b.dataset.v ?? 0) }; if (c.v && countOf(c)) openSpecial(c); else openLabel(c.id); },
+  label: b => { const c = { id: +b.dataset.id!, v: +(b.dataset.v ?? 0) }; if (isSpecial(c.v) && countOf(c)) openSpecial(c); else openLabel(c.id); },
   specials: () => { if (Date.now() >= quiet) openSpecials(); }, specialsBack: closeSpecials,
   special: b => openSpecial({ id: +b.dataset.id!, v: +b.dataset.v! }),
   offerSpecial: b => {

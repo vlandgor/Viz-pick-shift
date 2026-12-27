@@ -12,9 +12,11 @@ with the labels you print for the produce cooler. In the app it is just called *
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
   five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares.
 - **Specials.** Very rarely the printer goes wrong and the label is one of a kind: a double print, a bad
-  cut, a negative, or a twin with the same block on both sides. It is a secret: the game never shows
+  cut or a negative. It is a secret: the game never shows
   the odds or the kinds. The first one adds a Specials page to the menu. In the book it fills the
   place of the ordinary label.
+- **Twins.** Just as rarely a Common or Uncommon label has the same block on both sides. That is no mistake,
+  only a nice find, like a palindrome on a bus ticket. It is an ordinary label with a small *Twin* tag.
 - **Reprint.** Spares of one colour go back in the printer and come out as one random label a colour
   higher, of any set. It takes 5 spares, whatever the colour. All of the same label let you choose it from the set of that label, except for a legendary. The last
   copy in the book can never go in.
@@ -45,11 +47,15 @@ room for 50 ids, and ids stop at 255. The number of legendaries decides most how
 
 ## Special prints
 
-`PRINTS` in `src/config/data.ts` has the odds: about 1 label in 100 is special, by pure luck, with no
+`PRINTS` in `src/config/data.ts` has the odds: a little under 1 label in 100 is special, by pure luck, with no
 limit on bad luck. Saves and swap codes hold the place in that list, so never move or remove an entry.
 Faded and crooked labels are not printed any more, but whoever has one keeps it. Special labels are
 not spares: they can't be reprinted, and are offered for a swap from the Specials page only. An older
 build refuses the swap codes of the kinds it doesn't know.
+
+A twin is in that list too, but it is an ordinary label (`isSpecial`): the book shows it before a clean
+copy, extra ones are spares, and *Fill for me* leaves it out of a reprint. Until 2026-12-27 it was a
+special one, and `syncFinds` in `src/game/game.ts` takes the twins of an older save off the Specials page.
 
 ## How a swap works
 

@@ -2,7 +2,7 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS, START_BATCHES } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS, START_BATCHES, TWIN, isSpecial } from "../config/data";
 import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
@@ -67,8 +67,10 @@ export const countOf = (c: Copy) => S.have[c.id]?.[c.v] ?? 0;
 export const setOf = (id: number) => { let s = 0; while (SETS[s + 1] && id >= SETS[s + 1].from) s++; return s; };
 const BY_SET = SETS.map((_, s) => LABELS.filter(l => setOf(l.id) === s));
 export const labelsOf = (set: number) => BY_SET[set];
+/** the ordinary copies of a label: clean ones and twins */
+export const ordinary = (id: number) => countOf({ id, v: 0 }) + countOf({ id, v: TWIN });
 /** how many ordinary copies of a label you can give away. special ones are never counted as spares */
-export const spareOf = (id: number) => Math.max(0, Math.min(countOf({ id, v: 0 }), count(id) - 1));
+export const spareOf = (id: number) => Math.max(0, Math.min(ordinary(id), count(id) - 1));
 /** how many different labels you have, and how many spares: of one set, or of all */
 export const owned = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).filter(l => count(l.id) > 0).length;
 /** the same without "unlock everything" */
@@ -76,33 +78,42 @@ export const collected = (set?: number) => (set === undefined ? LABELS : BY_SET[
 export const spareCount = (set?: number) => (set === undefined ? LABELS : BY_SET[set]).reduce((a, l) => a + spareOf(l.id), 0);
 /** a copy can be swapped away as long as one of that label stays in the book */
 export const canGive = (c: Copy) => count(c.id) > 1 && countOf(c) > 0;
-/** the copy shown in the book: always an ordinary one. a special label fills the place too */
-export const bookCopy = (id: number): Copy | null => count(id) > 0 ? { id, v: 0 } : null;
-/** the ordinary spares you could offer in a swap, of all sets, best first */
+/** the copy shown in the book: a twin if you have one, or else a clean one. a special label fills
+ *  the place too */
+export const bookCopy = (id: number): Copy | null => count(id) > 0 ? { id, v: countOf({ id, v: TWIN }) ? TWIN : 0 } : null;
+/** the ordinary spares you could offer in a swap, of all sets, best first. clean ones count first, so
+ *  the twin in the book is there with n 0: you can give it and keep a clean one */
 export function spares(): (Copy & { n: number })[] {
-  return LABELS.map(l => ({ id: l.id, v: 0, n: spareOf(l.id) }))
-    .filter(c => c.n > 0).sort((a, b) => def(b).r - def(a).r || a.id - b.id);
+  return LABELS.flatMap(l => {
+    const n = spareOf(l.id), clean = Math.min(countOf({ id: l.id, v: 0 }), n);
+    return n ? [{ id: l.id, v: 0, n: clean }, { id: l.id, v: TWIN, n: n - clean }].filter(c => countOf(c) > 0) : [];
+  }).sort((a, b) => def(b).r - def(a).r || a.id - b.id || a.v - b.v);
 }
 /** from = the name of the coworker it came from, for a swap */
 export function addCopy(c: Copy, from?: string): boolean {
   const isNew = held(c.id) === 0;
   const h = S.have[c.id] ??= []; h[c.v] = (h[c.v] ?? 0) + 1;
   for (let k = 0; k < h.length; k++) h[k] ??= 0;
-  if (c.v) { (S.finds ??= []).push({ id: c.id, v: c.v, day: today(), ...(from === undefined ? {} : { from }) }); S.freshFind = true; }
+  if (isSpecial(c.v)) { (S.finds ??= []).push({ id: c.id, v: c.v, day: today(), ...(from === undefined ? {} : { from }) }); S.freshFind = true; }
   return isNew;
 }
 export function removeCopy(c: Copy) {
   S.have[c.id][c.v]--;
-  const k = c.v && S.finds ? S.finds.map(f => f.id === c.id && f.v === c.v).lastIndexOf(true) : -1;
+  const k = isSpecial(c.v) && S.finds ? S.finds.map(f => f.id === c.id && f.v === c.v).lastIndexOf(true) : -1;
   if (k >= 0) S.finds!.splice(k, 1);
 }
 /** your special labels, the newest first */
 export const specials = (): Find[] => [...(S.finds ?? [])].reverse();
-/** a book from before there was a list of specials: put the ones in it on the list */
+/** a book from before there was a list of specials: put the ones in it on the list. and one from when
+ *  twins were special: take them off it, they are in the book */
 function syncFinds() {
+  if (S.finds?.some(f => !isSpecial(f.v))) {
+    S.finds = S.finds.filter(f => isSpecial(f.v));
+    if (!S.finds.length) S.freshFind = false;
+  }
   const old: Find[] = [];
   for (const id in S.have) S.have[id].forEach((n, v) => {
-    if (!v || !BY_ID.has(+id)) return;
+    if (!isSpecial(v) || !BY_ID.has(+id)) return;
     const known = (S.finds ?? []).filter(f => f.id === +id && f.v === v).length;
     for (let k = known; k < n; k++) old.push({ id: +id, v, day: 0 });
   });
@@ -127,14 +138,14 @@ export function rollOf(r: number, special: number | null = null): Copy {
   const pool = LABELS.filter(l => l.r === r);
   return { id: pool[Math.floor(Math.random() * pool.length)].id, v: rollPrint(r, special) };
 }
-/** the kinds of special print a label of this colour can have */
+/** the kinds of print, other than clean, a label of this colour can have */
 const kinds = (r: number) => PRINTS.map((p, v) => ({ v, odds: p.codeOnly && r > 1 ? 0 : p.odds })).filter(p => p.odds > 0);
-const anyKind = (r: number) => { const ks = kinds(r); return ks[Math.floor(Math.random() * ks.length)].v; };
-/** pure luck: almost always 0, a clean print */
+const anyKind = (r: number) => { const ks = kinds(r).filter(p => isSpecial(p.v)); return ks[Math.floor(Math.random() * ks.length)].v; };
+/** pure luck: almost always 0, a clean print. special = other chances for the special ones, not for twins */
 export function rollPrint(r: number, special: number | null = null): number {
-  if (special !== null) return Math.random() * 100 < special ? anyKind(r) : 0;
+  if (special !== null && Math.random() * 100 < special) return anyKind(r);
   let x = Math.random();
-  for (const p of kinds(r)) { if (x < p.odds) return p.v; x -= p.odds; }
+  for (const p of kinds(r).filter(p => special === null || !isSpecial(p.v))) { if (x < p.odds) return p.v; x -= p.odds; }
   return 0;
 }
 /** a batch is on the printer and not all of it is out yet */

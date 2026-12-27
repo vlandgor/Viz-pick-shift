@@ -1,9 +1,9 @@
 // What is on screen: the five tabs, and what can open over them (the menu from the left, see
 // menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
-import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
+import { BATCH_SIZE, LABELS, RAR, SETS, TWIN } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, canGive, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials } from "../game/game";
+import { S, bookCopy, canGive, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { backBtn, bookPage, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
@@ -111,8 +111,8 @@ export function openLabel(id: number) {
  <div class="bt"><button data-do="close">Close</button>${n ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
   shine($("sheet"));
 }
-/** the copy to offer for a label. a special one is only offered from Specials */
-export const plainSpare = (id: number): Copy | null => spareOf(id) ? { id, v: 0 } : null;
+/** the copy to offer for a label: a clean one before a twin. a special one is only offered from Specials */
+export const plainSpare = (id: number): Copy | null => spareOf(id) ? { id, v: countOf({ id, v: 0 }) ? 0 : TWIN } : null;
 
 // ---- Specials: a page over the tabs that nobody hears about before their first special label.
 // it never says how many kinds there are, or what is still missing ----

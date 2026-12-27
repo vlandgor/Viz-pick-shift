@@ -5,7 +5,7 @@ export interface SetDef { n: string; short: string; from: number; cover: number 
 /** one label of a set. r = index into RAR, art = rows of palette letters for a picture label */
 export interface LabelDef { id: number; n: string; r: number; art?: string[] }
 
-/** one printed label: which one, and which print (index into PRINTS, 0 = clean, anything else is special) */
+/** one printed label: which one, and which print (index into PRINTS, 0 = clean, see isSpecial) */
 export interface Copy { id: number; v: number }
 
 /** a special label you have: the day you got it (see today(), 0 = not known), and from whom if it
