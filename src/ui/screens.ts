@@ -2,6 +2,7 @@
 // menu.ts, a panel from the bottom, a full-screen reveal, the code to share the game, the scanner).
 import { BATCH_SIZE, LABELS, RAR, SETS } from "../config/data";
 import { APP_NAME } from "../platform/channel";
+import { iosSteps } from "../platform/ios";
 import { installWay } from "../platform/web";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
@@ -108,6 +109,10 @@ export function confirmLeave() {
 /** in a browser: how to add the game to the Home Screen. first = before the book is started, where the app
  *  won't be in this browser. byHand = the button isn't coming */
 let handTimer = 0;
+const pic = (d: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SHARE = pic('<path d="M8 9.500H5.500v11h13v-11H16M12 15V3.500M8.500 7 12 3.500 15.500 7"/>');
+const PAGE = pic('<rect x="4" y="4" width="16" height="9" rx="2"/><path d="M4 16.500h16M4 20h10"/>');
+const PLUS = pic('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>');
 export function askInstall(first = false, byHand = false) {
   const way = installWay(), add = `Add ${APP_NAME} to your Home Screen`;
   clearTimeout(handTimer);
@@ -127,21 +132,34 @@ export function askInstall(first = false, byHand = false) {
     if (way === "wait" && !hand) handTimer = window.setTimeout(() => redrawInstall(true), 35000);
     return;
   }
-  openSheet(`<h2>${add}</h2>
- <p>It opens full screen, like an app.</p>
- <ol class="how"><li>Open this page in Safari.</li><li>Tap Share. If you don't see it, tap ••• first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open ${APP_NAME} from your Home Screen.</li></ol>
- ${first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`}
- <button data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`, "Add to Home Screen");
+  const kind = iosSteps(), stay = `<button class="link mid" data-do="${first ? "playHere" : "close"}">${first ? "Play in the browser instead" : "Close"}</button>`;
+  const same = first ? "" : `<p>Sign in there with the same name and password. It is the same book.</p>`;
+  if (kind === "app") {
+    openSheet(`<h2>Open ${APP_NAME} in Safari</h2><p>This page is open inside another app. Safari can add it to your Home Screen, so it opens like an app.</p>${same}
+ <p class="err" id="noChrome" role="alert" hidden></p><button class="pri" data-do="openSafari">Open in Safari</button>${stay}`, "Open in Safari");
+    locked = first;
+    return;
+  }
+  // an iPhone has no install button for web pages: it is always done by hand
+  const share = `Tap <b>Share</b> ${SHARE}`;
+  const start = kind === "27" ? [`Tap ${PAGE} on the left of the address bar. Not there? Hold your finger on the address.`, `${share}.`]
+    : kind === "26" ? ["Tap <b>•••</b> on the right of the address bar.", `${share}.`]
+    : [`${share} ${kind === "old" ? "at the bottom of the screen" : "next to the address"}.`];
+  openSheet(`<h2>${add}</h2><p>It opens full screen, like an app. On ${kind === "ipad" ? "an iPad" : "an iPhone"} you add it by hand:</p>
+ <ol class="how ios">${[...start, `Scroll down and tap <b>Add to Home Screen</b> ${PLUS}. Not there? Tap <b>View More</b> first.`,
+    `${kind === "27" || kind === "26" ? "Leave <b>Open as Web App</b> on and tap" : "Tap"} <b>Add</b>.`].map(t => `<li>${t}</li>`).join("")}</ol>
+ <p>Then open ${APP_NAME} from your Home Screen.</p>${same}
+ <button data-do="copyLink">${kind === "other" ? "Use Safari instead: copy link" : "Can't find it? Copy the link for Safari"}</button>${stay}`, "Add to Home Screen");
   locked = first;
 }
 /** the button came, or it isn't coming: draw the panel again if it is still open */
 export function redrawInstall(byHand = false) {
   if (isOn("sheet") && $("sheet").querySelector("[data-install]")) askInstall(false, byHand);
 }
-/** Chrome didn't open: say how to get there */
-export function noChrome(link: string, copied: boolean) {
+/** Chrome (or Safari, on an iPhone) didn't open: say how to get there */
+export function noChrome(link: string, copied: boolean, app = "Chrome") {
   const p = document.getElementById("noChrome"); if (!p) return;
-  p.hidden = false; p.textContent = copied ? "Chrome didn't open. The link is copied: open Chrome and paste it." : `Chrome didn't open. Open it yourself and type: ${link}`;
+  p.hidden = false; p.textContent = copied ? `${app} didn't open. The link is copied: open ${app} and paste it.` : `${app} didn't open. Open it yourself and type: ${link}`;
 }
 /** a calm moment, to offer something */
 export const idle = () => !document.hidden && !!S.name && !busy() && (tab === "home" || tab === "book");

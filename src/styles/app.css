@@ -192,7 +192,7 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .tog{flex:none;width:48px;height:28px;border-radius:99px;background:#74767c;position:relative;transition:background .15s}.tog::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}[aria-checked=true] .tog{background:var(--blue)}[aria-checked=true] .tog::after{transform:translateX(20px)}
 .odds{display:flex;align-items:center;gap:12px;margin-top:12px}.odds i{width:12px;height:12px;border-radius:50%}.odds b{margin-left:auto}.in .how{margin:0}.in .steps{margin:0}.in .steps li:last-child{padding-bottom:0}
 .steps{list-style:none;counter-reset:n;padding:0;margin:12px 0}.steps li{counter-increment:n;position:relative;padding:0 0 12px 44px;min-height:44px;color:#46474a}.steps b{display:block;color:var(--ink)}.steps li::before{content:counter(n);position:absolute;left:0;top:4px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;line-height:32px;text-align:center}
-.how{padding-left:20px;margin:8px 0 16px}.how li{margin:4px 0}
+.how{padding-left:20px;margin:8px 0 16px}.how li{margin:4px 0}.how.ios li{margin:8px 0}.how .ic{vertical-align:-6px}
 .full{position:fixed;inset:0;margin:0 auto;max-width:480px;display:none;z-index:7;color:#fff}.full.on{display:flex}
 .fly{position:fixed;z-index:8;pointer-events:none;will-change:transform}
 #reveal{flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 43%,var(--glow,#1a4fc4) 0,var(--deep,var(--navy)) 58%);animation:late .25s}
