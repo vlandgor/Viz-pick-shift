@@ -22,6 +22,8 @@ export interface Answer {
   got?: Copy & { isNew?: boolean };
   offer?: { swap: number; name: string; get: Copy };
   ok?: boolean;
+  /** the server's clock, in ms since 1970. only from my_game */
+  now?: number;
 }
 /** the packs of the dev options */
 export type Pack = "regular" | "show" | "special";

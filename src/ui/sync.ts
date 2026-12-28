@@ -1,6 +1,6 @@
 // Keeps the phone up to date with the server: when the game is opened or comes back, and every few
 // seconds while a swap is open, because the other phone has to do something first.
-import { S, clearState, setState } from "../game/game";
+import { S, clearState, setClock, setState } from "../game/game";
 import { type Answer, ApiError, api, onSignedOut } from "../net/api";
 import { esc } from "../core/util";
 import { buzz } from "./buzz";
@@ -34,7 +34,8 @@ export async function refresh() {
   refreshing = true;
   const old = S;
   try {
-    const { state } = await api.game();
+    const { state, now } = await api.game();
+    if (now) setClock(now);
     // a tap that started meanwhile brings its own, newer answer
     if (waiting) return;
     if (JSON.stringify({ ...state, unlocked: S.unlocked }) !== JSON.stringify(S)) setState(state);

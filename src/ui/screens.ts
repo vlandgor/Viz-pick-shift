@@ -6,7 +6,7 @@ import { iosSteps } from "../platform/ios";
 import { installWay } from "../platform/web";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, canGive, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials } from "../game/game";
+import { S, bookCopy, canGive, clock, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { backBtn, bookPage, qrSvg, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
@@ -195,7 +195,7 @@ export const plainSpare = (id: number): Copy | null => spareOf(id) ? { id, v: co
 // ---- Specials: a page over the tabs that nobody hears about before their first special label.
 // it never says how many kinds there are, or what is still missing ----
 const when = (day: number) => {
-  const d = new Date(day * 864e5), y = d.getUTCFullYear() !== new Date().getFullYear();
+  const d = new Date(day * 864e5), y = d.getUTCFullYear() !== clock().getFullYear();
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...(y ? { year: "numeric" } : {}) });
 };
 export function openSpecials() {

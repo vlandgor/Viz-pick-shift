@@ -174,11 +174,32 @@ describe("days", () => {
     expect((await state(ana)).waiting).toBe(1); expect((await state(ana)).waiting).toBe(1);
     await db.query("update game.players set last_day = last_day - 40 where id = $1", [ana]); expect((await state(ana)).waiting).toBe(MAX_WAITING);
   });
-  it("changing the time zone back and forth gives one batch a day early at most", async () => {
-    await waiting(ana, 0); let n = 0;
-    for (let k = 0; k < 6; k++) for (const p_tz of ["Pacific/Kiritimati", "Etc/GMT+12"]) n = (await rpc("my_game", { p_tz }, ana)).state.waiting;
-    expect(n).toBeLessThanOrEqual(1);
-    expect((await rpc("my_game", { p_tz: "Nowhere/Land" }, ana)).state.waiting).toBe(n);
+  const see = async (p_tz: string) => (await rpc("my_game", { p_tz }, ana)).state;
+  const zone = async () => (await db.query("select tz from game.players where id = $1", [ana])).rows[0].tz;
+  /** as if this much time went by since the phone changed its zone */
+  const later = (t: string) => db.query("update game.players set new_tz_at = new_tz_at - $2::interval where id = $1", [ana, t]);
+  it("changing the time zone gives no batch early, however often", async () => {
+    const s = await state(ana);
+    for (let k = 0; k < 6; k++) for (const z of ["Pacific/Kiritimati", "Asia/Tokyo", "Etc/GMT+12", "Nowhere/Land"])
+      expect(await see(z)).toMatchObject({ waiting: s.waiting, lastDay: s.lastDay, nextAt: s.nextAt });
+    expect(await zone()).toBe("UTC");
+  });
+  it("the book moves along after 2 days in a new zone, and a look from the old one starts over", async () => {
+    await see("Asia/Tokyo"); await later("47 hours"); await see("Asia/Tokyo"); expect(await zone()).toBe("UTC");
+    await see("UTC"); await see("Asia/Tokyo"); await later("47 hours"); await see("Asia/Tokyo"); expect(await zone()).toBe("UTC");
+    await later("1 hour"); await see("Asia/Tokyo"); expect(await zone()).toBe("Asia/Tokyo");
+  });
+  it("on a trip the daily batch still comes, and moving zones for good never gives two for a day", async () => {
+    await waiting(ana, 0); await see("Asia/Tokyo"); await db.query("update game.players set last_day = last_day - 1 where id = $1", [ana]);
+    expect((await see("Asia/Tokyo")).waiting).toBe(1);
+    await later("2 days"); await see("Pacific/Kiritimati"); await later("2 days"); await see("Pacific/Kiritimati"); await see("Etc/GMT+12"); await later("2 days");
+    expect((await see("Etc/GMT+12")).waiting).toBeLessThanOrEqual(2);
+  });
+  it("another name for the same time counts at once", async () => { await see("Etc/UTC"); expect(await zone()).toBe("Etc/UTC"); });
+  it("the next batch comes at midnight in the book's zone, by the server's clock", async () => {
+    const id = await join("Cleo", "America/Toronto"), r = await rpc("my_game", { p_tz: "America/Toronto" }, id) as Answer & { now: number }, left = r.state.nextAt! - r.now;
+    expect(Math.abs(r.now - Date.now())).toBeLessThan(60000); expect(left).toBeGreaterThan(0); expect(left).toBeLessThanOrEqual(25 * 36e5);
+    expect(new Date(r.state.nextAt!).toLocaleTimeString("en-US", { timeZone: "America/Toronto" })).toBe("12:00:00 AM");
   });
 });
 

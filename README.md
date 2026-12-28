@@ -155,6 +155,9 @@ its work stays there. `main` is Viz Pick Dev, where changes are tried first.
   and starts the next time the game is opened, or on coming back after a minute away.
 - Its data is on the server. The Dev page is on the same web address and shares its storage, so every key
   goes through `storageKey` in `src/platform/channel.ts`.
+- The phone's clock counts for nothing: the server says what day it is, when the next batch comes and what time the
+  countdown runs on. The phone only says its time zone, and a book moves to a new one after 2 days there, so
+  switching zones doesn't bring a batch early. On a short trip the batch comes at midnight at home.
 - The dev options are hidden behind the code.
 - On iPhone the Home Screen app and Safari keep separate sign-ins, so the game asks to be added before the
   first start. On Android they share one in Chrome, so it asks after. An iPhone has no install button for web pages,

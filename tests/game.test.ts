@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LABELS, ODDS, PALETTE, RAR, SETS, TWIN, isSpecial } from "../src/config/data";
-import { S, batchChance, blank, bookCopy, canGive, collected, count, dayNo, justFinished, labelsOf, nextBatchIn, owned, setOf, setState, spareCount, spares, specials, today } from "../src/game/game";
+import { S, batchChance, blank, batchDue, bookCopy, canGive, clock, collected, count, dayNo, justFinished, labelsOf, nextBatchAt, nextBatchIn, owned, setClock, setOf, setState, spareCount, spares, specials, today } from "../src/game/game";
 import { addCopy } from "./book";
 
 beforeEach(() => setState(blank()));
@@ -91,6 +91,14 @@ describe("days", () => {
     expect(nextBatchIn(new Date(2026, 11, 26, 23, 59, 40))).toBe(1);
     // the clock was set back a day: the next batch is a day further
     expect(nextBatchIn(new Date(2026, 11, 25, 23, 0))).toBe(25 * 60);
+  });
+  it("follows the server's clock, whatever the phone's says", () => {
+    const real = Date.UTC(2026, 11, 26, 12), day = 864e5; S.nextAt = real + day / 2;
+    for (const wrong of [day, -day, 400 * day]) {
+      setClock(real, real + wrong); const now = clock(real + wrong);
+      expect(now.getTime()).toBe(real); expect(nextBatchIn(now)).toBe(720); expect(batchDue(now)).toBe(false); expect(batchDue(clock(real + wrong + day / 2))).toBe(true);
+    }
+    setClock(0, 0); expect(nextBatchAt().getTime()).toBe(S.nextAt);
   });
 });
 
