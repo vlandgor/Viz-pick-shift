@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BLUES, LABELS, TWIN } from "../src/config/data";
+import { BLUES, LABELS, TWIN, WHITES, WHITES_PALE } from "../src/config/data";
 import { cells, labelHTML, miniHTML } from "../src/render/label";
 
 it("every regular label has its own code, about half white, the same on every draw", () => {
@@ -13,14 +13,17 @@ it("every regular label has its own code, about half white, the same on every dr
   expect(seen.size).toBe(LABELS.filter(l => !l.art).length);
 });
 
-it("a Rare picture is printed in blue ink on plain paper, better ones keep their colours and shine", () => {
+it("a Rare picture is white on blue, blue on white as a negative, better ones keep their colours and shine", () => {
   for (const l of LABELS.filter(l => l.art)) {
-    const html = labelHTML({ id: l.id, v: 0 }), inks = new Set([...html.matchAll(/ fill="(#\w+)"/g)].map(m => m[1]));
+    const html = labelHTML({ id: l.id, v: 0 }), fills = (v: number) => [...labelHTML({ id: l.id, v }).matchAll(/ fill="(#\w+)"/g)].map(m => m[1]);
     expect(html.includes("glint")).toBe(l.r > 2);
     expect(html.includes("foil")).toBe(l.r === 4);
     if (l.r !== 2) continue;
-    expect(inks.has(BLUES[1])).toBe(true);
-    for (const c of inks) expect([...BLUES, "#ffffff"]).toContain(c);
+    const [area, ...inks] = fills(0), [negArea, ...negInks] = fills(5);
+    expect(area).toBe("#1c7ed6"); expect(inks).toContain("#ffffff");
+    for (const c of inks) expect([area, ...WHITES, ...WHITES_PALE]).toContain(c);
+    expect(negArea).toBe("#ffffff"); expect(negInks).toContain(BLUES[1]);
+    for (const c of negInks) expect([negArea, ...BLUES]).toContain(c);
   }
 });
 
