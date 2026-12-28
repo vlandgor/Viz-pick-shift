@@ -57,11 +57,14 @@ export const PALETTE: Record<string, string> = {
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
-/** a Rare picture is printed in blue ink only: dark, main, light and pale. its most used colour
- *  gets the main blue, and the others a darker or lighter one (blueInk in render/label.ts) */
+/** a Rare picture is white on a blue area, like the squares of a code. the four inks are for its
+ *  colours that are darker than the most used one, the most used one, the lighter ones and the
+ *  whites (rareInk in render/label.ts) */
+export const WHITES = ["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"];
+/** the same for a picture that is mostly white already, such as the milk carton */
+export const WHITES_PALE = ["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"];
+/** the same for a negative print: blue on a white area */
 export const BLUES = ["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"];
-/** the same four on a negative print, where the paper is blue */
-export const BLUES_NEGATIVE = ["#cfe6fb", "#ffffff", "#8ec5f7", "#1257a0"];
 
 /** the collections. each has its own page in the book, and a batch is a mix of all of them.
  *  `from` is the id of its first label: a set runs up to the next one's `from`,
