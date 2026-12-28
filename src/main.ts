@@ -5,7 +5,7 @@ import "@fontsource/nunito-sans/latin-800.css";
 import "@fontsource/roboto-condensed/latin-700.css";
 import "./styles/app.css";
 
-import { S, blank, hooks, setState, today } from "./game/game";
+import { S, blank, hooks, batchDue, setState } from "./game/game";
 import { loadCopy, saveCopy } from "./storage/save";
 import { initDev } from "./platform/dev";
 import { initNative } from "./platform/native";
@@ -29,4 +29,4 @@ initSync(); initDev(); initWeb();
 try { sessionStorage.removeItem("vpBootRetry"); } catch (e) { /* ignore */ }
 
 // a new day can start while the app is open. the server gives the new batch
-setInterval(() => { if (!document.hidden && S.name && today() > S.lastDay) void refresh(); else tick(); }, 30000);
+setInterval(() => { if (!document.hidden && S.name && batchDue()) void refresh(); else tick(); }, 30000);

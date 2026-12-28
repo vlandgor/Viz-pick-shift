@@ -24,6 +24,8 @@ export interface GameState {
   /** day numbers (see today()): the first day, and the last day a free batch was given */
   start: number;
   lastDay: number;
+  /** when the next free batch comes, in ms since 1970. empty in a copy from an older version */
+  nextAt?: number;
   /** batches waiting to be printed */
   waiting: number;
   /** the batch being printed, or the last one printed */

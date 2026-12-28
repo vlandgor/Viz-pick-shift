@@ -4,7 +4,7 @@ import { BATCH_SIZE, LABELS, RAR, SETS, TWIN, isSpecial } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { APP_NAME } from "../platform/channel";
-import { S, bookCopy, count, countOf, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares } from "../game/game";
+import { S, bookCopy, clock, count, countOf, dayNo, nextBatchAt, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares } from "../game/game";
 import { qrText, spell } from "../game/swap";
 import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
@@ -35,11 +35,11 @@ function homeSets(): number[] {
 }
 
 function home() {
-  const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount();
+  const d = clock(), w = S.waiting, mid = printing(), sp = spareCount();
   const date = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const [h, p, b] = mid ? ["Still printing", `${plural(S.batch!.labels.length - S.batch!.out, "label")} to go`, "Keep printing"]
     : w ? ["Ready to print", w > 1 ? `${w} batches of ${BATCH_SIZE} labels` : `${BATCH_SIZE} random labels`, "Print my labels"]
-    : ["All printed", "Next batch at midnight.", ""];
+    : ["All printed", `Next batch at ${nextTime()}.`, ""];
   return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="yl"></div>
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
  <div class="cd hero">${PRINTER}<small>${!mid && w > 1 ? "Your batches" : "Today's batch"}</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
@@ -87,6 +87,8 @@ const specialNote = `<b>This one is special</b><button class="link sv" data-do="
 export const SAVED = "It's saved in Specials.";
 export const swapNote = (c: Copy) => isSpecial(c.v) ? `Swap done. ${SAVED}` : "Swap done. Nice trade!";
 /** how long until the next free batch, for the printer's screen */
+/** midnight, or on a trip the time it is here when it's midnight at home */
+const nextTime = () => { const t = nextBatchAt(); return t.getHours() + t.getMinutes() ? t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "midnight"; };
 const countdown = () => { const m = nextBatchIn(), h = Math.floor(m / 60); return `${h ? `${h} h ` : ""}${m % 60} min`; };
 /** the countdown moves on while the screen is open. cheaper than a redraw */
 export function tick() { const el = document.getElementById("next"); if (el) el.textContent = countdown(); }

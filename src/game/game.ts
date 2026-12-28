@@ -23,11 +23,20 @@ export function setState(g: GameState) {
 }
 export function clearState() { S = blank(); hooks.changed(); }
 
-/** minutes until the next free batch, at the player's midnight. 1 at the least */
-export function nextBatchIn(d = new Date()): number {
-  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1 + S.lastDay - today(d));
-  return Math.max(1, Math.ceil((end.getTime() - d.getTime()) / 6e4));
+/** how far this phone's clock is behind the server's, in ms. 0 until the server has answered */
+let behind = 0;
+export function setClock(server: number, phone = Date.now()) { behind = server - phone; }
+/** the server's time, so a phone with a wrong clock still shows the right day and countdown */
+export const clock = (phone = Date.now()) => new Date(phone + behind);
+
+/** when the next free batch comes. a copy from an older version doesn't say: then the phone's midnight */
+export function nextBatchAt(d = clock()): Date {
+  return S.nextAt ? new Date(S.nextAt) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1 + S.lastDay - today(d));
 }
+/** minutes until then. 1 at the least */
+export const nextBatchIn = (d = clock()) => Math.max(1, Math.ceil((nextBatchAt(d).getTime() - d.getTime()) / 6e4));
+/** the next batch should be there: time to ask the server */
+export const batchDue = (d = clock()) => d >= nextBatchAt(d);
 export const dayNo = () => Math.max(1, S.lastDay - S.start + 1);
 
 // ---- labels you own ----
