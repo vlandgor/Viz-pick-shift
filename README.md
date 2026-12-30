@@ -8,7 +8,9 @@ with the labels you print for the produce cooler. In the app it is just called *
   come out in any place. A batch is never all commons, and after 69 batches in a row without a legendary
   the next one has one. A new book starts with 3 batches
   (starting over gives no new ones), and batches that are not printed wait, up to 5. Everything printed since the app was opened stays on screen as small labels, a row
-  for each batch.
+  for each batch. Opening the game 3 days in a row gives a free batch on top: the same odds without Epic and
+  Legendary, and it leaves the bad luck count alone. Then the count starts again, and also after a missed day.
+  With 5 batches waiting already, the free one comes when one is printed.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
   five colours. The Book tab opens on a shelf with a cover for each set, and a tap opens the set. New labels go in the book, extra copies are spares.
 - **Specials.** Very rarely the printer goes wrong and the label is one of a kind: a double print, a bad
@@ -31,8 +33,13 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 
 ## Shine and tilt
 
-Rare pictures are white on a blue area, like the squares of a code, Epic ones in full color on glossy purple, and
-Legendary ones on a hologram in a gold frame. In the
+Every label has its name and rarity on top, a code or picture, and its collection, number and date below. Common and Uncommon have a two-block code, Rare and better one picture: white on
+plain blue for Rare, white on glossy purple for Epic. A Legendary is in full color in a gold frame, in front of
+its own scene, such as the sea at sunset for the Whale, and the hologram shines over that scene. The scenes
+are in `src/render/scenes.ts`; a new Legendary needs one there, by its `id`. The date is the day you got your first
+copy (`got_on` in `game.copies` on the server, `days` in its answer). One that only *Unlock everything* shows has today.
+
+In the
 big reveal (blue and gold for a Legendary, purple for an Epic), and when a label is opened from the book, it leans up to 12 degrees towards a finger
 and the light moves with it. Labels never move by themselves; only
 closing the big reveal sends one off to its tab. The numbers are in `src/ui/shine.ts` and the "shine" part of
@@ -73,6 +80,9 @@ This branch (Viz Pick Web) has accounts and a server, the [Supabase](https://sup
 **A swap:** Ana offers a spare and shows her code (QR, or 6 letters to type). Ben scans it, picks what he
 gives and says yes. The deal shows up on Ana's phone, and when she confirms both books change in one step.
 Either can walk away before that. Viz Pick Dev can't swap with this version.
+
+**Days in a row:** any call to the server counts as opening the game that day (`game.enter`), so the phone makes none
+in the background.
 
 **Changing the rules or labels:** `src/config/data.ts` has them for the screens and the tables
 `game.rules` and `game.labels` for the server. Change both, the second with a new migration;

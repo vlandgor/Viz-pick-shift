@@ -22,6 +22,10 @@ export const LEGENDARY_AFTER = 69;
 export const START_BATCHES = 3;
 /** batches that are not printed wait, up to this many */
 export const MAX_WAITING = 5;
+/** open the game this many days in a row and you get a free batch. then the count starts again */
+export const STREAK_DAYS = 3;
+/** the best colour in a free batch (index into RAR), so the big labels stay special */
+export const FREE_BEST = 2;
 
 /** special prints: a label where the printer went wrong. the game keeps them a secret: it never
  *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is
@@ -57,14 +61,15 @@ export const PALETTE: Record<string, string> = {
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
-/** a Rare picture is white on a blue area, like the squares of a code. the four inks are for its
- *  colours that are darker than the most used one, the most used one, the lighter ones and the
- *  whites (rareInk in render/label.ts) */
-export const WHITES = ["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"];
+/** the inks of a picture, for Rare and Epic (render/label.ts; a Legendary has its own colours): white on the colour of the
+ *  label, like the squares of a code. four strengths: for the colours of the picture that are darker
+ *  than its most used one, the most used one, the lighter ones and the whites */
+export const WHITES = [["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"], ["#cdb0fb", "#ffffff", "#dcc8fc", "#ffffff"]];
 /** the same for a picture that is mostly white already, such as the milk carton */
-export const WHITES_PALE = ["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"];
-/** the same for a negative print: blue on a white area */
-export const BLUES = ["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"];
+export const WHITES_PALE = [["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"], ["#4a1790", "#c9a6ff", "#e8dafe", "#ffffff"]];
+/** the same for a negative print, also for Legendary: the colour of the label on a white area. a Legendary has its
+ *  hologram there, so these only shade it */
+export const COLOURS = [["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"], ["#5a1fa8", "#8e44ec", "#b98af5", "#e3d3fd"], ["#7a400080", "#0000", "#ffffff66", "#ffffff99"]];
 
 /** the collections. each has its own page in the book, and a batch is a mix of all of them.
  *  `from` is the id of its first label: a set runs up to the next one's `from`,

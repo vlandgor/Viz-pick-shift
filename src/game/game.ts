@@ -2,7 +2,7 @@
 // The book on this phone: what the server sent last, and what the screens ask about it. The
 // labels are rolled and moved on the server (supabase/migrations). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, ODDS, SETS, TWIN } from "../config/data";
+import { BATCH_SIZE, LABELS, ODDS, SETS, TWIN, isSpecial } from "../config/data";
 import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** the local calendar day as a number, so "tomorrow" starts at the player's midnight */
@@ -78,6 +78,11 @@ export function spares(): (Copy & { n: number })[] {
 }
 /** your special labels, the newest first */
 export const specials = (): Find[] => [...(S.finds ?? [])].reverse();
+/** the day on a label of yours: when you got this special one, or your first one of an ordinary label.
+ *  one the server has no day for has the first day of the book, and one you only see because of
+ *  "unlock everything" has the current day */
+export const dayOf = (c: Copy) => (isSpecial(c.v) ? specials().find(f => f.id === c.id && f.v === c.v)?.day : S.days?.[c.id])
+  || (held(c.id) ? S.start : S.lastDay);
 
 // ---- printing ----
 /** a batch is on the printer and not all of it is out yet */

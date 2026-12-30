@@ -28,12 +28,19 @@ export interface GameState {
   nextAt?: number;
   /** batches waiting to be printed */
   waiting: number;
+  /** days in a row the game was opened, 1 to STREAK_DAYS. the last one gives a free batch.
+   *  empty in a copy from an older version */
+  streak?: number;
+  /** a free batch that had no room among the waiting ones. it comes when one is printed */
+  owed?: boolean;
   /** the batch being printed, or the last one printed */
   batch: Batch | null;
   /** batches in a row without a legendary. swaps and reprints don't count */
   dry: number;
   /** label id -> how many copies of each print (index into PRINTS) */
   have: Record<number, number[]>;
+  /** label id -> the day you got your first one (see today()). empty in a copy from an older version */
+  days?: Record<number, number>;
   /** your special labels, the oldest first. they are in `have` too. empty in a copy from an older version */
   finds?: Find[];
   /** a special arrived and you haven't opened Specials since */
