@@ -36,6 +36,8 @@ function comesOut(c: Copy) {
 // the strip on the Print tab
 stripHooks.finished = then => checkFinished(then);
 stripHooks.torn = introDone;
+/** before the book is put away: nothing more is printed, also if the player stays after all */
+const calmStrip = () => { stopStrip(); render(); };
 
 function runReprint(b: HTMLElement) {
   const { tray, pick } = order(); let a: Answer;
@@ -77,10 +79,10 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
   share: openShare, install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), openSafari: () => openSafari((l, c) => noChrome(l, c, "Safari")), copyLink: () => { void copyLink(); }, playHere: nameDone, toSignIn: () => welcome("in"),
   toJoin: () => { if (S.guest) { welcome(); return; } nameDone(); setFresh(true); enterIntro(); },
-  password: () => askPassword(), leave: () => { stopStrip(); confirmLeave(); }, leaveYes: () => { void signOut(); },
+  password: () => askPassword(), leave: () => { calmStrip(); confirmLeave(); }, leaveYes: () => { void signOut(); },
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
-  wipe: () => { stopStrip(); confirmWipe(); }, wipeYes: b => { void act(b, api.startOver, () => { closeOver(); setDeal(null); resetReprint(); setPage(null); clearRun(); batchDone(); show("home"); }); },
+  wipe: () => { calmStrip(); confirmWipe(); }, wipeYes: b => { void act(b, api.startOver, () => { closeOver(); setDeal(null); resetReprint(); setPage(null); clearRun(); batchDone(); show("home"); }); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
   print: printOne, printAll, tear: tearOff, hurry,
   version: b => { if (!versionTap()) return; sfx.tap(); if (S.dev) void act(b, api.devOff, redrawMenu); else askCode(); },
