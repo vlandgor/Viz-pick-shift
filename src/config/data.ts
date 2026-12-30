@@ -61,14 +61,15 @@ export const PALETTE: Record<string, string> = {
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
-/** a Rare picture is white on a blue area, like the squares of a code. the four inks are for its
- *  colours that are darker than the most used one, the most used one, the lighter ones and the
- *  whites (rareInk in render/label.ts) */
-export const WHITES = ["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"];
+/** the inks of a picture, for Rare, Epic and Legendary (render/label.ts): white on the colour of the
+ *  label, like the squares of a code. four strengths: for the colours of the picture that are darker
+ *  than its most used one, the most used one, the lighter ones and the whites */
+export const WHITES = [["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"], ["#cdb0fb", "#ffffff", "#dcc8fc", "#ffffff"], ["#ffd98c", "#ffffff", "#ffedc2", "#ffffff"]];
 /** the same for a picture that is mostly white already, such as the milk carton */
-export const WHITES_PALE = ["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"];
-/** the same for a negative print: blue on a white area */
-export const BLUES = ["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"];
+export const WHITES_PALE = [["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"], ["#4a1790", "#c9a6ff", "#e8dafe", "#ffffff"], ["#8a4b00", "#ffd98c", "#ffedc2", "#ffffff"]];
+/** the same for a negative print: the colour of the label on a white area. a Legendary has its
+ *  hologram there, so these only shade it */
+export const COLOURS = [["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"], ["#5a1fa8", "#8e44ec", "#b98af5", "#e3d3fd"], ["#7a400080", "#0000", "#ffffff66", "#ffffff99"]];
 
 /** the collections. each has its own page in the book, and a batch is a mix of all of them.
  *  `from` is the id of its first label: a set runs up to the next one's `from`,

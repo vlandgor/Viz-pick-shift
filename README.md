@@ -33,8 +33,13 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 
 ## Shine and tilt
 
-Rare pictures are white on a blue area, like the squares of a code, Epic ones in full color on glossy purple, and
-Legendary ones on a hologram in a gold frame. In the
+Every label is laid out like a printed one: name and date, label ID, a code or picture with a barcode on its
+side, collection and number. Common and Uncommon have a two-block code, Rare and better one white picture on
+the color of the label: plain blue for Rare, glossy purple for Epic, a gold hologram in a gold frame for
+Legendary. The date is the day you got the label (`days` in the save). A label from before that was saved has
+no date until another copy comes. The label ID and the barcode are made up from the label's `id`.
+
+In the
 big reveal (blue and gold for a Legendary, purple for an Epic), and when a label is opened from the book, it leans up to 12 degrees towards a finger
 and the light moves with it. Labels never move by themselves; only
 closing the big reveal sends one off to its tab. The numbers are in `src/ui/shine.ts` and the "shine" part of

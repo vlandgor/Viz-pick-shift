@@ -3,7 +3,7 @@
 import { BATCH_SIZE, LABELS, RAR, SETS, TWIN } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, canGive, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials } from "../game/game";
+import { S, bookCopy, canGive, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials, today } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { backBtn, bookPage, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
@@ -124,7 +124,7 @@ export function openSpecials() {
   const all = specials(); if (!all.length) return;
   closeOver();
   $("specials").innerHTML = `<header>${backBtn("specialsBack")}<b>Specials</b></header><div class="in"><div class="sps">${all.map(f =>
-    `<button data-do="special" data-id="${f.id}" data-v="${f.v}" aria-label="${copyName(f)}">${labelHTML(f, "sm")}${f.from === undefined ? "" : `<small>${f.from ? `Swapped with ${esc(f.from)}` : "From a swap"}</small>`}${f.day ? `<small>${when(f.day)}</small>` : ""}</button>`).join("")}</div></div>`;
+    `<button data-do="special" data-id="${f.id}" data-v="${f.v}" aria-label="${copyName(f)}">${labelHTML(f, "sm", f.day)}${f.from === undefined ? "" : `<small>${f.from ? `Swapped with ${esc(f.from)}` : "From a swap"}</small>`}${f.day ? `<small>${when(f.day)}</small>` : ""}</button>`).join("")}</div></div>`;
   $("specials").classList.add("on"); shine($("specials"));
   if (S.freshFind) { S.freshFind = false; hooks.changed(); }
 }
@@ -140,7 +140,7 @@ export function openSpecial(c: Copy) {
 /** the big dark blue moment: a great label, or one you just got in a swap */
 export function reveal(c: Copy, small: string, isNew: boolean, note: string, then?: () => void, chime = () => sfx.rare(def(c).r)) {
   const r = def(c).r;
-  $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo tilt" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl")}</div>
+  $("reveal").innerHTML = `<p>${small}</p><h1>${RAR[r].n}!</h1><div class="halo tilt" style="--g:${r === 4 ? "#ffc220" : RAR[r].c}">${labelHTML(c, "xl", today())}</div>
  <div class="new">${isNew ? "✓ New for your book" : "You already have this one"}</div><p class="odd">${note}</p><i class="grow"></i>
  <button data-do="stick" data-to="${isNew ? "book" : "swap"}">${isNew ? "Stick it in my book" : "Put it with my spares"}</button>`;
   $("reveal").className = `full t${r}`; $("reveal").setAttribute("aria-label", copyName(c));

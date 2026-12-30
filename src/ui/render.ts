@@ -3,7 +3,7 @@ import qrcode from "qrcode-generator";
 import { BATCH_SIZE, LABELS, RAR, SETS, STREAK_DAYS, TWIN, isSpecial } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, count, countOf, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares } from "../game/game";
+import { S, bookCopy, count, countOf, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares, today } from "../game/game";
 import { doneCode, offerCode, qrText, spell, yesCode } from "../game/swap";
 import { copyName, coverHTML, labelHTML, miniHTML } from "../render/label";
 import { canReprint } from "../game/reprint";
@@ -87,7 +87,7 @@ export const JAM = 2400, JAM_OUT = 1850;
 export function printed(c: Copy, title: string, anim: boolean, secret: boolean) {
   const odd = isSpecial(c.v), top = !odd ? PRINTER_TOP : `<div class="mach scr"><div class="lcd"><small class="bad">Print error</small>${anim ? `<b class="oops">Paper jam...</b>` : ""}<b class="${anim ? "late" : ""}">${secret ? "&nbsp;" : title}</b></div><div class="mt"><i class="r"></i><i></i></div><div class="slot"></div></div>`;
   const move = anim ? odd ? "jam" : "slide" : "";
-  return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c)}</div></div>${odd && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
+  return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c, "", today())}</div></div>${odd && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
 }
 /** the note under a label that just came out. spare = where one you already have goes */
 export const printNote = (c: Copy, isNew: boolean, spare: string) => isSpecial(c.v) ? specialNote
@@ -179,7 +179,7 @@ function swap() {
   if (deal) {
     const { d, yes } = deal, who = esc(d.name), special = isSpecial(d.get.v), left = isSpecial(d.give.v) ? countOf(d.give) - 1 : count(d.give.id) - 1, has = held(d.get.id) > 0;
     return `${head("Good deal?")}<div class="cd dl"><div class="dh"><small>You give</small><span class="tg">${left} left after this</span></div>${labelHTML(d.give, "md")}</div>
- <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has && !special ? "" : "g"}">${special ? "A special one" : has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md")}</div>
+ <div class="sw">${ARROWS}</div><div class="cd dl"><div class="dh"><small>${who} gives</small><span class="tg ${has && !special ? "" : "g"}">${special ? "A special one" : has ? "You already have it" : "New for your book"}</span></div>${labelHTML(d.get, "md", today())}</div>
  <p class="wt">${yes ? `<b>✓ ${who} said yes.</b> Waiting for you.` : `Say yes, then let ${who} scan your code.`}</p>
  ${foot(`<div class="bt"><button data-do="noDeal">No thanks</button><button class="pri" data-do="yesDeal">${yes ? "Swap" : "Yes, swap"}</button></div>`)}`;
   }
