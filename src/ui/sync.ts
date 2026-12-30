@@ -1,6 +1,6 @@
 // Keeps the phone up to date with the server: when the game is opened or comes back, and every few
 // seconds while a swap is open, because the other phone has to do something first.
-import { S, clearState, setClock, setState } from "../game/game";
+import { S, clearState, setClock, setFresh, setState } from "../game/game";
 import { type Answer, ApiError, api, onSignedOut } from "../net/api";
 import { esc } from "../core/util";
 import { buzz } from "./buzz";
@@ -71,5 +71,5 @@ export function initSync() {
     // on the Swap tab people are looking at each other's phones. elsewhere there is no hurry
     if (open && !document.hidden && (tab === "swap" || beat % 5 === 0)) void refresh();
   }, 2500);
-  onSignedOut(() => { setDeal(null); resetReprint(); clearState(); closeOver(); show("home"); welcome("in"); });
+  onSignedOut(() => { setDeal(null); resetReprint(); setFresh(false); clearState(); closeOver(); show("home"); welcome("in"); });
 }

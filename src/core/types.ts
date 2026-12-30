@@ -26,6 +26,10 @@ export interface GameState {
   lastDay: number;
   /** when the next free batch comes, in ms since 1970. empty in a copy from an older version */
   nextAt?: number;
+  /** still the first open: this account has a made-up name, until the player gives one after the first batch */
+  guest?: boolean;
+  /** how many of the batches a new book starts with are not printed yet */
+  starter?: number;
   /** batches waiting to be printed */
   waiting: number;
   /** days in a row the game was opened, 1 to STREAK_DAYS. the last one gives a free batch.

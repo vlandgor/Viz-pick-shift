@@ -107,9 +107,20 @@ export async function join(name: string, password: string) {
   }
   await signIn(name, password);
 }
+/** the first label of a new player: an account with a made-up name and password. ~ and 12 letters tells the server
+ *  that it is one (create_player). claim() gives it the real ones */
+export async function joinAsGuest() {
+  if (await signedIn()) return;                // the account is there, only the label didn't come
+  await join(`~${newId().replace(/-/g, "").slice(-12)}`, newId());
+}
+export async function claim(name: string, password: string): Promise<Answer> {
+  // the same password: it was saved already, and then the name was taken
+  await newPassword(password, true);
+  return api.rename(name);
+}
 export const signOut = async () => { await db.auth.signOut({ scope: "local" }); };
-export async function newPassword(password: string) {
+export async function newPassword(password: string, again = false) {
   const { error } = await db.auth.updateUser({ password });
-  if (error) throw new ApiError(error.code === "same_password" ? "That's your password already." : error.code === "weak_password" ? "That password is too easy. Try another one."
+  if (error && !(again && error.code === "same_password")) throw new ApiError(error.code === "same_password" ? "That's your password already." : error.code === "weak_password" ? "That password is too easy. Try another one."
     : error.status ? ODD : OFFLINE, !error.status);
 }
