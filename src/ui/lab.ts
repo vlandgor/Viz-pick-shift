@@ -8,7 +8,7 @@ import { type Slot, type Tried, almostFinish, anySlot, canPrint, fillBook, giveS
 import { miniHTML } from "../render/label";
 import { loadGame, loadLab, saveLab, useBook } from "../storage/save";
 import { backBtn, clearRun } from "./render";
-import { closeOver, openSheet, show, toast } from "./screens";
+import { closeOver, enterIntro, openSheet, show, toast } from "./screens";
 import { shine } from "./shine";
 import { sfx } from "./sound";
 
@@ -79,6 +79,7 @@ function book() {
   const row = (act: string, t: string, small: string) => `<button data-do="${act}" ${off}><span><b>${t}</b><small>${small}</small></span>${PLAY}</button>`;
   return `${testToggle()}${lab.test ? "" : `<p class="luck">Turn on the test book to use these. They never change your real book.</p>`}
  <div class="${lab.test ? "" : "dis"}"><h3>Printer</h3><div class="cd rows">${step("waiting", "Batches waiting", "", S.waiting)}${step("dry", "Packs without a legendary", dry >= LEGENDARY_AFTER ? "The next pack has one for sure" : `A sure one after ${LEGENDARY_AFTER}`, dry)}</div>
+ <h3>New player</h3><div class="cd rows">${row("labFirst", "See the first open", "Empties the test book")}</div>
  <h3>Labels</h3><div class="cd rows">${row("labAlmost", "Fill a collection", "All but one label")}${row("labSpares", `${REPRINT_COST} spares of each color`, "Ready to reprint")}${row("labFill", "Fill the whole book", `All ${LABELS.length} labels, for real`)}</div></div>`;
 }
 
@@ -154,7 +155,7 @@ export function labActions(print: () => void, otherBook: (load: () => void) => v
       if (lab.test === undefined) useTest(true);
       set(false); $("lab").classList.add("on");
     },
-    labBack: () => { if (tried) { tried = null; draw(false); } else $("lab").classList.remove("on"); },
+    labBack: () => { if (tried) { tried = null; draw(false); } else { $("lab").classList.remove("on"); enterIntro(); } },
     labTab: b => { lab.tab = b.dataset.t as Tab; set(false); },
     labBook: () => { useTest(!lab.test); set(); },
     // pack
@@ -191,6 +192,7 @@ export function labActions(print: () => void, otherBook: (load: () => void) => v
     labSpares: () => { giveSpares(); draw(); toast("Done. Open the Reprint tab to use them."); },
     labFill: () => { fillBook(); draw(); toast(`All ${LABELS.length} labels are in the test book.`); },
     labEmpty: () => { const n = S.name; otherBook(() => newGame(n)); draw(); toast("The test book is empty again."); },
+    labFirst: () => { otherBook(() => newGame()); enterIntro(); },
     labDay: () => { const full = S.waiting >= MAX_WAITING; skipDay(); clearRun(); draw(); toast(full ? `A day went by. ${MAX_WAITING} batches are the most that can wait.` : S.streak === STREAK_DAYS ? `${STREAK_DAYS} days in a row. You have a free batch too.` : "A day went by. You have a new batch."); },
   };
 }

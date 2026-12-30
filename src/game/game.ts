@@ -17,13 +17,20 @@ export function today(d = new Date()) { return Math.floor(Date.UTC(d.getFullYear
 
 export const rand20 = () => Math.floor(Math.random() * (1 << 20));
 
-export function newGame(name = "") {
+/** intro = begin with the first open: the first batch is on the printer already */
+export function newGame(name = "", intro = !name) {
   const t = today();
   S = {
     v: SAVE_V, name, pid: rand20(), start: t, lastDay: t, waiting: START_BATCHES, streak: 1, batch: null, have: {},
-    offer: null, pending: null, closing: null, last: null, used: [], swaps: 0, done: [],
+    offer: null, pending: null, closing: null, last: null, used: [], swaps: 0, done: [], starter: START_BATCHES,
   };
+  if (intro) startIntro();
   hooks.changed();
+}
+
+function startIntro() {
+  S.intro = true;
+  if (!S.batch && S.waiting) { S.waiting--; S.batch = nextBatch(); }
 }
 
 export function loadState(saved: unknown): boolean {
@@ -35,7 +42,10 @@ export function loadState(saved: unknown): boolean {
   delete old.finished;
   // a book from before the streak: its last day was the first in a row
   g.streak ??= 1;
-  S = g; syncFinds(); newDay(); hooks.changed();
+  S = g; syncFinds(); newDay();
+  // opened before, but never started
+  if (!S.name) startIntro();
+  hooks.changed();
   return true;
 }
 
@@ -195,6 +205,25 @@ function rollBatch(luck = daily) {
   S.dry = labels.some(c => def(c).r === LEGENDARY) ? 0 : (S.dry ?? 0) + 1;
   return { labels, out: 0, isNew: [] };
 }
+/** the next batch in the queue */
+function nextBatch() {
+  const b = rollBatch();
+  if (S.starter && !--S.starter) ensureSpare(b.labels);
+  return b;
+}
+/** a new player has something to swap after the starting batches: if there would be no spare yet, one
+ *  label becomes one they have, or the same as another in the batch. it keeps its colour, so the odds
+ *  stay the same, and a special one is never taken. the lowest colour goes first */
+function ensureSpare(labels: Copy[]) {
+  const ids = labels.map(c => c.id);
+  if (spareCount() || ids.some((id, k) => held(id) || ids.indexOf(id) !== k)) return;
+  const order = [...labels].sort((a, b) => def(a).r - def(b).r);
+  for (const c of order) {
+    if (isSpecial(c.v)) continue;
+    const same = [...LABELS.filter(l => held(l.id)).map(l => l.id), ...ids].filter(id => id !== c.id && labelOf(id)!.r === def(c).r);
+    if (same.length) { c.id = same[Math.floor(Math.random() * same.length)]; return; }
+  }
+}
 /** the free batch: the normal odds without the best colours. it leaves the bad luck count alone */
 const freeBatch = () => toBatch(rollRarities(ODDS.map((o, r) => r > FREE_BEST ? 0 : o)));
 /** the show pack: one legendary, always last and never special. it leaves the bad luck count alone */
@@ -224,7 +253,7 @@ export function print(): Copy | null {
   if (!printing()) {
     if (S.waiting < 1) return null;
     S.waiting--;
-    if (S.free) { S.free--; S.batch = freeBatch(); } else S.batch = rollBatch();
+    if (S.free) { S.free--; S.batch = freeBatch(); } else S.batch = nextBatch();
     takeFree();
   }
   const b = S.batch!, c = b.labels[b.out];

@@ -293,3 +293,25 @@ describe("three days in a row", () => {
     loadState(old); expect(S.streak).toBe(2); countStreak(true); expect(S.free).toBe(1);
   });
 });
+
+describe("the first open", () => {
+  it("has the first batch on the printer, and the other two waiting", () => {
+    newGame(); expect(S.intro).toBe(true); expect(S.waiting).toBe(START_BATCHES - 1); expect(S.batch!.out).toBe(0);
+    print(); const again = JSON.parse(JSON.stringify(S)); loadState(again);
+    expect(S.intro).toBe(true); expect(S.waiting).toBe(START_BATCHES - 1); expect(S.batch!.out).toBe(1);
+  });
+  it("is only for a book without a name, or a new start", () => {
+    expect(S.intro).toBeUndefined(); expect(S.waiting).toBe(START_BATCHES);
+    newGame("Vlad", true); expect(S.intro).toBe(true);
+    newGame("Vlad"); const old = JSON.parse(JSON.stringify(S)); delete old.starter; loadState(old); expect(S.intro).toBeUndefined();
+  });
+  it("the starting batches always give a spare, and keep their colours", () => {
+    let common = 0, all = 0;
+    for (let k = 0; k < 3000; k++) {
+      newGame(k % 2 ? "" : "Vlad");
+      for (let n = 0; n < START_BATCHES * BATCH_SIZE; n++) { if (def(print()!).r === 0) common++; all++; }
+      expect(S.waiting).toBe(0); expect(S.starter).toBe(0); expect(spareCount()).toBeGreaterThan(0);
+    }
+    expect(common / all).toBeGreaterThan(.52); expect(common / all).toBeLessThan(.61);
+  });
+});

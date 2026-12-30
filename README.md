@@ -6,7 +6,9 @@ with the labels you print for the produce cooler. In the app it is just called *
 - **Print.** One free batch of 5 labels a day, a random mix of all collections. Each label
   rolls on its own (60% Common, 25% Uncommon, 12% Rare, 2.5% Epic, 0.5% Legendary), so the best one can
   come out in any place. A batch is never all commons, and after 69 batches in a row without a legendary
-  the next one has one. A new book starts with 3 batches, and
+  the next one has one. A new book starts with 3 batches: the last of them makes sure there is at least one spare to
+  swap. The first open shows only the printer. After the first batch the player gives a name, the book opens and the
+  menu and the tabs are there. A batch comes every day, and
   batches that are not printed wait, up to 5. Everything printed since the app was opened stays on screen as small labels, a row
   for each batch. Opening the game 3 days in a row gives a free batch on top: the same odds without Epic and
   Legendary, and it leaves the bad luck count alone. Then the count starts again, and also after a missed day.
