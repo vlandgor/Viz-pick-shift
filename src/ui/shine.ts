@@ -3,7 +3,8 @@
 // from -1 to 1: 0,0 is flat. The style sheet turns them into the lean, the glint, the shadow and
 // the gold. Only the hologram needs a drawing: a small canvas, one pixel for each foil square.
 
-const W = 42, H = 20;
+import { SCENE_H as H, SCENE_W as W, sceneOf } from "../render/scenes";
+
 /** a fixed random number for each foil square */
 const NOISE = Array.from({ length: W * H }, (_, i) => {
   const h = Math.imul(i + 1, 0x9e3779b1); const k = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
@@ -15,17 +16,17 @@ const channel = (h: number, s: number, l: number, n: number) => {
   return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
 };
 
-/** the foil is a strong gold. the rainbow only shows, soft, where the light
- *  falls on it. every square leans a little differently, so the edge of the light is not smooth */
+/** the foil has the colours of the label's own scene, or is a strong gold without one. the rainbow
+ *  only shows, soft, where the light falls on it. every square leans a little differently, so the edge of the light is not smooth */
 const TINT = [236, 152, 10];
 function paint(c: HTMLCanvasElement, u: number, v: number) {
   const x = c.getContext("2d"); if (!x) return;
-  const im = x.createImageData(W, H), px = im.data;
+  const im = x.createImageData(W, H), px = im.data, scene = sceneOf(+c.dataset.l!);
   for (let j = 0, i = 0; j < H; j++) for (let a = 0; a < W; a++, i++) {
     const n = NOISE[i] - .5, d = (a + j * .8) / W;
     const raw = d * .9 - u * .4 - v * .25 + n * .06, h = raw - Math.floor(raw);
     const light = .124 + .62 * Math.exp(-(((d - .69 - u * .6 + v * .3 + n * .1) / .3) ** 2));
-    for (let k = 0; k < 3; k++) px[i * 4 + k] = TINT[k] * (1 - light) + 255 * channel(h, .8, .7, k * 8 % 12) * light + n * 7;
+    for (let k = 0; k < 3; k++) px[i * 4 + k] = (scene ? scene[i * 3 + k] : TINT[k]) * (1 - light) + 255 * channel(h, .8, .7, k * 8 % 12) * light + n * 7;
     px[i * 4 + 3] = 255;
   }
   x.putImageData(im, 0, 0);

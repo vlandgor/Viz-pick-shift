@@ -13,16 +13,17 @@ const svg = (inner: string) => `<svg viewBox="0 0 ${WIDE} 10" shape-rendering="c
 
 /** how light a colour is, 0 to 255 */
 const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11; };
-/** the ink for every letter of a picture. "w" is a highlight: there the area shows through, or a dark
- *  gold on a hologram */
+/** the ink for every letter of a picture. "w" is a highlight: there the area shows
+ *  through. a Legendary keeps its own colours, except on a negative */
 function inks(l: LabelDef, neg: boolean): Record<string, string> {
+  if (l.r === 4 && !neg) return PALETTE;
   const n: Record<string, number> = {}, k = l.r - 2;
   for (const ch of l.art!.join("")) if (PALETTE[ch] && ch !== "w") n[ch] = (n[ch] ?? 0) + 1;
   const mostlyWhite = (n.i ?? 0) > Object.values(n).reduce((a, b) => a + b, 0) / 4;
   const [dark, main, pale, white] = (neg ? COLOURS : mostlyWhite ? WHITES_PALE : WHITES)[k];
   // the most used colour, but not a white or a light grey
   const top = Object.keys(n).filter(ch => !"ih".includes(ch)).sort((a, b) => n[b] - n[a])[0];
-  const ink: Record<string, string> = l.r === 4 && !neg ? { w: "#b96c00" } : {};
+  const ink: Record<string, string> = {};
   for (const ch in n) {
     const at = light(PALETTE[ch]);
     ink[ch] = ch === top ? main : at > 225 ? white : at < light(PALETTE[top]) - 12 ? dark : pale;
@@ -36,15 +37,18 @@ function picture(l: LabelDef, ghost: boolean, v = 0, one = "") {
   const neg = v === NEGATIVE, ink = inks(l, neg), area = ghost ? "#eef1f5" : one ? "" : neg ? "#ffffff" : l.r === 2 ? RAR[l.r].c : "";
   const rows = l.art!, h = rows.length, w = Math.max(...rows.map(r => r.length));
   const ox = .75 + Math.floor((19 - w) / 2), oy = 1 + Math.floor((8 - h) / 2);
-  let px = "", holes = "";
+  const own = l.r === 4 && !ghost && !one && !neg, E = .32;
+  let px = "", holes = "", edge = "";
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
     const c = ghost ? ch === "w" ? "" : "#c3ccd8" : ch === "w" && one ? "" : one || ink[ch];
     if (!PALETTE[ch] || !c) return;
     px += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${c}"/>`; holes += `M${ox + x} ${oy + y}v1h1v-1z`;
+    if (own) edge += `M${(ox + x - E).toFixed(2)} ${(oy + y - E).toFixed(2)}h${1 + 2 * E}v${1 + 2 * E}h-${1 + 2 * E}z`;
   }));
   // a negative Legendary: white with holes, and the hologram shows through them
   if (neg && l.r === 4) return svg(`<path fill="${area}" d="M-2-2h${WIDE + 4}v14h-${WIDE + 4}z${holes}"/>${px}`);
-  return svg((area ? `<rect width="${WIDE}" height="10" fill="${area}"/>` : "") + px);
+  // a thin white edge keeps a Legendary apart from its scene
+  return svg((area ? `<rect width="${WIDE}" height="10" fill="${area}"/>` : "") + (edge ? `<path fill="#fff" d="${edge}"/>` : "") + px);
 }
 /** the picture on the cover of a set, cropped to its squares */
 export function coverHTML(set: number) {
@@ -89,8 +93,9 @@ const code = (l: LabelDef, ghost = false, v = 0) => l.art ? picture(l, ghost, v)
 /** the second print of a double one, in another ink */
 const again = (l: LabelDef) => `<div class="two">${l.art ? picture(l, false, 0, "#f0469a") : blocks(l, false, 0, l.r ? "#d6336c" : "#e8590c")}</div>`;
 
-/** what a picture is printed on: a blue area for Rare (in the picture), solid purple for Epic, a gold hologram for Legendary. ui/shine.ts paints the canvas */
-const paper = (l: LabelDef) => l.r < 4 ? "" : `<canvas class="foil"></canvas>`;
+/** what a picture is printed on: a blue area for Rare (in the picture), solid purple for Epic, a hologram with its own scene for each
+ *  Legendary (render/scenes.ts). ui/shine.ts paints the canvas */
+const paper = (l: LabelDef) => l.r < 4 ? "" : `<canvas class="foil" data-l="${l.id}"></canvas>`;
 
 /** the print itself, inside a box that crops it. the faded and crooked ones are a
  *  class on the box */

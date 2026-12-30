@@ -34,9 +34,10 @@ screens are plain HTML and CSS, redrawn from the game state after every change.
 ## Shine and tilt
 
 Every label is laid out like a printed one: name and date, label ID, a code or picture with a barcode on its
-side, collection and number. Common and Uncommon have a two-block code, Rare and better one white picture on
-the color of the label: plain blue for Rare, glossy purple for Epic, a gold hologram in a gold frame for
-Legendary. The date is the day you got the label (`days` in the save). A label from before that was saved has
+side, collection and number. Common and Uncommon have a two-block code, Rare and better one picture: white on
+plain blue for Rare, white on glossy purple for Epic. A Legendary is in full color in a gold frame, in front of
+its own scene, such as the sea at sunset for the Whale, and the hologram shines over that scene. The scenes
+are in `src/render/scenes.ts`; a new Legendary needs one there, by its `id`. The date is the day you got the label (`days` in the save). A label from before that was saved has
 no date until another copy comes. The label ID and the barcode are made up from the label's `id`.
 
 In the
