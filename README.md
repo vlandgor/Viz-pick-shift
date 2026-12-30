@@ -37,7 +37,7 @@ Every label has its name and rarity on top, a code or picture, and its collectio
 plain blue for Rare, white on glossy purple for Epic. A Legendary is in full color in a gold frame, in front of
 its own scene, such as the sea at sunset for the Whale, and the hologram shines over that scene. The scenes
 are in `src/render/scenes.ts`; a new Legendary needs one there, by its `id`. The date is the day you got the label (`days` in the save). A label from before that was saved has
-no date until another copy comes.
+the first day of the book instead, and one that only *Unlock everything* shows has today.
 
 In the
 big reveal (blue and gold for a Legendary, purple for an Epic), and when a label is opened from the book, it leans up to 12 degrees towards a finger

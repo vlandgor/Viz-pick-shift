@@ -42,11 +42,14 @@ it("every Legendary has a scene of its own, and no other label has one", () => {
   expect(seen.size).toBe(LABELS.filter(l => l.r === 4).length);
 });
 
-it("the date is the day you got the label, and an older label has none until another copy comes", () => {
+it("the date is the day you got the label, and there is always one", () => {
   const c = { id: 8, v: 0 }, day = Math.floor(Date.UTC(2026, 11, 5) / 864e5);
   expect(labelHTML(c, "", day)).toContain("<time>12/05/26</time>");
-  S.have[8] = [1]; expect(labelHTML(c)).toContain("<time></time>");
+  // not in the book: only shown by "unlock everything"
+  expect(dayOf(c)).toBe(today());
   addCopy(c); expect(dayOf(c)).toBe(today()); S.days![8] = day; addCopy(c); expect(dayOf(c)).toBe(day);
+  // from before days were saved: the first day of the book, also after another copy
+  S.start = day - 3; S.have[22] = [1]; expect(dayOf({ id: 22, v: 0 })).toBe(day - 3); addCopy({ id: 22, v: 0 }); expect(dayOf({ id: 22, v: 0 })).toBe(day - 3);
   addCopy({ id: 8, v: 4 }); expect(dayOf({ id: 8, v: 4 })).toBe(today()); expect(dayOf(c)).toBe(day);
 });
 
