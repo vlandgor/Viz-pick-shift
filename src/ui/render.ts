@@ -1,6 +1,6 @@
 // Draws the open tab from the game state. Cheap enough to run after every change.
 import qrcode from "qrcode-generator";
-import { BATCH_SIZE, LABELS, RAR, SETS, TWIN, isSpecial } from "../config/data";
+import { BATCH_SIZE, LABELS, RAR, SETS, STREAK_DAYS, TWIN, isSpecial } from "../config/data";
 import type { Batch, Copy, Deal } from "../core/types";
 import { $, esc, plural } from "../core/util";
 import { S, bookCopy, count, countOf, dayNo, nextBatchIn, def, held, labelOf, labelsOf, owned, printing, setOf, spareCount, spareOf, spares } from "../game/game";
@@ -33,6 +33,17 @@ function homeSets(): number[] {
   return all.sort((a, b) => part(b) - part(a) || a - b).slice(0, HOME_SETS);
 }
 
+/** a little stack of labels: the free batch */
+const STACK = `<svg class="pk" viewBox="0 0 40 40" aria-hidden="true"><g stroke="#2e2f32" stroke-width="1.4" stroke-linejoin="round"><rect x="9" y="5" width="27" height="20" rx="3" fill="#ffc220"/><rect x="6.500" y="9" width="27" height="20" rx="3" fill="#ffe08a"/><rect x="4" y="13" width="27" height="21" rx="3" fill="#fff"/></g><path d="M7.500 17h11v2.500h-11z" fill="#2e2f32"/><path d="M7.500 22h9v9h-9zM18.500 22h9v9h-9z" fill="#0053e2"/><path d="M9.500 24h2v2h-2zM12.500 27h2v2h-2zM20.500 26h2v3h-2zM24 24h2v2h-2z" fill="#fff"/></svg>`;
+/** the days in a row, under the print button. yellow on the day of the free batch, and while one
+ *  has no room */
+function streakLine() {
+  const n = S.streak ?? 1, left = STREAK_DAYS - n, row = left ? `${n} of ${STREAK_DAYS} days in a row` : `${STREAK_DAYS} days in a row`;
+  const [t, small] = S.owed ? ["Your free batch is waiting", "Print one to make room"]
+    : [left ? `Free batch ${left === 1 ? "tomorrow" : `in ${left} days`}` : "You got a free batch", row];
+  return `<div class="streak ${S.owed || !left ? "win" : ""}">${STACK}<span><b>${t}</b>${small}</span><div class="seg" role="img" aria-label="${row}">${Array.from({ length: STREAK_DAYS }, (_, k) => `<i class="${k < n ? "y" : ""}"></i>`).join("")}</div></div>`;
+}
+
 function home() {
   const d = new Date(), w = S.waiting, mid = printing(), sp = spareCount();
   const date = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -41,7 +52,7 @@ function home() {
     : ["All printed", "Next batch at midnight.", ""];
   return `<h1>Hello, ${esc(S.name || "there")}</h1><div class="yl"></div>
  <div class="dt"><span>Today is <b>${date}</b></span><span>Day ${dayNo()}</span></div>
- <div class="cd hero">${PRINTER}<small>${!mid && w > 1 ? "Your batches" : "Today's batch"}</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}</div>
+ <div class="cd hero">${PRINTER}<small>${!mid && w > 1 ? "Your batches" : "Today's batch"}</small><h2>${h}</h2><p>${p}</p>${b ? `<button class="pri" data-do="printFirst">${b}</button>` : ""}${streakLine()}</div>
  <div class="cd bk"><div class="rw"><small>Your book</small><b>${owned()} of ${LABELS.length} labels</b></div>
  <div class="tiles">${homeSets().map(k => `<button data-do="openBook" data-s="${k}">${coverHTML(k)}<span><span class="rw"><b>${SETS[k].short}</b><em>${tally(k)}</em></span>${bar(k)}</span></button>`).join("")}</div>
  ${SETS.length > HOME_SETS ? `<button class="all" data-tab="book">All ${SETS.length} collections</button>` : ""}

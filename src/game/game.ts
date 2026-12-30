@@ -2,7 +2,7 @@
 // The rules. Every day you get one batch of labels to print. New labels go into your book,
 // the rest are spares to swap with coworkers (swap.ts). No DOM here.
 // ---------------------------------------------------------------------------
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS, START_BATCHES, TWIN, isSpecial } from "../config/data";
+import { BATCH_SIZE, FREE_BEST, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, SETS, START_BATCHES, STREAK_DAYS, TWIN, isSpecial } from "../config/data";
 import type { Copy, Find, GameState, LabelDef } from "../core/types";
 
 /** save format version: a save with another version is thrown away */
@@ -20,7 +20,7 @@ export const rand20 = () => Math.floor(Math.random() * (1 << 20));
 export function newGame(name = "") {
   const t = today();
   S = {
-    v: SAVE_V, name, pid: rand20(), start: t, lastDay: t, waiting: START_BATCHES, batch: null, have: {},
+    v: SAVE_V, name, pid: rand20(), start: t, lastDay: t, waiting: START_BATCHES, streak: 1, batch: null, have: {},
     offer: null, pending: null, closing: null, last: null, used: [], swaps: 0, done: [],
   };
   hooks.changed();
@@ -33,18 +33,30 @@ export function loadState(saved: unknown): boolean {
   const old = g as GameState & { finished?: boolean };
   g.done ??= old.finished ? [30] : [];
   delete old.finished;
+  // a book from before the streak: its last day was the first in a row
+  g.streak ??= 1;
   S = g; syncFinds(); newDay(); hooks.changed();
   return true;
 }
 
 /** more batches to print, up to the limit. a book that already has more keeps them */
 export function addWaiting(n: number) { S.waiting = Math.max(S.waiting, Math.min(MAX_WAITING, S.waiting + n)); }
+/** one more day in a row, or the first one again after a missed day. the last one gives a free batch.
+ *  with no room for it, it waits for the next print. only one can wait like that */
+export function countStreak(inRow: boolean) {
+  S.streak = inRow ? (S.streak ?? 1) % STREAK_DAYS + 1 : 1;
+  if (S.streak === STREAK_DAYS) { S.owed = true; takeFree(); }
+}
+function takeFree() {
+  if (!S.owed || S.waiting >= MAX_WAITING) return;
+  S.owed = false; S.waiting++; S.free = (S.free ?? 0) + 1;
+}
 /** hand out the batches of the days since the last visit. true if there is a new one.
  *  a clock set back gives nothing */
 export function newDay(t = today()): boolean {
   if (t <= S.lastDay) return false;
   const before = S.waiting;
-  addWaiting(t - S.lastDay); S.lastDay = t;
+  addWaiting(t - S.lastDay); countStreak(t === S.lastDay + 1); S.lastDay = t;
   return S.waiting > before;
 }
 /** minutes until the next free batch, at the player's midnight. 1 at the least */
@@ -177,6 +189,8 @@ function rollBatch(luck = daily) {
   S.dry = labels.some(c => def(c).r === LEGENDARY) ? 0 : (S.dry ?? 0) + 1;
   return { labels, out: 0, isNew: [] };
 }
+/** the free batch: the normal odds without the best colours. it leaves the bad luck count alone */
+const freeBatch = () => toBatch(rollRarities(ODDS.map((o, r) => r > FREE_BEST ? 0 : o)));
 /** the show pack: one legendary, always last and never special. it leaves the bad luck count alone */
 function showBatch() {
   const rs = rollRarities().map(r => Math.min(r, LEGENDARY - 1)); rs[BATCH_SIZE - 1] = LEGENDARY;
@@ -203,7 +217,9 @@ export function extraBatch(pack: Pack = "regular", luck = daily): boolean {
 export function print(): Copy | null {
   if (!printing()) {
     if (S.waiting < 1) return null;
-    S.waiting--; S.batch = rollBatch();
+    S.waiting--;
+    if (S.free) { S.free--; S.batch = freeBatch(); } else S.batch = rollBatch();
+    takeFree();
   }
   const b = S.batch!, c = b.labels[b.out];
   b.isNew.push(addCopy(c)); b.out++;

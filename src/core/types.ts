@@ -29,6 +29,12 @@ export interface GameState {
   lastDay: number;
   /** batches waiting to be printed */
   waiting: number;
+  /** days in a row the game was opened, 1 to STREAK_DAYS. the last one gives a free batch */
+  streak?: number;
+  /** how many of the waiting batches are free ones. they are printed first */
+  free?: number;
+  /** a free batch that had no room among the waiting ones. it comes when one is printed */
+  owed?: boolean;
   /** the batch being printed, or the last one printed */
   batch: Batch | null;
   /** batches in a row without a legendary (empty = none yet). swaps and reprints don't count */

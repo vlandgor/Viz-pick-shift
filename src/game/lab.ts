@@ -2,7 +2,7 @@
 // packs, and ready situations for the test book. No DOM here.
 import { BATCH_SIZE, LABELS, PRINTS, RAR, REPRINT_COST, SETS, isSpecial } from "../config/data";
 import type { Copy } from "../core/types";
-import { type Luck, S, addCopy, addWaiting, def, held, hooks, labelOf, labelsOf, rollLabels, rollOf, rollRarity, spareOf } from "./game";
+import { type Luck, S, addCopy, addWaiting, countStreak, def, held, hooks, labelOf, labelsOf, rollLabels, rollOf, rollRarity, spareOf } from "./game";
 
 /** one place in a pack you choose. id 0 = a random label of rarity r, r -1 = of any rarity */
 export interface Slot { r: number; id: number; v: number }
@@ -30,8 +30,8 @@ export function tryPacks(luck: Luck, packs = 1000): Tried {
 
 // ---- situations: they change the open book, so the lab only offers them for the test book ----
 
-/** as if a day went by. the real clock and the next midnight stay as they are */
-export function skipDay() { S.start--; addWaiting(1); hooks.changed(); }
+/** as if a day went by, one more in a row. the real clock and the next midnight stay as they are */
+export function skipDay() { S.start--; addWaiting(1); countStreak(true); hooks.changed(); }
 
 /** every label of a set but one, so the next one finishes it. returns the missing one */
 export function almostFinish(set: number): number {

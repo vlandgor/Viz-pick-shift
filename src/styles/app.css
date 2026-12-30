@@ -47,6 +47,8 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .cd{border-radius:8px;box-shadow:0 0 2px #0002,0 2px 6px #0000002e;padding:16px;margin-bottom:16px;position:relative;overflow:hidden;background:#fff}
 .cd p{color:#46474a}.art{position:absolute;right:0;top:0;width:150px}
 .hero h2,.hero p{max-width:calc(100% - 128px)}.hero h2{margin:4px 0}.hero button{margin-top:24px;position:relative}
+.streak{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);margin:16px -16px -16px;padding:12px 16px;position:relative;background:#fff}.streak span{flex:1;font-size:14px;line-height:18px}.streak b{display:block;font-size:16px;line-height:20px}.streak.win{background:#fff6da;border-color:#f6e2a4}
+.pk{flex:none;width:36px;height:36px}.seg{flex:none;display:flex;gap:4px}.seg i{width:22px;height:8px;border-radius:99px;background:#e6eaf0}.seg .y{background:var(--yellow)}
 .pill,.tg{background:var(--green-bg);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}.pill.none{background:#f0f1f4;color:var(--soft)}.pill.gold{background:#fff1c9;font-weight:700}
 .pb{height:8px;border-radius:99px;background:#e6eaf0;margin-top:12px;overflow:hidden}.pb i{display:block;height:100%;background:var(--yellow);border-radius:99px;transition:width .5s}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.tiles button{min-height:56px;border:1px solid var(--line);border-radius:8px;padding:8px;gap:8px;font-weight:400;font-size:14px;text-align:left}.tiles .cover{flex:none;width:36px;height:36px;border-radius:4px;padding:4px}.tiles .cover+span{flex:1}.tiles .pb{height:4px;margin-top:4px}.tiles em{font-style:normal;font-size:12px;color:var(--soft)}.bk .all{min-height:40px;margin-bottom:12px;font-size:14px}
@@ -222,4 +224,4 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .dl{display:flex;gap:12px;align-items:center}.dl .dh{flex:1;flex-direction:column;align-items:flex-start;margin:0}.dl .lab.md{width:132px;margin:0}.dl .lf{display:none}
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}
 /* narrow phones: the names on Home need the room of the pictures */
-@media(max-width:350px){.tiles .cover{display:none}}
+@media(max-width:350px){.tiles .cover{display:none}.seg i{width:12px}.streak{gap:8px}}

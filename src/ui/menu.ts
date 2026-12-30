@@ -1,6 +1,6 @@
 // The menu (☰): it slides in from the left over the open tab. Your profile is on top, and Settings
 // and How to play open as pages inside it.
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, REPRINT_COST } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, RAR, FREE_BEST, REPRINT_COST, STREAK_DAYS } from "../config/data";
 import { $, esc } from "../core/util";
 import { BUILD, IS_DEV, devOptions } from "../platform/dev";
 import { inIosBrowser } from "../platform/ios";
@@ -49,6 +49,7 @@ const odds = () => `<div class="cd"><small>The chance for each label</small>${RA
  <li>After ${LEGENDARY_AFTER} batches in a row without a Legendary, the next one has one. Yours so far: ${S.dry ?? 0}.</li>
  <li>Every batch is a random mix of all collections.</li>
  <li>You get one batch a day. The ones you don't print wait for you, up to ${MAX_WAITING}.</li>
+ <li>Open the game ${STREAK_DAYS} days in a row and you get a free batch. Its best color is ${RAR[FREE_BEST].n}. Then the count starts again. It also does when you miss a day.</li>
  <li>A reprint takes ${REPRINT_COST} spares of one color.</li>
  <li>Mixed spares give a random label from any collection. If they're all the same label, you choose the new one from its collection, except for a legendary.</li>
  <li>A swap is one for one, any color for any color.</li></ul></div>`;

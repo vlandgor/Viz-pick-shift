@@ -22,6 +22,10 @@ export const LEGENDARY_AFTER = 69;
 export const START_BATCHES = 3;
 /** batches that are not printed wait, up to this many */
 export const MAX_WAITING = 5;
+/** open the game this many days in a row and you get a free batch. then the count starts again */
+export const STREAK_DAYS = 3;
+/** the best colour in a free batch (index into RAR), so the big labels stay special */
+export const FREE_BEST = 2;
 
 /** special prints: a label where the printer went wrong. the game keeps them a secret: it never
  *  names the kind, the odds or how many there are. every label rolls on its own, and nothing is
