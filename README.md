@@ -117,8 +117,6 @@ The camera only works on `localhost` or over https.
 - **Viz Pick Web**, the one players use: <https://vlandgor.github.io/Viz-pick-shift/web/>, built from the
   `web` branch. Its README has the details.
 
-There was also an Android app called just *Viz Pick* (1.0.0 and 1.0.1). It was retired on 2026-12-27.
-
 ## Dev options
 
 They are in the menu (☰), under Settings. In a build without the dev channel, like `npm run dev`, they are hidden: tap the version line at the
