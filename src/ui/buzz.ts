@@ -9,7 +9,7 @@ export function setBuzz(v: boolean) {
   on = v;
   try { localStorage.setItem(KEY, v ? "on" : "off"); } catch (e) { /* private mode */ }
 }
-/** label = one is out of the printer. great = the big screen: a rare label, a swap, a full set */
-export function buzz(what: "label" | "great") {
-  if (on && canBuzz()) navigator.vibrate(what === "label" ? 12 : [14, 70, 22]);
+/** label = one is out of the printer. bump = the printer stops, or a stamp comes down. great = the big screen: a rare label, a swap, a full set */
+export function buzz(what: "label" | "bump" | "great") {
+  if (on && canBuzz()) navigator.vibrate(what === "label" ? 12 : what === "bump" ? 20 : [14, 70, 22]);
 }

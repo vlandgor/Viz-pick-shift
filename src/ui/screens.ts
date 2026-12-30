@@ -9,6 +9,7 @@ import { backBtn, bookPage, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
 import { stopScan } from "./scan";
 import { shine } from "./shine";
+import { stopStrip, stripMoves } from "./strip";
 import { sfx } from "./sound";
 import { buzz } from "./buzz";
 import { menuBack } from "./menu";
@@ -19,7 +20,7 @@ export let tab: Tab = "home";
 
 export function show(t: Tab) {
   if (S.intro) t = "print";
-  closeOver(); closeSpecials(); $("lab").classList.remove("on"); tab = t;
+  stopStrip(); closeOver(); closeSpecials(); $("lab").classList.remove("on"); tab = t;
   TABS.forEach(id => $(id).classList.toggle("on", id === t));
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
     if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -40,7 +41,7 @@ export function closeOver() {
   if (isOn("reveal")) { $("reveal").classList.remove("on"); const f = afterReveal; afterReveal = null; f?.(); }
 }
 /** a reload now would interrupt something */
-export const busy = () => ["menu", "sheet", "reveal", "scan", "specials", "lab"].some(isOn);
+export const busy = () => ["menu", "sheet", "reveal", "scan", "specials", "lab"].some(isOn) || stripMoves();
 /** the Android back button. false = nothing left to close, so leave the app */
 export function back(): boolean {
   if (locked) return false;
@@ -173,12 +174,12 @@ export function stick(to: string) {
   a.onfinish = a.oncancel = () => fly.remove();
 }
 /** a full set: its picture labels, the best first */
-export function showFinished(set: number) {
+export function showFinished(set: number, then?: () => void) {
   const best = labelsOf(set).filter(l => l.art).sort((a, b) => b.r - a.r);
   $("reveal").innerHTML = `<p>All ${labelsOf(set).length} labels</p><h1>Set finished!</h1><div class="new">${SETS[set].n}</div>
  <div class="best">${best.map(l => miniHTML(l, bookCopy(l.id), 0, `tabindex="-1"`, l.r === 4 ? "top" : "")).join("")}</div>
  <p class="odd">Day ${dayNo()}, ${plural(S.swaps, "swap")}. Your spares can still help a coworker finish.</p><i class="grow"></i><button data-do="close">Nice</button>`;
-  $("reveal").className = "full t4 fin"; $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = null;
+  $("reveal").className = "full t4 fin"; $("reveal").setAttribute("aria-label", "Set finished"); afterReveal = then ?? null;
   $("reveal").classList.add("on"); shine($("reveal")); sfx.rare(4); buzz("great");
 }
 
