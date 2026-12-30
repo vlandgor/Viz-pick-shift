@@ -56,6 +56,9 @@ it("the date is the day you got the label, and there is always one", () => {
 it("a twin has the same block on both sides and a small tag, not the stamp of a special label", () => {
   const l = LABELS.find(l => l.id === 8)!, twin = labelHTML({ id: 8, v: TWIN }), sides = [...twin.matchAll(/<path fill="#fff" d="([^"]+)"/g)].map(m => m[1]);
   expect(sides.length).toBe(2); expect(sides[0]).toBe(sides[1]); expect(twin).toContain(">Twin<"); expect(twin).not.toContain("Special");
+  // the marks lie on top: the text of the label stays the same
+  const text = (v: number) => labelHTML({ id: 8, v }).match(/<div class="lf">.*?<\/div>/)![0];
+  for (const v of [TWIN, 4, 5]) { expect(text(v)).toBe(text(0)); expect(labelHTML({ id: 8, v })).toContain('class="mark"'); }
   const mini = miniHTML(l, { id: 8, v: TWIN }, 1, ""); expect(mini).toContain(">Twin<"); expect(mini).not.toContain("★");
   expect(labelHTML({ id: 8, v: 0 }) + miniHTML(l, { id: 8, v: 0 }, 1, "")).not.toContain("Twin");
 });

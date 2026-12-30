@@ -94,11 +94,15 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .tilt .lab.r4::after{border-radius:0}
 .sheet .tilt{padding:8px 8px 24px}.sheet .tilt .lab{box-shadow:0 14px 30px #00103c3d,0 2px 5px #00103c24}
 
-/* special prints. all of them get the same stamp */
-.stp{display:inline-block;text-transform:uppercase;font:700 15px/1 "Roboto Condensed",sans-serif;letter-spacing:.07em;color:#d0191b;background:#fff;border:2.500px solid;border-radius:4px;padding:3px 7px;transform:rotate(-4deg);position:relative;z-index:3}.md .stp{font-size:12px;border-width:2px;padding:2px 5px}.sm .stp{display:none}
-/* the small tag of a twin, which is an ordinary label: next to its set, or in the corner of a small one */
-.tw{display:inline-block;text-transform:uppercase;font:700 10px/1 "Roboto Condensed",sans-serif;letter-spacing:.06em;color:#46474a;background:#fff;border:1.5px solid #8a909a;border-radius:4px;padding:2px 4px}.lab .tw{font-size:.73em;padding:.2em .4em;border-width:.1em}
-.mi>.tw{position:absolute;left:-4px;top:-10px;z-index:3;margin:0;font-size:10px;padding:2px 4px;border-width:1.2px}
+/* special prints. all of them get the same stamp. a label keeps its marks in its own layer, so they go under the button below */
+.lab,.mi{isolation:isolate}
+.stp,.tw{display:inline-block;text-transform:uppercase;font:700 1.15em/1 "Roboto Condensed",sans-serif;letter-spacing:.07em;color:#d0191b;background:#fff;border:.15em solid;border-radius:.25em;padding:.2em .45em}
+/* the tag of a twin, which is an ordinary label */
+.tw{color:#46474a;border-color:#8a909a}
+/* on a big label both lie over the corner of the picture, a little crooked, and take no room */
+.mark{position:relative;height:0;z-index:3}.mark>*{position:absolute;right:-.35em;bottom:.5em;transform:rotate(-5deg);box-shadow:0 1px 3px #0003}.sm .mark{display:none}
+/* on a small one in the corner */
+.mi>.tw{position:absolute;left:-4px;top:-10px;z-index:3;font-size:10px;letter-spacing:.06em;padding:2px 4px;border-width:1.2px;border-radius:4px;transform:rotate(-5deg)}
 /* printed twice, the second time crooked and in another ink */
 .lab.dbl{overflow:hidden}.lab.dbl .ink{overflow:visible}.dbl .lf{position:relative;z-index:2}
 .two{position:absolute;inset:0;transform:translate(7%,16%) rotate(2.500deg);mix-blend-mode:multiply;opacity:.8;z-index:1}
@@ -107,7 +111,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 /* a bad cut: the end of the label before it, then the start of this one, in the size of a normal label */
 .lab.cut{position:relative;overflow:hidden}.size{visibility:hidden}.pt{position:absolute;left:0;right:0;overflow:hidden;background:#fff}
 .lab .pt{padding:inherit}.lab .prev{top:0;height:36%;display:flex;flex-direction:column;justify-content:flex-end}.prev>*{flex:none}.lab .own{top:36%;bottom:0;border-top:3px dashed #9aa3b0}
-.cut>.stp{position:absolute;right:12px;bottom:10px}
+.cut>.mark{position:absolute;right:1em;bottom:.8em}
 .cuts .prev{top:0;height:46%;display:flex;flex-direction:column;justify-content:flex-end}.cuts .own{top:54%;bottom:0}
 
 /* print */
@@ -148,7 +152,7 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .mt1{margin-top:12px}
 .dock{--bg:#fff;padding-top:12px;box-shadow:0 -2px 10px #0002}.dock::before{display:none}
 /* one row: too small for names, the list above has them */
-.gr.tray{grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}.tray .mi{padding:7px 3px;border-radius:6px}.tray .mi span{display:none}.tray .mi>:is(u,.tw){transform:scale(.8)}.tray .slotx{min-height:40px;border-radius:6px}
+.gr.tray{grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}.tray .mi{padding:7px 3px;border-radius:6px}.tray .mi span{display:none}.tray .mi>:is(u,.tw){scale:.8}.tray .slotx{min-height:40px;border-radius:6px}
 .slotx{border:1.5px dashed #bcc4d0;border-radius:8px;min-height:56px;background:#fafbfc}
 
 /* book */
@@ -162,7 +166,7 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 /* a name is always one line: it shrinks a little, and what still doesn't fit ends in dots */
 .mi span{display:block;font:700 12px/16px "Roboto Condensed",sans-serif;font-size:clamp(11px,100cqw/var(--w),12px);margin-top:4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi>i{position:absolute;right:-4px;top:-8px;background:var(--blue);color:#fff;font:800 12px/16px "Nunito Sans";padding:0 6px;border-radius:99px;border:1.5px solid #fff}
-.mi>u{position:absolute;left:-5px;top:-9px;z-index:3;background:#d0191b;color:#fff;font:800 11px/15px "Nunito Sans";padding:0 6px;border:1.5px solid #fff;border-radius:99px;text-decoration:none}
+.mi>u{position:absolute;left:-5px;top:-9px;z-index:3;background:#d0191b;color:#fff;font:800 11px/15px "Nunito Sans";padding:0 6px;border:1.5px solid #fff;border-radius:99px;text-decoration:none;transform:rotate(-5deg)}
 .mi.no{border:1.5px dashed #bcc4d0;box-shadow:none;background:#fafbfc;color:#6b7280}.mi>i.n{background:var(--yellow);color:var(--ink)}
 .five .mi span{font-size:11px}
 .empty{text-align:center;color:var(--soft);padding:32px 16px}
@@ -228,4 +232,4 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .dl{display:flex;gap:12px;align-items:center}.dl .dh{flex:1;flex-direction:column;align-items:flex-start;margin:0}.dl .lab.md{width:132px;margin:0}.dl .lf{display:none}
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}
 /* narrow phones: the names on Home need the room of the pictures */
-@media(max-width:350px){.xl .lf:has(.tw) i{display:none}.tiles .cover{display:none}.seg i{width:12px}.streak{gap:8px}}
+@media(max-width:350px){.tiles .cover{display:none}.seg i{width:12px}.streak{gap:8px}}

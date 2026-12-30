@@ -103,10 +103,11 @@ function ink(l: LabelDef, v = 0) {
 /** its number in its own set */
 const no = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return `No. ${String(all.indexOf(l) + 1).padStart(2, "0")} / ${all.length}`; };
 export const copyName = (c: Copy) => def(c).n + (isSpecial(c.v) ? " (special)" : c.v === TWIN ? " (twin)" : "");
-/** all special labels get the same stamp: the player finds out what is different */
-const STAMP = `<span class="stp">Special</span>`;
 /** the small tag of a twin */
 const TAG = `<em class="tw">Twin</em>`;
+/** the mark on a big label. it lies over the corner of the picture and takes no room. all special labels get the same
+ *  stamp: the player finds out what is different */
+const mark = (v: number) => isSpecial(v) ? `<div class="mark"><span class="stp">Special</span></div>` : v === TWIN ? `<div class="mark">${TAG}</div>` : "";
 /** a class for the look of a special label */
 const look = (v: number) => v === CUT ? "cut" : v === DOUBLE ? "dbl" : v === NEGATIVE ? "neg" : "";
 /** a bad cut shows the end of the label before this one in its set */
@@ -119,11 +120,11 @@ const date = (day: number) => day ? new Date(day * 864e5).toLocaleDateString("en
  *  a deal, "sm" on offer. day = the day on it, the one you got it if left out */
 export function labelHTML(c: Copy, size = "", day = dayOf(c)) {
   const l = def(c), top = `<div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>`;
-  const end = (x: LabelDef, stamp = false) => `<div class="lf"><span>${stamp ? STAMP : SETS[setOf(x.id)].n + (c.v === TWIN ? TAG : "")}<i>${no(x)}</i></span><time>${date(day)}</time></div>`;
+  const end = (x: LabelDef) => `<div class="lf"><span>${SETS[setOf(x.id)].n}<i>${no(x)}</i></span><time>${date(day)}</time></div>`;
   // the parts of a bad cut lie over a hidden label, which gives them the size of a normal one
   const inner = c.v === CUT
-    ? `<div class="pt own">${top}${ink(l)}</div><div class="pt prev" aria-hidden="true">${ink(before(l))}${end(before(l))}</div><div class="size" aria-hidden="true">${top}<div class="ink">${code(l)}</div>${end(l)}</div>${STAMP}`
-    : top + ink(l, c.v) + end(l, isSpecial(c.v));
+    ? `<div class="pt own">${top}${ink(l)}</div><div class="pt prev" aria-hidden="true">${ink(before(l))}${end(before(l))}</div><div class="size" aria-hidden="true">${top}<div class="ink">${code(l)}</div>${end(l)}</div>${mark(c.v)}`
+    : top + ink(l, c.v) + mark(c.v) + end(l);
   return `<div class="lab r${l.r} ${size} ${look(c.v)}" style="--r:${RAR[l.r].c};${fit(l.n)}">${inner}</div>`;
 }
 
