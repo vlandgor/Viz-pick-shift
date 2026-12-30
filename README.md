@@ -9,8 +9,9 @@ with the labels you print for the produce cooler. In the app it is just called *
   the next one has one. A new book starts with 3 batches: the last of them makes sure there is at least one spare to swap.
   The first open shows only the printer. The first label makes an account with a made-up name (a guest), and after
   the first batch the player gives a name and a password and the book opens. A batch comes every day
-  (starting over gives no new ones), and batches that are not printed wait, up to 5. Everything printed since the app was opened stays on screen as small labels, a row
-  for each batch. Opening the game 3 days in a row gives a free batch on top: the same odds without Epic and
+  (starting over gives no new ones), and batches that are not printed wait, up to 5. The labels of a batch come out in one strip: *Print* prints
+  one label, *Print all* the rest of the batch without stopping. It slows down for a good label and stops for a special one.
+  Then the strip is torn off, and everything printed since the app was opened lies there as small labels. Opening the game 3 days in a row gives a free batch on top: the same odds without Epic and
   Legendary, and it leaves the bad luck count alone. Then the count starts again, and also after a missed day.
   With 5 batches waiting already, the free one comes when one is printed.
 - **Collect.** Four sets: Produce cooler, Bakery, Meat and Dairy (40, 30, 20 and 25 labels) in
@@ -128,6 +129,7 @@ The camera only works on `localhost` or over https.
 | `src/game/reprint.ts` | Picking the spares for a reprint. No DOM. |
 | `src/game/swap.ts` | Reading and writing swap codes. No DOM. |
 | `src/render/label.ts` | Drawing labels: the two-block code, pictures, special prints. |
+| `src/ui/strip.ts` | The strip on the Print tab: how the labels come out, one by one or all of them. |
 | `src/ui/` | Drawing the tabs, taps, panels and reveals, the shine and tilt, the QR scanner, sounds, vibration. |
 | `src/storage/` | The last state from the server, in localStorage, for the book without internet. |
 | `src/platform/` | Capacitor glue: the Android back button, the dev channel, the iPhone Home Screen check, and Viz Pick Web. |

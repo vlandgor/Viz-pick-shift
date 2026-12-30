@@ -130,7 +130,18 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .feed .lab.r4{background:linear-gradient(#0003,#fff0 14px) padding-box,linear-gradient(#fff,#fff) padding-box,var(--gold) 50% 0/220% 100% border-box}
 .slide{animation:feed .8s steps(9) both}@keyframes feed{from{transform:translateY(-101%)}}
 .peek{transform:translateY(-80%)}.peek .lf i{visibility:hidden}
-.half{transform:translateY(-52%);margin-bottom:-40%}.slide.on{animation-name:feedOn}@keyframes feedOn{from{transform:translateY(-52%)}}
+.half{transform:translateY(-52%);margin-bottom:-40%}
+/* the strip: the labels of a batch hang out of the printer in one piece, the newest on top. it can't
+   scroll. strip.ts moves it */
+#print>.roll{flex:1 1 0;align-self:stretch;margin:-16px -16px 0;padding:16px 16px 0;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center}
+.roll>*{flex:none}.lights{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,#1a4fc4 0,var(--navy) 62%)}.t3>.lights{background:radial-gradient(circle at 50% 42%,#7a35d1 0,#2b0f56 62%)}
+.way{width:min(330px,88%);padding:0 12px;margin-top:-15px;z-index:1;position:relative;clip-path:inset(0 -80px -1600px)}
+.out{display:flex;flex-direction:column-reverse}.edge{position:absolute;left:12px;right:12px;top:0;height:16px;background:linear-gradient(#0005,#0000);pointer-events:none;z-index:2}
+.way .lab{font-size:13.500px;border-radius:0;border-top:0;border-bottom:2px dashed #b4bcc9;box-shadow:none;position:relative}.way .lab.r4{border:4px solid transparent}
+.roll .one:last-child{position:relative;z-index:1}.roll .one:last-child .lab{transition:box-shadow .4s}.lit .one:last-child .lab{box-shadow:0 0 0 2px var(--r),0 0 46px var(--r)}
+.pr button{padding:0 8px;flex:1}.pr .pri{flex:1.7}.pr.busy .pri{display:none}.pr.busy button{opacity:.6}.find{margin:-4px 0 20px}
+/* a twin: both sides are shown to match */
+.same{position:absolute;top:0;bottom:0;left:0;width:48.780%;border:3px solid var(--yellow);opacity:0;z-index:2}.same+.same{left:51.220%}
 /* the first open: only the printer */
 .intro :is(nav,header .burger){display:none}.intro header{padding-left:16px}.intro .foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .foot button.old{display:block;width:max-content;margin:4px auto -12px}
@@ -145,8 +156,6 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .jam .stp{animation:late .2s 2.4s both}
 button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color:var(--blue);font-weight:700;text-decoration:none;padding:8px 12px;margin:-4px 0 -8px}.sv .ic{width:18px;height:18px;stroke-width:2.2}
 .late{animation:late .3s var(--at,.8s) both}@keyframes late{from{opacity:0}}
-/* every label printed in a row, small, under the big one */
-.ses{width:100%;margin-top:16px;font-size:14px}.ses .rw span{color:var(--soft)}.ses .gr.five{margin-top:8px}.ses .mi.now{box-shadow:0 0 0 2.5px var(--blue)}
 /* idle: the printer has a screen, and what it printed is bigger */
 .mach.scr{height:112px}.scr .mt{position:absolute;right:0;top:0}.lcd{position:absolute;left:16px;top:12px;color:#fff;line-height:1.2}.lcd small{color:#b9c1cd}.lcd b{font-size:20px}
 .got{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 8px}.got .mi{width:calc((100% - 16px)/3);padding:6px}.got .mi span{font-size:clamp(11px,100cqw/var(--w),13px)}.got.many .mi{width:calc((100% - 24px)/4);padding:4px}
@@ -171,14 +180,13 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .cover{display:block;background:#e3eefc}.cover svg{display:block;width:100%;height:100%}
 .tot{margin:16px 0}.shelf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shelf button{display:block;padding:0 0 12px;border:0;border-radius:8px;overflow:hidden;font-weight:400;text-align:left;box-shadow:0 0 2px #0002,0 2px 6px #0000002e}.shelf .cover{height:84px;padding:12px}.shelf .rw{padding:8px 12px}.shelf em{font-style:normal;font-size:14px;color:var(--soft)}.shelf .pb{height:4px;margin:0 12px}
 .sh{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.sh i{width:12px;height:12px;border-radius:50%}.sh span{margin-left:auto;color:var(--soft);font-size:14px}
-.gr{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}.gr.five{grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
+.gr{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
 .mi{display:block;min-height:0;width:auto;text-align:left;border:1px solid var(--line);border-bottom:4px solid var(--r);border-radius:5px;padding:4px;position:relative;box-shadow:0 1px 3px #0001;container-type:inline-size}
 /* a name is always one line: it shrinks a little, and what still doesn't fit ends in dots */
 .mi span{display:block;font:700 12px/16px "Roboto Condensed",sans-serif;font-size:clamp(11px,100cqw/var(--w),12px);margin-top:4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi>i{position:absolute;right:-4px;top:-8px;background:var(--blue);color:#fff;font:800 12px/16px "Nunito Sans";padding:0 6px;border-radius:99px;border:1.5px solid #fff}
 .mi>u{position:absolute;left:-5px;top:-9px;z-index:3;background:#d0191b;color:#fff;font:800 11px/15px "Nunito Sans";padding:0 6px;border:1.5px solid #fff;border-radius:99px;text-decoration:none;transform:rotate(-5deg)}
 .mi.no{border:1.5px dashed #bcc4d0;box-shadow:none;background:#fafbfc;color:#6b7280}.mi>i.n{background:var(--yellow);color:var(--ink)}
-.five .mi span{font-size:11px}
 .empty{text-align:center;color:var(--soft);padding:32px 16px}
 
 /* swap */
@@ -238,11 +246,11 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 /* and the first row of small labels stays above the print button */
 @media(max-height:760px){
 .mach{height:64px;border-top-width:20px}.mach.scr{height:96px}.lcd{top:8px}.mt{padding:6px 16px}.slot{bottom:8px}
-.feedbox{width:272px}.feed .lab{font-size:11.500px;padding-top:1.9em}.note{margin-top:0}.note b{font-size:16px}}
+.feedbox{width:272px}.feed .lab{font-size:11.500px;padding-top:1.9em}.way{width:284px}.way .lab{font-size:11.500px}.note{margin-top:0}.note b{font-size:16px}}
 /* short phones: the printed label and both sides of a swap stay above the button */
 @media(max-height:680px){
 .dt{margin-top:8px}.hero button{margin-top:12px}
-#print .cen{margin-bottom:8px}.feedbox{width:248px}.feed .lab{font-size:10.500px}.ses{margin-top:8px}
+#print .cen{margin-bottom:8px}.feedbox{width:248px}.feed .lab{font-size:10.500px}.way{width:260px}.way .lab{font-size:10.500px}
 .dl{display:flex;gap:12px;align-items:center}.dl .dh{flex:1;flex-direction:column;align-items:flex-start;margin:0}.dl .lab.md{width:132px;margin:0}.dl .lf{display:none}
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}
 /* narrow phones: the names on Home need the room of the pictures */

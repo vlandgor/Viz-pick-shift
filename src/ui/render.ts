@@ -11,6 +11,7 @@ import { canReprint } from "../game/reprint";
 import { reprintView } from "./reprint";
 import { type Tab, tab } from "./screens";
 import { shine } from "./shine";
+import { stripAuto, stripMoves } from "./strip";
 
 export const icon = (d: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const BOX = icon('<path d="M3 8.500 12 4l9 4.500v8L12 21l-9-4.500zM3 8.500l9 4.500 9-4.500M12 13v8"/>');
@@ -60,25 +61,20 @@ function home() {
  <div class="ln2">${BOX}<span>${sp ? plural(sp, "spare") : "No spares yet"}</span><button data-tab="swap">Swap</button></div></div>`;
 }
 
-/** a label is coming out: the slide plays once, and the last label stays up until Done */
-let live = false, drawn = "";
-/** call before the new state is drawn, so it shows the label sliding out */
-export function feed() { live = true; }
-/** close the last label and show what the batch gave */
-export function batchDone() { live = false; render(); }
-const key = () => S.batch ? `${S.batch.no}/${S.batch.out}` : "";
+/** a batch was printed just now: its strip stays up until it is torn off */
+let onPrinter = false;
+export function live(on: boolean) { onPrinter = on; }
+/** put the strip away and show what the batch gave */
+export function batchDone() { onPrinter = false; render(); }
 /** the batches printed since the app was opened, newest first. a new day starts a new list.
  *  not saved: it is only what you see under the printer */
 let run: Batch[] = [], runDay = 0;
-export function clearRun() { run = []; drawn = ""; }
+export function clearRun() { run = []; }
 function track(b: Batch) {
   if (run[0]?.no === b.no) { run[0] = b; return; }
   if (runDay !== S.lastDay) { run = []; runDay = S.lastDay; }
   run.unshift(b);
 }
-/** small labels, a row for each batch. labels still to come are empty places */
-const rows = (bs: Batch[], cls: (b: Batch, k: number) => string, hide?: boolean) => `<div class="gr five">${bs.map(b => b.labels.map((c, k) =>
-  k < b.out && !(hide && b === bs[0] && k === b.out - 1) ? miniHTML(def(c!), c, 0, `data-do="label" data-id="${c!.id}" data-v="${c!.v}"`, cls(b, k)) : `<div class="slotx"></div>`).join("")).join("")}</div>`;
 export const PRINTER_TOP = `<div class="mach"><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
 /** how long a special label takes to come out: the printer stops halfway. in ms, the same time as
  *  .jam in app.css. JAM_OUT = when it moves again */
@@ -87,13 +83,14 @@ export const JAM = 2400, JAM_OUT = 1850;
  *  secret = it only peeks out, the big reveal shows it first */
 export function printed(c: Copy, title: string, anim: boolean, secret: boolean) {
   const odd = isSpecial(c.v), top = !odd ? PRINTER_TOP : `<div class="mach scr"><div class="lcd"><small class="bad">Print error</small>${anim ? `<b class="oops">Paper jam...</b>` : ""}<b class="${anim ? "late" : ""}">${secret ? "&nbsp;" : title}</b></div><div class="mt"><i class="r"></i><i></i></div><div class="slot"></div></div>`;
-  const move = anim ? odd ? "jam" : S.guest && S.batch?.out === 1 && !secret ? "slide on" : "slide" : "";
+  const move = anim ? odd ? "jam" : "slide" : "";
   return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c, "", S.lastDay)}</div></div>${odd && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
 }
 /** the note under a label that just came out. spare = where one you already have goes */
 export const printNote = (c: Copy, isNew: boolean, spare: string) => isSpecial(c.v) ? specialNote
   : `<b>${isNew ? "New for your book" : "You already have this one"}</b><span>${c.v === TWIN ? `${isNew ? "And" : "But"} both sides match. Nice find!` : isNew ? "It's stuck in and safe." : spare}</span>`;
-const specialNote = `<b>This one is special</b><button class="link sv" data-do="specials">Saved in Specials ${icon('<path d="M9 5l7 7-7 7"/>')}</button>`;
+const savedLink = (t: string) => `<button class="link sv" data-do="specials">${t} ${icon('<path d="M9 5l7 7-7 7"/>')}</button>`;
+const specialNote = `<b>This one is special</b>${savedLink("Saved in Specials")}`;
 /** the note on the big reveal of a special label, and after a swap */
 export const SAVED = "It's saved in Specials.";
 export const swapNote = (c: Copy) => isSpecial(c.v) ? `Swap done. ${SAVED}` : "Swap done. Nice trade!";
@@ -110,38 +107,50 @@ const idlePrinter = (first = "") => `<div class="mach scr"><div class="lcd">${fi
 /** everything printed in a row, bigger: three across for one batch, four for more */
 const gotLabels = (bs: Batch[]) => `<div class="got ${bs.length > 1 ? "many" : ""}">${bs.flatMap(b => b.labels.map((c, k) =>
   miniHTML(def(c!), c, 0, `data-do="label" data-id="${c!.id}" data-v="${c!.v}"`, "", b.isNew[k]))).join("")}</div>`;
-/** the first open: a label looks out of the printer. the server prints it with the first tap */
-const firstOpen = () => `${idlePrinter("Your first labels")}<div class="feedbox" aria-hidden="true"><div class="feed half">${emptyLabel(S.lastDay)}</div></div>
+/** an Epic or a Legendary: the lights go down for it */
+export const isBig = (c: Copy) => def(c).r >= 3;
+/** the two lines on the screen of the printer */
+export const lcd = (small: string, big: string, bad = false) => `<small class="${bad ? "bad" : ""}">${small}</small><b>${big}</b>`;
+/** what it says about the label that came out last */
+function lcdOf(b: Batch) {
+  const c = b.labels[b.out - 1]!, isNew = b.isNew[b.out - 1], n = `Label ${b.out} of ${b.labels.length}`;
+  if (isSpecial(c.v)) return lcd("Print error", "This one is special", true);
+  return lcd(c.v === TWIN ? "Both sides match. Nice find!" : isNew ? "New for your book" : "You have it. It goes to your spares.", isBig(c) ? `${RAR[def(c).r].n}!` : n);
+}
+/** how much of the next label is out before it is printed, 0 to 1: on the first open one looks out of the printer */
+export const startPart = () => intro() && !S.batch ? .48 : 0;
+/** the first open. what is on the label isn't known yet: the server prints it with the first tap */
+const firstOpen = () => `${idlePrinter("Your first labels")}<div class="way" aria-hidden="true"><div class="out half"><div class="one">${emptyLabel(S.lastDay)}</div></div><i class="edge"></i></div>
  <div class="after"><h1>Your first ${BATCH_SIZE} labels</h1><p class="sub">All random. Print them and see what you get.</p></div>${foot(`<button class="pri" data-do="print">Print the first label</button><button class="link mid old" data-do="toSignIn">I already have a book</button>`)}`;
+/** print one label, or the rest of the batch */
+const printBtns = (one: string) => `<div class="bt pr"><button data-do="printAll">Print all</button><button class="pri" data-do="print">${one}</button></div>`;
+/** the strip as it hangs out of the printer, lying still. strip.ts moves it */
+function strip(b: Batch) {
+  const n = b.labels.length, left = n - b.out, c = b.out ? b.labels[b.out - 1] : null, big = !!c && onPrinter && isBig(c), odd = !!c && isSpecial(c.v);
+  return `<div class="roll t${c ? def(c).r : 0} ${c && onPrinter && (def(c).r > 1 || odd) ? "lit" : ""}" data-do="hurry"><div class="lights" style="opacity:${big ? 1 : 0}"></div>
+ <div class="mach scr"><div class="lcd" role="status">${c ? lcdOf(b) : lcd("Ready to print", plural(n, "label"))}</div><div class="mt"><i class="${odd ? "r" : ""}"></i><i class="y"></i></div><div class="slot"></div></div>
+ <div class="way"><div class="out">${b.labels.slice(0, b.out).map((x, k) => `<div class="one ${big && k === b.out - 1 ? "tilt" : ""}">${labelHTML(x!, "", S.lastDay)}</div>`).join("")}</div><i class="edge"></i></div></div>
+ <div class="foot dock">${stripAuto() ? `<div class="bt pr busy"><button data-do="printAll" disabled>Printing all</button></div>`
+    : left ? printBtns(!c ? "Print" : left === 1 ? "Print the last label" : "Print the next label") : `<button class="pri" data-do="tear">Tear it off</button>`}</div>`;
+}
 function print() {
   const b = S.batch;
   if (intro() && !b) return firstOpen();
-  if (!b || (!printing() && !live)) {
+  if (!b || (!printing() && !onPrinter)) {
     // nothing on the printer: what the last batch gave, and what comes next
     const bs = !b ? [] : run[0]?.no === b.no ? run : [b], sp = spareCount();
     const all = bs.reduce((a, x) => a + x.labels.length, 0), fresh = bs.reduce((a, x) => a + x.isNew.filter(Boolean).length, 0);
     const got = b ? `<h1>${bs.length > 1 ? `${bs.length} batches` : "Batch"} printed</h1><p class="sub">${[[fresh, "new label"] as const, [all - fresh, "spare"] as const].filter(([n]) => n).map(([n, t]) => plural(n, t)).join(", ")}</p>
- ${gotLabels(bs)}`
+ ${b.labels.some(c => isSpecial(c!.v)) ? `<p class="find">${savedLink("One is special. Saved in Specials")}</p>` : ""}${gotLabels(bs)}`
       : `<h1>${S.waiting > 1 ? "Your batches" : "Today's batch"}</h1><p class="sub">${BATCH_SIZE} random labels${S.waiting > 1 ? " in each" : ""}, in any order</p>`;
     return `${idlePrinter()}<div class="after">${got}</div>${foot(S.waiting
-      ? `<button class="pri" data-do="print">${b ? `Print the next batch (${S.waiting} waiting)` : "Print my labels"}</button>`
+      ? printBtns(b ? "Print the next batch" : "Print")
       : `<div class="bt">${sp
         ? `<button data-tab="book">Open book</button><button class="pri" data-tab="swap">Swap spares</button>`
         : `<button data-tab="swap">Swap spares</button><button class="pri" data-tab="book">Open book</button>`}</div>`)}`;
   }
-  const n = b.labels.length, c = b.out ? b.labels[b.out - 1] : null, left = n - b.out;
-  const anim = live && drawn !== key(); drawn = key();
-  // an Epic or a Legendary only peeks out: the big reveal shows it first
-  const secret = live && !!c && def(c).r >= 3;
   track(b);
-  const total = run.reduce((a, x) => a + x.out, 0);
-  const title = `Label ${b.out} of ${n}`;
-  const odd = !!c && isSpecial(c.v);
-  return `<div class="run ${odd ? "odd1" : ""}">${odd ? "" : `<div class="cen"><h1>${title}</h1></div>`}
- ${!c ? PRINTER_TOP : `${printed(c, title, anim, secret)}
- ${secret ? "" : `<div class="note ${anim ? "late" : ""}">${printNote(c, b.isNew[b.out - 1], "It goes to your spares, ready to swap.")}</div>`}
- <div class="ses"><div class="rw"><b>Printed so far</b><span>${plural(secret ? total - 1 : total, "label")}</span></div>${rows(run, (x, k) => x.no === b.no && k === b.out - 1 ? `now ${anim ? "late" : ""}` : "", secret)}</div>`}</div>
- ${secret ? "" : foot(left ? `<button class="pri" data-do="print">${left === 1 ? "Print the last label" : "Print the next label"}</button>` : `<button class="pri" data-do="batchDone">Done</button>`)}`;
+  return strip(b);
 }
 
 export type Filter = "all" | "missing" | "spares";
@@ -219,7 +228,8 @@ function swap() {
 const DRAW: Record<Tab, () => string> = { home, print, book, reprint: reprintView, swap };
 const TITLE: Record<Tab, string> = { home: APP_NAME, print: "Print", book: "Book", reprint: "Reprint", swap: "Swap" };
 export function render() {
-  $(tab).innerHTML = DRAW[tab](); shine($(tab));
+  // a label on its way out is not disturbed: strip.ts draws it before and after
+  if (tab !== "print" || !stripMoves()) { $(tab).innerHTML = DRAW[tab](); shine($(tab)); }
   $("title").textContent = intro() ? TITLE.home : TITLE[tab];
   // the first open has no menu and no tabs
   document.body.classList.toggle("intro", intro());
