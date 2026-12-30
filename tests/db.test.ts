@@ -40,6 +40,35 @@ describe("the server and data.ts", () => {
   });
 });
 
+describe("the first open", () => {
+  it("a guest prints, and then takes a name", async () => {
+    const g = await join("~0123456789ab"); expect(await state(g)).toMatchObject({ guest: true, waiting: START_BATCHES, starter: START_BATCHES, batch: null });
+    const { state: s } = await print(g); expect(s).toMatchObject({ guest: true, waiting: START_BATCHES - 1, starter: START_BATCHES - 1 });
+    await expect(rpc("rename_me", { p_name: "ana" }, g)).rejects.toThrow("taken"); expect((await state(g)).guest).toBe(true);
+    expect((await rpc("rename_me", { p_name: "Gus" }, g)).state).toMatchObject({ guest: false, name: "Gus", waiting: START_BATCHES - 1 });
+    expect(await rpc("sign_in_id", { p_name: "gus" })).toBe(g); expect((await state(ana)).guest).toBe(false);
+  });
+  it("the starting batches always give a spare, and nothing else is changed", async () => {
+    let common = 0, helped = 0; const N = 60;
+    for (let k = 0; k < N; k++) {
+      const p = await join(`P${k}`); let s!: GameState;
+      for (let n = 0; n < START_BATCHES * BATCH_SIZE; n++) { const a = await print(p); s = a.state; if (def(a.got!).r === 0) common++; }
+      expect(s).toMatchObject({ waiting: 0, starter: 0 }); expect(sum(s)).toBe(START_BATCHES * BATCH_SIZE);
+      const spare = Object.values(s.have).filter(h => h.reduce((a, b) => a + b, 0) > 1 && h.some((n, v) => n && !isSpecial(v))); expect(spare.length).toBeGreaterThan(0);
+      if (spare.length === 1) helped++;
+      await db.query("update game.players set created_at = now() - interval '2 hours' where id = $1", [p]);
+    }
+    expect(helped).toBeGreaterThan(0); expect(common / N / START_BATCHES / BATCH_SIZE).toBeGreaterThan(.45); expect(common / N / START_BATCHES / BATCH_SIZE).toBeLessThan(.68);
+  }, 60000);
+  it("with a batch without duplicates, one label of the same colour becomes one you have", async () => {
+    const p = await join("Dee"); await give(p, 5, 1); const [b] = (await db.query("insert into game.batches (player, kind, labels, misprints) values ($1, 'daily', '{1,13,21,26,29}', '{4,0,0,0,0}') returning id", [p])).rows;
+    await db.query("update game.players set batch = $2 where id = $1", [p, b.id]); const labels = async () => (await db.query("select labels from game.batches where id = $1", [b.id])).rows[0].labels;
+    // the only common is a special one, and nothing else matches: it stays
+    await db.query("select game.ensure_spare($1)", [p]); expect(await labels()).toEqual([1, 13, 21, 26, 29]);
+    await db.query("update game.batches set misprints[1] = 0 where id = $1", [b.id]); await db.query("select game.ensure_spare($1)", [p]); expect(await labels()).toEqual([5, 13, 21, 26, 29]);
+  });
+});
+
 describe("who can do what", () => {
   it("nobody reads or changes a table from the web, signed in or not", async () => {
     for (const role of ["anon", "authenticated"]) for (const t of ["players", "copies", "batches", "swaps", "secrets", "labels", "rules", "reprints", "finds"]) {

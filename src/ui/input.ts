@@ -2,15 +2,15 @@
 import { REPRINT_COST, isSpecial } from "../config/data";
 import { $, esc } from "../core/util";
 import type { Copy } from "../core/types";
-import { S, batchChance, countOf, def, hooks, printing } from "../game/game";
-import { type Answer, ApiError, type Pack, api, join, newPassword, signIn, signOut } from "../net/api";
+import { S, batchChance, clearState, countOf, def, hooks, intro, printing, setFresh, setState } from "../game/game";
+import { type Answer, ApiError, type Pack, api, claim, joinAsGuest, newPassword, signIn, signOut } from "../net/api";
 import { versionTap } from "../platform/dev";
 import { askBrowserToInstall, copyLink, openChrome, openSafari } from "../platform/web";
 import { parse } from "../game/swap";
 import { type Filter, JAM, JAM_OUT, SAVED, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, swapNote, wanted } from "./render";
 import { order, reprintBack, reprinted, resetReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, askPassword, closeOver, closeSpecials, confirmLeave, confirmWipe, formMsg, nameDone, noChrome, openLabel, openSet, openShare, openSpecial, openSpecials, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
+import { type Tab, askCode, askInstall, askName, askPassword, closeOver, closeSpecials, confirmLeave, confirmWipe, enterIntro, formMsg, introDone, nameDone, noChrome, openLabel, openSet, openShare, openSpecial, openSpecials, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { checkFinished } from "./finish";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
@@ -32,14 +32,17 @@ function comesOut(c: Copy) {
   $("fresh").style.animationDelay = `${JAM}ms`;
 }
 
+/** the last label was looked at */
+const done = () => { batchDone(); introDone(); };
+
 /** the server prints the label, then it slides out here */
-const printNext = (b: HTMLElement | null) => act(b, api.print, ({ got }) => {
+const printNext = (b: HTMLElement | null) => act(b, async () => { if (intro() && !S.name) await joinAsGuest(); return api.print(); }, ({ got }) => {
   $("print").scrollTop = 0;
   const b = S.batch!, c = got!, last = b.out === b.labels.length, isNew = !!c.isNew, r = def(c).r, odd = isSpecial(c.v);
   comesOut(c);
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
   if (r >= 3) setTimeout(() => reveal(c, odd ? "This one is special" : last ? "Last label" : "Look at that", isNew,
-    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), odd ? JAM + 100 : 1100);
+    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { done(); checkFinished(); }), odd ? JAM + 100 : 1100);
   else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
 }, feed);
 
@@ -81,7 +84,8 @@ const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", Str
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
-  share: openShare, install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), openSafari: () => openSafari((l, c) => noChrome(l, c, "Safari")), copyLink: () => { void copyLink(); }, playHere: () => welcome(), toSignIn: () => welcome("in"), toJoin: () => welcome(),
+  share: openShare, install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), openSafari: () => openSafari((l, c) => noChrome(l, c, "Safari")), copyLink: () => { void copyLink(); }, playHere: nameDone, toSignIn: () => welcome("in"),
+  toJoin: () => { if (S.guest) { welcome(); return; } nameDone(); setFresh(true); enterIntro(); },
   password: () => askPassword(), leave: () => confirmLeave(), leaveYes: () => { void signOut(); },
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
@@ -91,7 +95,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   version: b => { if (!versionTap()) return; sfx.tap(); if (S.dev) void act(b, api.devOff, redrawMenu); else askCode(); },
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
   extra: b => { void extraPack("regular", b); }, showPack: b => { void extraPack("show", b); }, specialPack: b => { void extraPack("special", b); },
-  batchDone,
+  batchDone: done,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
   toReprint: () => { resetReprint(); show("reprint"); },
   reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
@@ -187,6 +191,13 @@ async function submit(form: HTMLFormElement) {
   const fresh = form.id === "joinForm";
   if (!name) { $("nameIn").focus(); return; }
   if (!pass || (fresh && pass.length < 6)) { if (pass) formMsg(form, "The password needs 6 letters or more."); $("passIn").focus(); return; }
-  if (!await account(form, () => fresh ? join(name, pass) : signIn(name, pass))) return;
-  sfx.tap(); nameDone(); await refresh();
+  if (fresh) {
+    let a: Answer;
+    if (!await account(form, async () => { a = await claim(name, pass); })) return;
+    sfx.book(); setState(a!.state); nameDone(); setPage(null); show("book");
+    return;
+  }
+  if (!await account(form, () => signIn(name, pass))) return;
+  // nothing of a guest stays on screen
+  sfx.tap(); nameDone(); setFresh(false); clearState(); clearRun(); batchDone(); show("home"); await refresh(); enterIntro();
 }

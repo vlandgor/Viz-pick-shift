@@ -1,5 +1,5 @@
 // Drawing a label: the picture or the two-block code, the printed label, and the small one in the book.
-import { COLOURS, PALETTE, RAR, SETS, TWIN, WHITES, WHITES_PALE, isSpecial } from "../config/data";
+import { COLOURS, LABELS, PALETTE, RAR, SETS, TWIN, WHITES, WHITES_PALE, isSpecial } from "../config/data";
 import type { Copy, LabelDef } from "../core/types";
 import { plural, rng } from "../core/util";
 import { dayOf, def, labelOf, labelsOf, setOf } from "../game/game";
@@ -127,6 +127,9 @@ export function labelHTML(c: Copy, size = "", day = dayOf(c)) {
     : top + ink(l, c.v) + mark(c.v) + end(l);
   return `<div class="lab r${l.r} ${size} ${look(c.v)}" style="--r:${RAR[l.r].c};${fit(l.n)}">${inner}</div>`;
 }
+
+/** a label that is not printed yet: grey blocks, without a name. the first open doesn't know what comes out */
+export const emptyLabel = (day: number) => `<div class="lab" style="--w:1"><div class="ln"><b>&nbsp;</b></div><div class="ink">${blocks(LABELS[0], true)}</div><div class="lf"><span>Viz Pick</span><time>${date(day)}</time></div></div>`;
 
 /** about how wide a name is, in em of the label font: a long one shrinks by it to fit its line */
 const em = (s: string) => [...s].reduce((a, ch) => a + (ch === " " ? .25 : /[MW]/i.test(ch) ? .78 : /I/i.test(ch) ? .29 : /[EFL\d]/i.test(ch) ? .52 : /[AGHNO]/i.test(ch) ? .62 : .59), 0);

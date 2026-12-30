@@ -130,6 +130,10 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .feed .lab.r4{background:linear-gradient(#0003,#fff0 14px) padding-box,linear-gradient(#fff,#fff) padding-box,var(--gold) 50% 0/220% 100% border-box}
 .slide{animation:feed .8s steps(9) both}@keyframes feed{from{transform:translateY(-101%)}}
 .peek{transform:translateY(-80%)}.peek .lf i{visibility:hidden}
+.half{transform:translateY(-52%);margin-bottom:-40%}.slide.on{animation-name:feedOn}@keyframes feedOn{from{transform:translateY(-52%)}}
+/* the first open: only the printer */
+.intro :is(nav,header .burger){display:none}.intro header{padding-left:16px}.intro .foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.foot button.old{display:block;width:max-content;margin:4px auto -12px}
 .note{text-align:center;margin-top:8px;display:flex;flex-direction:column;gap:4px}.note b{font-size:20px;line-height:1.25}.note span{color:var(--soft)}
 /* a special label jams: it stops halfway and moves again after JAM_OUT (render.ts). until then
    the words that wait are hidden, and .oops is shown */
@@ -162,6 +166,7 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 
 /* book */
 .chips{display:flex;gap:8px;margin:16px 0 0}.chips button{width:auto;min-height:40px;border-color:#74767c;font-size:14px;font-weight:600}.chips [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.left{text-align:center;margin:0 0 12px}
 /* a set's picture, on its cover and small in a list */
 .cover{display:block;background:#e3eefc}.cover svg{display:block;width:100%;height:100%}
 .tot{margin:16px 0}.shelf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shelf button{display:block;padding:0 0 12px;border:0;border-radius:8px;overflow:hidden;font-weight:400;text-align:left;box-shadow:0 0 2px #0002,0 2px 6px #0000002e}.shelf .cover{height:84px;padding:12px}.shelf .rw{padding:8px 12px}.shelf em{font-style:normal;font-size:14px;color:var(--soft)}.shelf .pb{height:4px;margin:0 12px}

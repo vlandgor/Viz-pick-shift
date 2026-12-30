@@ -21,6 +21,11 @@ export function setState(g: GameState) {
   S = { ...g, unlocked: g.dev && (S.unlocked ?? g.unlocked) };
   hooks.changed();
 }
+/** nobody is signed in, and the first open is on screen. the account is made with the first label */
+let fresh = false;
+export function setFresh(on: boolean) { fresh = on; }
+/** only the printer is there: until the first batch is out, and the player has given a name */
+export const intro = () => !!S.guest || (fresh && !S.name);
 export function clearState() { S = blank(); hooks.changed(); }
 
 /** how far this phone's clock is behind the server's, in ms. 0 until the server has answered */
