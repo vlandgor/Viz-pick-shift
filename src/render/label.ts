@@ -83,12 +83,6 @@ function blocks(l: LabelDef, ghost: boolean, v = 0, ink = RAR[l.r].c) {
     return `<g transform="translate(${b * 10.5})"><rect width="10" height="10" fill="${ghost ? "#e6eaf0" : neg ? "#fff" : ink}"/>${d ? `<path fill="${neg ? ink : "#fff"}" d="${d}"/>` : ""}</g>`;
   }).join(""));
 }
-/** the barcode on the side, always the same for the same label. it means nothing */
-function bars(id: number) {
-  const R = rng(id * 91 + 5); let y = 0, s = "";
-  while (y < 70) { const h = 1 + Math.floor(R() * 3); s += `M0 ${y}h10v${Math.min(h, 70 - y)}h-10z`; y += h + 1 + Math.floor(R() * 2); }
-  return `<div class="bar"><svg viewBox="0 0 10 70" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${s}"/></svg></div>`;
-}
 const code = (l: LabelDef, ghost = false, v = 0) => l.art ? picture(l, ghost, v) : blocks(l, ghost, v);
 /** the second print of a double one, in another ink */
 const again = (l: LabelDef) => `<div class="two">${l.art ? picture(l, false, 0, "#f0469a") : blocks(l, false, 0, l.r ? "#d6336c" : "#e8590c")}</div>`;
@@ -121,16 +115,15 @@ const before = (l: LabelDef) => { const all = labelsOf(setOf(l.id)); return all[
 /** a day number (see today()) as on a printed label: 12/30/26. nothing if it is not known */
 const date = (day: number) => day ? new Date(day * 864e5).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit", timeZone: "UTC" }) : "";
 
-/** the printed label, laid out like a real one. size: "" on the printer, "xl" on a big reveal, "md" in
+/** the printed label. size: "" on the printer, "xl" on a big reveal, "md" in
  *  a deal, "sm" on offer. day = the day on it, the one you got it if left out */
 export function labelHTML(c: Copy, size = "", day = dayOf(c)) {
-  const l = def(c), top = `<div class="ln"><b>${l.n}</b><span>${date(day)}</span></div><div class="id"><span>Label ID: ${String(l.id).padStart(6, "0")}</span><em>${RAR[l.r].n}</em></div>`;
-  const mid = (x: LabelDef, print: string) => `<div class="mid">${print}${bars(x.id)}</div>`;
-  const end = (x: LabelDef, stamp = false) => `<div class="lf">${stamp ? STAMP : `<span>${SETS[setOf(x.id)].n}${c.v === TWIN ? TAG : ""}</span>`}<span>${no(x)}</span></div>`;
+  const l = def(c), top = `<div class="ln"><b>${l.n}</b><em>${RAR[l.r].n}</em></div>`;
+  const end = (x: LabelDef, stamp = false) => `<div class="lf"><span>${stamp ? STAMP : SETS[setOf(x.id)].n + (c.v === TWIN ? TAG : "")}<i>${no(x)}</i></span><time>${date(day)}</time></div>`;
   // the parts of a bad cut lie over a hidden label, which gives them the size of a normal one
   const inner = c.v === CUT
-    ? `<div class="pt own">${top}${mid(l, ink(l))}</div><div class="pt prev" aria-hidden="true">${mid(before(l), ink(before(l)))}${end(before(l))}</div><div class="size" aria-hidden="true">${top}${mid(l, `<div class="ink">${code(l)}</div>`)}${end(l)}</div>${STAMP}`
-    : top + mid(l, ink(l, c.v)) + end(l, isSpecial(c.v));
+    ? `<div class="pt own">${top}${ink(l)}</div><div class="pt prev" aria-hidden="true">${ink(before(l))}${end(before(l))}</div><div class="size" aria-hidden="true">${top}<div class="ink">${code(l)}</div>${end(l)}</div>${STAMP}`
+    : top + ink(l, c.v) + end(l, isSpecial(c.v));
   return `<div class="lab r${l.r} ${size} ${look(c.v)}" style="--r:${RAR[l.r].c};${fit(l.n)}">${inner}</div>`;
 }
 

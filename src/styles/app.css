@@ -54,23 +54,23 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.tiles button{min-height:56px;border:1px solid var(--line);border-radius:8px;padding:8px;gap:8px;font-weight:400;font-size:14px;text-align:left}.tiles .cover{flex:none;width:36px;height:36px;border-radius:4px;padding:4px}.tiles .cover+span{flex:1}.tiles .pb{height:4px;margin-top:4px}.tiles em{font-style:normal;font-size:12px;color:var(--soft)}.bk .all{min-height:40px;margin-bottom:12px;font-size:14px}
 .ln2{display:flex;gap:8px;align-items:center}.ln2 button{width:auto;padding:0 32px;margin-left:auto}
 
-/* a printed label, laid out like a real one: name and date, label ID, the code or picture with a barcode
-   on its side, collection and number. everything is in em, so the font size is the size of the label */
+/* a printed label: name and rarity, the code or picture, then collection, number and the day you got it.
+   everything is in em, so the font size is the size of the label */
 .lab{text-align:left;background:#fff;border-radius:5px;border:1px solid #d5dae2;padding:.9em 1.1em .8em;box-shadow:0 4px 14px #0000001f;font:700 14.5px/1.3 "Roboto Condensed",sans-serif;color:#1b1b1b}
-.ln,.id,.lf{display:flex;justify-content:space-between;align-items:center;gap:.6em;white-space:nowrap}
-/* a long name shrinks to fit next to the date, --w see label.ts */
-.ln{container-type:inline-size;height:1.8em}.ln b{font-size:1.6em;font-size:min(1.6em,(100cqw - 5.6em)/var(--w));line-height:1.1;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}.ln span{flex:none;font-size:1.13em}
-.id{height:1.8em;font-size:1.04em}.id em{flex:none;font:800 .87em/1.3 "Nunito Sans",sans-serif;color:#fff;background:var(--r);padding:.2em .7em;border-radius:99px}
-.mid{display:flex;gap:.8em;margin:.55em 0}.mid .ink{flex:1}.bar{flex:none;width:1.18em;position:relative}.bar svg{position:absolute;inset:0;width:100%;height:100%}
-.lf{text-transform:uppercase}
+.ln,.lf,.lf span{display:flex;align-items:center;gap:.6em;white-space:nowrap}.ln,.lf{justify-content:space-between}
+/* a long name shrinks to fit next to the rarity, --w see label.ts */
+.ln{container-type:inline-size;height:1.9em}.ln b{font-size:1.6em;font-size:min(1.6em,(100cqw - 6.6em)/var(--w));line-height:1.1;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}
+.ln em{flex:none;font:800 .9em/1.3 "Nunito Sans",sans-serif;color:#fff;background:var(--r);padding:.2em .7em;border-radius:99px}
+.lab .ink{margin:.5em 0 .6em}
+.lf{text-transform:uppercase;font-size:.94em;gap:.5em}.lf span{gap:.5em}.lf i{font-style:normal;color:#6b6f76}.lf time{font-size:1.13em}
 .ink{position:relative;overflow:hidden}.ink svg{display:block;width:100%}
 /* the two special prints that are not made any more. the others are further down */
 .v1 svg{opacity:.38;-webkit-mask:linear-gradient(100deg,#000 20%,#0004 45%,#000 60%,#0003);mask:linear-gradient(100deg,#000 20%,#0004 45%,#000 60%,#0003)}
 .v2 svg{transform:rotate(-7deg) scale(.9)}
-.lab.xl{border:0;font-size:16px}
+.lab.xl{border:0;font-size:min(16px,4.4vw)}
 .lab.md{width:min(264px,100%);margin:0 auto;box-shadow:0 2px 7px #0001;font-size:12px}
-/* small: only the name, the code and the barcode */
-.lab.sm{font-size:10px;padding:.7em .8em .8em}.sm :is(.ln span,.id,.lf){display:none}.sm .ln b{font-size:min(1.6em,100cqw/var(--w))}.sm .mid{margin:.4em 0 0}.sm .bar{overflow:hidden}.sm .bar svg{height:200%}
+/* small: only the name and the code or picture */
+.lab.sm{font-size:10px;padding:.7em .8em .8em}.sm :is(.ln em,.lf){display:none}.sm .ln b{font-size:min(1.6em,100cqw/var(--w))}.lab.sm .ink{margin:.4em 0 0}
 
 /* shine: every picture is white on the colour of its label. Epic has a gloss, Legendary is a gold hologram. --u and --v are the
    lean of the label, -1 to 1 (ui/shine.ts), so the light moves when the label does */
@@ -85,7 +85,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .r4 .glint{opacity:.55}
 .lab.r4,.mi.r4:not(.no){--gold:linear-gradient(115deg,#e3a41c 0,#efb52f 30%,#f9d983 44%,#f3c04a 56%,#e3a41c 100%)}
 .lab.r4{border:4px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100% border-box}
-.lab.r4 .id em{color:#4a2c00;background:var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100%}
+.lab.r4 .ln em{color:#4a2c00;background:var(--gold) calc(50% - var(--u)*38% + var(--v)*10%) 0/220% 100%}
 .mi.r4:not(.no){border:2px solid transparent!important;background:linear-gradient(#fff,#fff) padding-box,var(--gold) border-box}
 /* a big label leans towards the finger, up to 12 degrees */
 .tilt{perspective:800px;touch-action:none;cursor:grab}
@@ -95,15 +95,15 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .sheet .tilt{padding:8px 8px 24px}.sheet .tilt .lab{box-shadow:0 14px 30px #00103c3d,0 2px 5px #00103c24}
 
 /* special prints. all of them get the same stamp */
-.stp{display:inline-block;text-transform:uppercase;font:700 15px/1 "Roboto Condensed",sans-serif;letter-spacing:.07em;color:#d0191b;background:#fff;border:2.500px solid;border-radius:4px;padding:3px 7px;transform:rotate(-4deg);position:relative;z-index:3}.lf{align-items:center}.md .stp{font-size:12px;border-width:2px;padding:2px 5px}.sm .stp{display:none}
+.stp{display:inline-block;text-transform:uppercase;font:700 15px/1 "Roboto Condensed",sans-serif;letter-spacing:.07em;color:#d0191b;background:#fff;border:2.500px solid;border-radius:4px;padding:3px 7px;transform:rotate(-4deg);position:relative;z-index:3}.md .stp{font-size:12px;border-width:2px;padding:2px 5px}.sm .stp{display:none}
 /* the small tag of a twin, which is an ordinary label: next to its set, or in the corner of a small one */
-.tw{display:inline-block;text-transform:uppercase;font:700 11px/1 "Roboto Condensed",sans-serif;letter-spacing:.06em;color:#46474a;background:#fff;border:1.5px solid #8a909a;border-radius:4px;padding:2px 5px;margin-left:7px;vertical-align:1px}.md .tw{font-size:10px;padding:1px 4px}
+.tw{display:inline-block;text-transform:uppercase;font:700 10px/1 "Roboto Condensed",sans-serif;letter-spacing:.06em;color:#46474a;background:#fff;border:1.5px solid #8a909a;border-radius:4px;padding:2px 4px}.lab .tw{font-size:.73em;padding:.2em .4em;border-width:.1em}
 .mi>.tw{position:absolute;left:-4px;top:-10px;z-index:3;margin:0;font-size:10px;padding:2px 4px;border-width:1.2px}
 /* printed twice, the second time crooked and in another ink */
 .lab.dbl{overflow:hidden}.lab.dbl .ink{overflow:visible}.dbl .lf{position:relative;z-index:2}
 .two{position:absolute;inset:0;transform:translate(7%,16%) rotate(2.500deg);mix-blend-mode:multiply;opacity:.8;z-index:1}
 /* paper and ink swap their colours */
-.lab.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}.lab.neg .id em{background:#fff;color:var(--r)}.mi.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}
+.lab.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}.lab.neg .ln em{background:#fff;color:var(--r)}.neg .lf i{color:#ffffffd0}.mi.neg{background:var(--r)!important;border-color:var(--r)!important;color:#fff}
 /* a bad cut: the end of the label before it, then the start of this one, in the size of a normal label */
 .lab.cut{position:relative;overflow:hidden}.size{visibility:hidden}.pt{position:absolute;left:0;right:0;overflow:hidden;background:#fff}
 .lab .pt{padding:inherit}.lab .prev{top:0;height:36%;display:flex;flex-direction:column;justify-content:flex-end}.prev>*{flex:none}.lab .own{top:36%;bottom:0;border-top:3px dashed #9aa3b0}
@@ -120,7 +120,7 @@ input{font:600 16px "Nunito Sans",sans-serif;width:100%;height:48px;border:1.5px
 .feed .lab{border-top:0;border-radius:0 0 5px 5px;padding-top:1.8em;background:linear-gradient(#0003,#fff0 14px),#fff}
 .feed .lab.r4{background:linear-gradient(#0003,#fff0 14px) padding-box,linear-gradient(#fff,#fff) padding-box,var(--gold) 50% 0/220% 100% border-box}
 .slide{animation:feed .8s steps(9) both}@keyframes feed{from{transform:translateY(-101%)}}
-.peek{transform:translateY(-80%)}.peek .lf span+span{visibility:hidden}
+.peek{transform:translateY(-80%)}.peek .lf i{visibility:hidden}
 .note{text-align:center;margin-top:8px;display:flex;flex-direction:column;gap:4px}.note b{font-size:20px;line-height:1.25}.note span{color:var(--soft)}
 /* a special label jams: it stops halfway and moves again after JAM_OUT (render.ts). until then
    the words that wait are hidden, and .oops is shown */
@@ -214,7 +214,7 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:8px;padding:12px 16px;width:max-content;max-width:88%;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 /* the whole swap card stays above the scan button */
-@media(max-height:850px){.qr{width:176px}.off,.qc{padding:12px 16px}.dl .lab.md{width:172px;font-size:10px}.dl :is(.ln span,.id){display:none}.dl .tw{font-size:8px;padding:1px 3px;margin-left:4px;letter-spacing:0}.dl .lf{font-size:.95em}.dl .ln b{font-size:min(1.5em,100cqw/var(--w))}.dl{padding:8px 16px}}
+@media(max-height:850px){.qr{width:176px}.off,.qc{padding:12px 16px}.dl .lab.md{width:172px;font-size:10px}.dl :is(.ln em,.lf i){display:none}.dl .ln b{font-size:min(1.5em,100cqw/var(--w))}.dl{padding:8px 16px}}
 /* less tall phones: a swap fits without scrolling */
 @media(max-height:760px){.off,.qc{padding:8px 16px}.off,.qc{margin-bottom:12px}.qr{width:150px;margin:4px auto}.qc p{margin-top:4px}#swap>.yl{margin-bottom:12px}.wt{margin-top:12px}}
 /* and the first row of small labels stays above the print button */
@@ -228,4 +228,4 @@ button.sv{display:inline-flex;align-items:center;gap:4px;align-self:center;color
 .dl{display:flex;gap:12px;align-items:center}.dl .dh{flex:1;flex-direction:column;align-items:flex-start;margin:0}.dl .lab.md{width:132px;margin:0}.dl .lf{display:none}
 .or{margin-top:4px}.or .ol{flex-basis:92px}.qr{width:132px}.qc p{font-size:14px}.off small{display:none}.off .or{margin:0}}
 /* narrow phones: the names on Home need the room of the pictures */
-@media(max-width:350px){.tiles .cover{display:none}.seg i{width:12px}.streak{gap:8px}}
+@media(max-width:350px){.xl .lf:has(.tw) i{display:none}.tiles .cover{display:none}.seg i{width:12px}.streak{gap:8px}}
