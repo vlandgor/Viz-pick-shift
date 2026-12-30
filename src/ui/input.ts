@@ -2,15 +2,16 @@
 import { REPRINT_COST, isSpecial } from "../config/data";
 import { $, esc } from "../core/util";
 import type { Copy } from "../core/types";
-import { S, batchChance, clearState, countOf, def, hooks, intro, printing, setFresh, setState } from "../game/game";
-import { type Answer, ApiError, type Pack, api, claim, joinAsGuest, newPassword, signIn, signOut } from "../net/api";
+import { S, clearState, countOf, def, hooks, printing, setFresh, setState } from "../game/game";
+import { type Answer, ApiError, type Pack, api, claim, newPassword, signIn, signOut } from "../net/api";
 import { versionTap } from "../platform/dev";
 import { askBrowserToInstall, copyLink, openChrome, openSafari } from "../platform/web";
 import { parse } from "../game/swap";
-import { type Filter, JAM, JAM_OUT, SAVED, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, swapNote, wanted } from "./render";
+import { type Filter, JAM, JAM_OUT, SAVED, batchDone, clearRun, deal, render, setDeal, setFilter, setPage, setWanted, swapNote, wanted } from "./render";
 import { order, reprintBack, reprinted, resetReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askCode, askInstall, askName, askPassword, closeOver, closeSpecials, confirmLeave, confirmWipe, enterIntro, formMsg, introDone, nameDone, noChrome, openLabel, openSet, openShare, openSpecial, openSpecials, plainSpare, reveal, show, stick, toShelf, toast, welcome } from "./screens";
+import { hurry, printAll, printOne, stopStrip, stripHooks, stripMoves, tearOff } from "./strip";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { checkFinished } from "./finish";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
@@ -32,19 +33,9 @@ function comesOut(c: Copy) {
   $("fresh").style.animationDelay = `${JAM}ms`;
 }
 
-/** the last label was looked at */
-const done = () => { batchDone(); introDone(); };
-
-/** the server prints the label, then it slides out here */
-const printNext = (b: HTMLElement | null) => act(b, async () => { if (intro() && !S.name) await joinAsGuest(); return api.print(); }, ({ got }) => {
-  $("print").scrollTop = 0;
-  const b = S.batch!, c = got!, last = b.out === b.labels.length, isNew = !!c.isNew, r = def(c).r, odd = isSpecial(c.v);
-  comesOut(c);
-  // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
-  if (r >= 3) setTimeout(() => reveal(c, odd ? "This one is special" : last ? "Last label" : "Look at that", isNew,
-    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { done(); checkFinished(); }), odd ? JAM + 100 : 1100);
-  else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
-}, feed);
+// the strip on the Print tab
+stripHooks.finished = then => checkFinished(then);
+stripHooks.torn = introDone;
 
 function runReprint(b: HTMLElement) {
   const { tray, pick } = order(); let a: Answer;
@@ -72,9 +63,9 @@ async function onCode(text: string) {
 
 /** dev options: a pack on top of the daily ones */
 async function extraPack(pack: Pack, b: HTMLElement) {
-  if (Date.now() < quiet) return;
+  if (stripMoves() || Date.now() < quiet) return;
   if (printing()) { show("print"); sfx.no(); toast("Finish this batch first, then get another pack."); return; }
-  if (await act(b, () => api.devPack(pack), () => show("print"))) void printNext(null);
+  if (await act(b, () => api.devPack(pack), () => show("print"))) printOne();
 }
 
 /** a switch in the menu moves in place */
@@ -86,16 +77,15 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
   share: openShare, install: () => askInstall(), addHome: () => { closeOver(); void askBrowserToInstall(); }, openChrome: () => openChrome(noChrome), openSafari: () => openSafari((l, c) => noChrome(l, c, "Safari")), copyLink: () => { void copyLink(); }, playHere: nameDone, toSignIn: () => welcome("in"),
   toJoin: () => { if (S.guest) { welcome(); return; } nameDone(); setFresh(true); enterIntro(); },
-  password: () => askPassword(), leave: () => confirmLeave(), leaveYes: () => { void signOut(); },
+  password: () => askPassword(), leave: () => { stopStrip(); confirmLeave(); }, leaveYes: () => { void signOut(); },
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
-  wipe: confirmWipe, wipeYes: b => { void act(b, api.startOver, () => { closeOver(); setDeal(null); resetReprint(); setPage(null); clearRun(); batchDone(); show("home"); }); },
+  wipe: () => { stopStrip(); confirmWipe(); }, wipeYes: b => { void act(b, api.startOver, () => { closeOver(); setDeal(null); resetReprint(); setPage(null); clearRun(); batchDone(); show("home"); }); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
-  print: b => { if (Date.now() >= quiet) void printNext(b); },
+  print: printOne, printAll, tear: tearOff, hurry,
   version: b => { if (!versionTap()) return; sfx.tap(); if (S.dev) void act(b, api.devOff, redrawMenu); else askCode(); },
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
   extra: b => { void extraPack("regular", b); }, showPack: b => { void extraPack("show", b); }, specialPack: b => { void extraPack("special", b); },
-  batchDone: done,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
   toReprint: () => { resetReprint(); show("reprint"); },
   reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
@@ -147,7 +137,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
 };
 
 /** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
-const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
+const OWN_SOUND = new Set(["sound", "print", "printAll", "printFirst", "tear", "hurry", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick"]);
 
 export function initInput() {
   document.addEventListener("click", e => {
