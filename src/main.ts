@@ -17,7 +17,7 @@ import { initInput } from "./ui/input";
 import { startLab } from "./ui/lab";
 import { render, tick } from "./ui/render";
 import { initTilt } from "./ui/shine";
-import { askInstall, askName } from "./ui/screens";
+import { askInstall, enterIntro } from "./ui/screens";
 
 // redraw and save after every change
 hooks.changed = () => { saveGame(S); render(); };
@@ -25,7 +25,8 @@ hooks.changed = () => { saveGame(S); render(); };
 initInput(); initTilt(); initNative();
 if (IS_DEV) startLab();
 if (!loadState(loadGame())) newGame();
-if (!S.name) { if (inIosBrowser()) askInstall(true); else askName(true); }
+enterIntro();
+if (S.intro && !S.batch?.out && inIosBrowser()) askInstall(true);
 initDev();
 
 // a new day can start while the app is open or in the background

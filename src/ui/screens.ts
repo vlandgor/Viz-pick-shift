@@ -1,9 +1,9 @@
 // What is on screen: the five tabs, and what can open over them (the menu from the left, see
 // menu.ts, a panel from the bottom, a full-screen reveal, the scanner).
-import { BATCH_SIZE, LABELS, RAR, SETS, TWIN } from "../config/data";
+import { LABELS, RAR, SETS, TWIN } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc, plural } from "../core/util";
-import { S, bookCopy, canGive, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials, today } from "../game/game";
+import { S, printing, bookCopy, canGive, countOf, def, dayNo, hooks, labelOf, labelsOf, collected, setOf, spareOf, specials, today } from "../game/game";
 import { copyName, labelHTML, miniHTML } from "../render/label";
 import { backBtn, bookPage, render, setPage } from "./render";
 import { reprintBack } from "./reprint";
@@ -18,6 +18,7 @@ export const TABS: Tab[] = ["home", "print", "book", "reprint", "swap"];
 export let tab: Tab = "home";
 
 export function show(t: Tab) {
+  if (S.intro) t = "print";
   closeOver(); closeSpecials(); $("lab").classList.remove("on"); tab = t;
   TABS.forEach(id => $(id).classList.toggle("on", id === t));
   document.querySelectorAll<HTMLElement>("#nav button").forEach(b => {
@@ -49,7 +50,7 @@ export function back(): boolean {
   if (isOn("lab")) { $("lab").querySelector<HTMLElement>(".back")!.click(); return true; }
   if (tab === "reprint" && reprintBack()) { render(); return true; }
   if (tab === "book" && bookPage() !== null) { toShelf(); return true; }
-  if (tab !== "home") { show("home"); return true; }
+  if (tab !== "home" && !S.intro) { show("home"); return true; }
   return false;
 }
 
@@ -67,12 +68,20 @@ export function openSheet(html: string, label: string) {
   $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("sheet").scrollTop = 0;
 }
 
-/** the first start, or a change of name. the name is what a coworker sees in a swap */
+/** the first open: only the printer is there. once the first batch is out, the name is asked and the
+ *  book opens (see the nameForm in input.ts) */
+export function enterIntro() {
+  if (!S.intro) return;
+  show("print"); introDone();
+}
+/** the first batch is out and looked at: ask the name */
+export function introDone() { if (S.intro && !printing()) askName(true); }
+/** a change of name, or the end of the first open. the name is what a coworker sees in a swap */
 export function askName(first = false) {
-  openSheet(`<form id="nameForm"><h2>${first ? "Welcome to Viz Pick" : "Your name"}</h2>
- <p>${first ? `Print ${BATCH_SIZE} labels a day, fill your book and swap spares with coworkers. ` : ""}What should coworkers call you?</p>
+  openSheet(`<form id="nameForm"><h2>${first ? "Put them in your book" : "Your name"}</h2>
+ <p>${first ? "Whose book is it? Coworkers see this name when you swap." : "What should coworkers call you?"}</p>
  <input id="nameIn" maxlength="14" autocomplete="off" placeholder="First name or nickname" aria-label="Name" value="${esc(S.name)}">
- <button class="pri">${first ? "Start" : "Save"}</button></form>`, "Your name");
+ <button class="pri">${first ? "Open my book" : "Save"}</button></form>`, "Your name");
   locked = first;
   if (!first) $("nameIn").focus();
 }
@@ -106,9 +115,9 @@ export function openLabel(id: number) {
     openSheet(`<h2 class="cap">${l.n}</h2><p>${SETS[setOf(id)].n}, ${RAR[l.r].n}. You're still missing this one. Ask your coworkers if someone has a spare.</p><button data-do="close">Close</button>`, l.n);
     return;
   }
-  const n = spareOf(id);
+  const n = spareOf(id), offer = n && !S.intro;
   openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${n ? `In your book, plus ${plural(n, "spare")}.` : "In your book. No spares."}</p></div>
- <div class="bt"><button data-do="close">Close</button>${n ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
+ <div class="bt"><button data-do="close">Close</button>${offer ? `<button class="pri" data-do="offerOf" data-id="${id}">Offer a spare</button>` : ""}</div>`, l.n);
   shine($("sheet"));
 }
 /** the copy to offer for a label: a clean one before a twin. a special one is only offered from Specials */
@@ -131,8 +140,8 @@ export function openSpecials() {
 export function closeSpecials() { $("specials").classList.remove("on"); }
 /** one special label, big */
 export function openSpecial(c: Copy) {
-  const ok = canGive(c);
-  openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${ok ? "Keep it, or swap it with a coworker." : "It's your only copy, so it can't be swapped yet."}</p></div>
+  const ok = canGive(c) && !S.intro;
+  openSheet(`<div class="cen"><div class="tilt">${labelHTML(c, "xl")}</div><p>${canGive(c) ? "Keep it, or swap it with a coworker." : "It's your only copy, so it can't be swapped yet."}</p></div>
  <div class="bt"><button data-do="close">Close</button>${ok ? `<button class="pri" data-do="offerSpecial" data-id="${c.id}" data-v="${c.v}">Offer it</button>` : ""}</div>`, copyName(c));
   shine($("sheet"));
 }
@@ -153,7 +162,7 @@ export function stick(to: string) {
   const from = lab?.parentElement!.getBoundingClientRect();
   closeOver();
   // the next big screen is up already (a finished set), or the phone asks for no motion
-  if (!lab || !from || !icon || isOn("reveal") || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  if (!lab || !from || !icon?.getClientRects().length || isOn("reveal") || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   const end = icon.getBoundingClientRect(), fly = document.createElement("div");
   fly.className = "fly"; fly.setAttribute("aria-hidden", "true");
   fly.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px`;

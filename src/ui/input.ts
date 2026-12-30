@@ -9,7 +9,7 @@ import { type Filter, JAM, JAM_OUT, batchDone, clearRun, deal, feed, render, set
 import { labActions, labInput } from "./lab";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
-import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, nameDone, closeSpecials, openLabel, openSet, openSpecial, openSpecials, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
+import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, introDone, nameDone, closeSpecials, openLabel, openSet, openSpecial, openSpecials, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
 import { setSound, sfx, soundOn } from "./sound";
@@ -34,6 +34,9 @@ function comesOut(c: Copy) {
   $("fresh").style.animationDelay = `${JAM}ms`;
 }
 
+/** the last label was looked at */
+const done = () => { batchDone(); introDone(); };
+
 function printNext() {
   feed(); $("print").scrollTop = 0;
   const c = print(); if (!c) return;
@@ -41,7 +44,7 @@ function printNext() {
   comesOut(c);
   // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
   if (r >= 3) setTimeout(() => reveal(c, odd ? "This one is special" : last ? "Last label" : "Look at that", isNew,
-    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { batchDone(); checkFinished(); }), odd ? JAM + 100 : 1100);
+    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { done(); checkFinished(); }), odd ? JAM + 100 : 1100);
   else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
 }
 
@@ -87,16 +90,16 @@ const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", Str
 let quiet = 0;
 const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   menu: () => openMenu(), menuPage: b => openMenu(b.dataset.p as Page), menuBack: () => { menuBack(); }, close: closeOver, stick: b => { sfx.book(); stick(b.dataset.to!); },
-  install: () => askInstall(), playHere: () => askName(true),
+  install: () => askInstall(), playHere: nameDone,
   rename: () => askName(), sound: b => { setSound(!soundOn()); sfx.tap(); flip(b, soundOn()); },
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
-  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); otherBook(() => newGame(n)); show("home"); },
+  wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); otherBook(() => newGame(n, true)); show("home"); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
   print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
   version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else redrawMenu(); } },
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
   extra: () => extraPack("regular"), showPack: () => extraPack("show"), specialPack: () => extraPack("special"),
-  batchDone,
+  batchDone: done,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
   toReprint: () => { resetReprint(); show("reprint"); },
   reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
@@ -162,7 +165,9 @@ export function initInput() {
       return;
     }
     const n = ($("nameIn") as HTMLInputElement).value.trim(); if (!n) { $("nameIn").focus(); return; }
-    sfx.tap(); S.name = n.slice(0, 14); nameDone(); hooks.changed();
+    S.name = n.slice(0, 14); nameDone();
+    if (S.intro) { S.intro = false; sfx.book(); setPage(null); show("book"); } else sfx.tap();
+    hooks.changed();
   });
   if (IS_DEV) labInput();
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeOver(); });

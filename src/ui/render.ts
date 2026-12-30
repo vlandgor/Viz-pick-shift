@@ -86,7 +86,7 @@ export const JAM = 2400, JAM_OUT = 1850;
  *  secret = it only peeks out, the big reveal shows it first */
 export function printed(c: Copy, title: string, anim: boolean, secret: boolean) {
   const odd = isSpecial(c.v), top = !odd ? PRINTER_TOP : `<div class="mach scr"><div class="lcd"><small class="bad">Print error</small>${anim ? `<b class="oops">Paper jam...</b>` : ""}<b class="${anim ? "late" : ""}">${secret ? "&nbsp;" : title}</b></div><div class="mt"><i class="r"></i><i></i></div><div class="slot"></div></div>`;
-  const move = anim ? odd ? "jam" : "slide" : "";
+  const move = anim ? odd ? "jam" : S.intro && S.batch?.out === 1 && !secret ? "slide on" : "slide" : "";
   return `${top}<div class="feedbox"><div class="feed ${secret ? "peek" : ""} ${move}"${secret ? ` aria-hidden="true"` : ""}>${labelHTML(c, "", today())}</div></div>${odd && anim ? `<div class="note oops" aria-hidden="true"><b>Something went wrong</b><span>Let's see what comes out.</span></div>` : ""}`;
 }
 /** the note under a label that just came out. spare = where one you already have goes */
@@ -98,14 +98,22 @@ const countdown = () => { const m = nextBatchIn(), h = Math.floor(m / 60); retur
 /** the countdown moves on while the screen is open. cheaper than a redraw */
 export function tick() { const el = document.getElementById("next"); if (el) el.textContent = countdown(); }
 /** the printer when it is idle: its screen says what comes next */
-const idlePrinter = () => `<div class="mach scr"><div class="lcd">${S.waiting
-  ? `<small>Ready to print</small><b>${plural(S.waiting, "batch", "batches")} waiting</b>`
+const idlePrinter = (first = "") => `<div class="mach scr"><div class="lcd">${first || S.waiting
+  ? `<small>Ready to print</small><b>${first || `${plural(S.waiting, "batch", "batches")} waiting`}</b>`
   : `<small>Next batch in</small><b id="next">${countdown()}</b>`}</div><div class="mt"><i></i><i class="y"></i></div><div class="slot"></div></div>`;
 /** everything printed in a row, bigger: three across for one batch, four for more */
 const gotLabels = (bs: Batch[]) => `<div class="got ${bs.length > 1 ? "many" : ""}">${bs.flatMap(b => b.labels.map((c, k) =>
   miniHTML(def(c), c, 0, `data-do="label" data-id="${c.id}" data-v="${c.v}"`, "", b.isNew[k]))).join("")}</div>`;
+/** the first open: the first label of the first batch looks out of the printer. a great or a special
+ *  one hides more of itself */
+function firstOpen(c: Copy) {
+  const hide = def(c).r >= 3 || isSpecial(c.v);
+  return `${idlePrinter("Your first labels")}<div class="feedbox" aria-hidden="true"><div class="feed ${hide ? "peek first" : "half"}">${labelHTML(c, "", today())}</div></div>
+ <div class="after"><h1>Your first ${BATCH_SIZE} labels</h1><p class="sub">All random. Print them and see what you get.</p></div>${foot(`<button class="pri" data-do="print">Print the first label</button>`)}`;
+}
 function print() {
   const b = S.batch;
+  if (S.intro && b && !b.out) return firstOpen(b.labels[0]);
   if (!b || (!printing() && !live)) {
     // nothing on the printer: what the last batch gave, and what comes next
     const bs = !b ? [] : run[0] === b ? run : [b], sp = spareCount();
@@ -143,7 +151,7 @@ export const bookPage = () => page;
 /** opens the book at a set, always with all its labels, or at the shelf */
 export function setPage(set: number | null) { page = set; filter = "all"; }
 const shelf = () => `<h1>Your book</h1><div class="yl"></div><div class="rw tot"><small>${plural(SETS.length, "collection")}</small><b>${owned()} of ${LABELS.length} labels</b></div>
- <div class="shelf">${SETS.map((s, k) => `<button data-do="openBook" data-s="${k}">${coverHTML(k)}<span class="rw"><b>${s.short}</b><em>${tally(k)}</em></span>${bar(k)}</button>`).join("")}</div>`;
+ <div class="shelf">${SETS.map((s, k) => `<button data-do="openBook" data-s="${k}">${coverHTML(k)}<span class="rw"><b>${s.short}</b><em>${tally(k)}</em></span>${bar(k)}</button>`).join("")}</div>${S.starter && S.waiting ? foot(`<p class="left"><b>${plural(S.waiting, "batch", "batches")} left to print</b></p><button class="pri" data-do="printFirst">Print the next batch</button>`) : ""}`;
 function book() {
   if (page === null) return shelf();
   const set = page, labels = labelsOf(set), miss = labels.length - owned(set), sp = spareCount(set);
@@ -212,7 +220,9 @@ const DRAW: Record<Tab, () => string> = { home, print, book, reprint: reprintVie
 const TITLE: Record<Tab, string> = { home: "Viz Pick", print: "Print", book: "Book", reprint: "Reprint", swap: "Swap" };
 export function render() {
   $(tab).innerHTML = DRAW[tab](); shine($(tab));
-  $("title").textContent = TITLE[tab];
+  $("title").textContent = S.intro ? TITLE.home : TITLE[tab];
+  // the first open has no menu and no tabs
+  document.body.classList.toggle("intro", !!S.intro);
   $("fresh").hidden = !S.freshFind;
   $("printN").hidden = !S.waiting; $("printN").textContent = String(S.waiting);
 }

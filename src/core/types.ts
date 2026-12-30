@@ -29,6 +29,12 @@ export interface GameState {
   lastDay: number;
   /** batches waiting to be printed */
   waiting: number;
+  /** the first open is still going on: only the printer is on screen, until the first batch is out
+   *  and the player has given a name */
+  intro?: boolean;
+  /** how many of the batches a new book starts with are not on the printer yet. the last one makes
+   *  sure there is a spare */
+  starter?: number;
   /** days in a row the game was opened, 1 to STREAK_DAYS. the last one gives a free batch */
   streak?: number;
   /** how many of the waiting batches are free ones. they are printed first */
