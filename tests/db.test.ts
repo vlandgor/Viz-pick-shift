@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 // @ts-expect-error plain JavaScript
 import { openDb } from "../tools/backend/db.mjs";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, REPRINT_CHOOSE_MAX, REPRINT_COST, START_BATCHES, TWIN, isSpecial } from "../src/config/data";
+import { BATCH_SIZE, FREE_BEST, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PRINTS, REPRINT_CHOOSE_MAX, REPRINT_COST, START_BATCHES, STREAK_DAYS, TWIN, isSpecial } from "../src/config/data";
 import type { Copy, GameState } from "../src/core/types";
 import { def, setOf } from "../src/game/game";
 
@@ -19,7 +19,7 @@ beforeEach(async () => {
   ana = await join("Ana"); ben = await join("Ben");
 });
 const give = (p: string, id: number, n: number, v = 0) =>
-  db.query("insert into game.copies values ($1, $2, $3, $4) on conflict (player, label, misprint) do update set n = game.copies.n + excluded.n", [p, id, v, n]);
+  db.query("insert into game.copies (player, label, misprint, n) values ($1, $2, $3, $4) on conflict (player, label, misprint) do update set n = game.copies.n + excluded.n", [p, id, v, n]);
 const state = async (p: string) => (await rpc("my_game", {}, p)).state;
 const print = (p: string, req = randomUUID()) => rpc("print_label", { p_req: req }, p);
 const reprint = (p: string, tray: Copy[], pick: number | null = null, req = randomUUID()) => rpc("reprint", { p_req: req, p_tray: JSON.stringify(tray), p_pick: pick }, p);
@@ -32,7 +32,7 @@ describe("the server and data.ts", () => {
     const [r] = (await db.query("select * from game.rules")).rows;
     expect({ ...r, odds: r.odds.map(Number), misprint_odds: r.misprint_odds.map((x: string) => (+x).toFixed(8)) }).toEqual({
       one: true, batch_size: BATCH_SIZE, odds: ODDS, legendary_after: LEGENDARY_AFTER, start_batches: START_BATCHES, max_waiting: MAX_WAITING, misprints: PRINTS.length - 1,
-      misprint_odds: PRINTS.slice(1).map(p => p.odds.toFixed(8)), misprint_code_only: PRINTS.flatMap((p, v) => p.codeOnly ? [v] : []), misprint_ordinary: [TWIN], reprint_cost: REPRINT_COST, reprint_choose_max: REPRINT_CHOOSE_MAX });
+      misprint_odds: PRINTS.slice(1).map(p => p.odds.toFixed(8)), misprint_code_only: PRINTS.flatMap((p, v) => p.codeOnly ? [v] : []), misprint_ordinary: [TWIN], reprint_cost: REPRINT_COST, reprint_choose_max: REPRINT_CHOOSE_MAX, streak_days: STREAK_DAYS, free_best: FREE_BEST });
   });
   it("have the same labels", async () => {
     expect((await db.query("select * from game.labels order by id")).rows)
@@ -193,13 +193,60 @@ describe("days", () => {
     await waiting(ana, 0); await see("Asia/Tokyo"); await db.query("update game.players set last_day = last_day - 1 where id = $1", [ana]);
     expect((await see("Asia/Tokyo")).waiting).toBe(1);
     await later("2 days"); await see("Pacific/Kiritimati"); await later("2 days"); await see("Pacific/Kiritimati"); await see("Etc/GMT+12"); await later("2 days");
-    expect((await see("Etc/GMT+12")).waiting).toBeLessThanOrEqual(2);
+    // without the free batch for days in a row
+    await see("Etc/GMT+12"); expect((await db.query("select waiting - free_waiting as n from game.players where id = $1", [ana])).rows[0].n).toBeLessThanOrEqual(2);
   });
   it("another name for the same time counts at once", async () => { await see("Etc/UTC"); expect(await zone()).toBe("Etc/UTC"); });
   it("the next batch comes at midnight in the book's zone, by the server's clock", async () => {
     const id = await join("Cleo", "America/Toronto"), r = await rpc("my_game", { p_tz: "America/Toronto" }, id) as Answer & { now: number }, left = r.state.nextAt! - r.now;
     expect(Math.abs(r.now - Date.now())).toBeLessThan(60000); expect(left).toBeGreaterThan(0); expect(left).toBeLessThanOrEqual(25 * 36e5);
     expect(new Date(r.state.nextAt!).toLocaleTimeString("en-US", { timeZone: "America/Toronto" })).toBe("12:00:00 AM");
+  });
+});
+
+describe("three days in a row", () => {
+  /** as if the player last opened the game this many days ago, and opens it now */
+  const after = async (n: number) => { await db.query("update game.players set last_day = last_day - $2::int where id = $1", [ana, n]); return state(ana); };
+  const set = (sql: string) => db.query(`update game.players set ${sql} where id = $1`, [ana]);
+  const kind = async () => (await db.query("select b.kind, b.labels from game.batches b join game.players p on p.batch = b.id where p.id = $1", [ana])).rows[0];
+  it("gives a free batch on every third day, and the same day counts once", async () => {
+    expect(await state(ana)).toMatchObject({ streak: 1, owed: false }); const got: number[] = [];
+    for (let d = 0; d < 8; d++) { await set("waiting = 0, free_waiting = 0"); await after(1); got.push((await state(ana)).waiting); }
+    expect(got).toEqual([1, 2, 1, 1, 2, 1, 1, 2]); expect((await state(ana)).streak).toBe(3);
+  });
+  it("starts again after a missed day", async () => {
+    await set("waiting = 0"); expect((await after(1)).streak).toBe(2); expect(await after(2)).toMatchObject({ streak: 1, waiting: 3 });
+    await after(1); expect(await after(1)).toMatchObject({ streak: 3, waiting: MAX_WAITING });
+  });
+  it("waits for room when 5 batches are saved", async () => {
+    await set("waiting = 5"); await after(1); expect(await after(1)).toMatchObject({ waiting: 5, owed: true, streak: 3 });
+    expect(await after(1)).toMatchObject({ waiting: 5, owed: true, streak: 1 });
+    expect((await print(ana)).state).toMatchObject({ waiting: 5, owed: false }); expect((await kind()).kind).toBe("daily");
+    for (let k = 0; k < 4; k++) await print(ana);
+    expect((await print(ana)).state.waiting).toBe(4); expect((await kind()).kind).toBe("free");
+  });
+  it("is never better than Rare, comes first and leaves the bad luck count alone", async () => {
+    const n = [0, 0, 0, 0, 0], runs = 300;
+    for (let k = 0; k < runs; k++) {
+      await set("batch = null, waiting = 2, free_waiting = 1, dry = 69"); expect((await print(ana)).state).toMatchObject({ waiting: 1, dry: 69 });
+      const b = await kind(); expect(b.kind).toBe("free"); const rs = b.labels.map((id: number) => def({ id, v: 0 }).r); expect(Math.max(...rs)).toBeGreaterThan(0); rs.forEach((r: number) => n[r]++);
+    }
+    expect(n.slice(FREE_BEST + 1)).toEqual([0, 0]); expect(Math.abs(n[1] / n[2] / (ODDS[1] / ODDS[2]) - 1)).toBeLessThan(.35);
+    await set("batch = null"); expect((await print(ana)).state.dry).toBe(0); expect((await kind()).kind).toBe("daily");
+  });
+  it("starting over gives no free batch", async () => {
+    await set("waiting = 1"); await after(1); const s = (await rpc("start_over", {}, ana)).state; expect(s).toMatchObject({ streak: 2, waiting: 2, days: {} });
+  });
+});
+
+describe("the date on a label", () => {
+  it("is the day of the first copy, for prints, reprints and swaps", async () => {
+    await load(ana, [{ id: 8, v: 0 }, { id: 8, v: 0 }, { id: 8, v: TWIN }]); let s = (await print(ana)).state; const t = s.lastDay; expect(s.days).toEqual({ 8: t });
+    await db.query("update game.copies set got_on = got_on - 3"); await print(ana); s = (await print(ana)).state; expect(s.days).toEqual({ 8: t - 3 });
+    await give(ben, 23, 2); const code = (await rpc("offer_label", { p_label: 8, p_misprint: 0 }, ana)).state.offer!.code, o = (await rpc("read_offer", { p_code: code }, ben)).offer!;
+    await rpc("say_yes", { p_swap: o.swap, p_label: 23, p_misprint: 0 }, ben); s = (await rpc("confirm_swap", { p_swap: o.swap, p_label: 23, p_misprint: 0 }, ana)).state;
+    expect(s.days).toEqual({ 8: t - 3, 23: t }); expect((await state(ben)).days![8]).toBe(t);
+    await give(ana, 1, 6); const got = (await reprint(ana, of(1, 5), 17)).got!; expect((await state(ana)).days![got.id]).toBe(t);
   });
 });
 

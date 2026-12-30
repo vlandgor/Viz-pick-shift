@@ -62,7 +62,8 @@ function showNews() {
 
 export function initSync() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden && S.name) void refresh(); });
-  addEventListener("online", () => { if (S.name) void refresh(); });
+  // not in the background: a day only counts when the player is here
+  addEventListener("online", () => { if (S.name && !document.hidden) void refresh(); });
   let beat = 0;
   setInterval(() => {
     beat++;
