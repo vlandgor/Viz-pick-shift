@@ -31,4 +31,5 @@ initDev();
 // a new day can start while the app is open or in the background
 const checkDay = () => { const d = S.lastDay; newDay(); if (S.lastDay !== d) hooks.changed(); else tick(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
-setInterval(checkDay, 30000);
+// not in the background: a day only counts when the player is here
+setInterval(() => { if (!document.hidden) checkDay(); }, 30000);

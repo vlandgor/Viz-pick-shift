@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES, TWIN, isSpecial } from "../src/config/data";
-import { S, addCopy, batchChance, bookCopy, canGive, collected, count, countOf, dayNo, def, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, removeCopy, rollPrint, setOf, spareCount, spares, specials, today } from "../src/game/game";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, FREE_BEST, ODDS, PALETTE, PRINTS, RAR, SETS, START_BATCHES, TWIN, isSpecial } from "../src/config/data";
+import { S, addCopy, batchChance, bookCopy, canGive, collected, count, countOf, dayNo, def, countStreak, extraBatch, justFinished, labelsOf, loadState, newDay, newGame, nextBatchIn, owned, print, printing, removeCopy, rollPrint, setOf, spareCount, spares, specials, today } from "../src/game/game";
 
 beforeEach(() => newGame("Vlad"));
 
@@ -216,7 +216,7 @@ describe("days", () => {
     const t = today(); S.waiting = 0;
     expect(newDay(t)).toBe(false);
     expect(newDay(t + 1)).toBe(true); expect(S.waiting).toBe(1); expect(dayNo()).toBe(2);
-    newDay(t + 2); expect(S.waiting).toBe(2); newDay(t + 30); expect(S.waiting).toBe(5); expect(MAX_WAITING).toBe(5);
+    newDay(t + 2); expect(S.waiting).toBe(3); newDay(t + 30); expect(S.waiting).toBe(5); expect(MAX_WAITING).toBe(5);
     expect(newDay(t + 31)).toBe(false); expect(S.waiting).toBe(5); print(); expect(newDay(t + 32)).toBe(true); expect(S.waiting).toBe(5);
   });
   it("a book that saved more before there was a limit keeps them", () => {
@@ -261,4 +261,35 @@ describe("book and spares", () => {
     addCopy({ id: 1, v: 0 }); expect(justFinished()).toBe(0); expect(justFinished()).toBeNull();
   });
   it("throws away a save from another version", () => expect(loadState({ v: 99 })).toBe(false));
+});
+
+describe("three days in a row", () => {
+  it("gives a free batch on every third day", () => {
+    const t = today(), got: number[] = []; S.waiting = 0;
+    for (let d = 1; d <= 8; d++) { newDay(t + d); got.push(S.waiting); S.waiting = 0; S.free = 0; }
+    expect(got).toEqual([1, 2, 1, 1, 2, 1, 1, 2]); expect(S.streak).toBe(3);
+  });
+  it("starts again after a missed day, and the same day counts once", () => {
+    const t = today(); S.waiting = 0; newDay(t + 1); newDay(t + 1); expect(S.streak).toBe(2);
+    newDay(t + 3); expect(S.streak).toBe(1); expect(S.free ?? 0).toBe(0);
+    S.waiting = 0; newDay(t + 4); newDay(t + 5); expect([S.streak, S.free]).toEqual([3, 1]);
+  });
+  it("waits for room when 5 batches are saved", () => {
+    const t = today(); S.waiting = 5; newDay(t + 1); newDay(t + 2);
+    expect([S.waiting, S.owed]).toEqual([5, true]);
+    newDay(t + 3); expect([S.waiting, S.owed, S.streak]).toEqual([5, true, 1]);
+    print(); expect([S.waiting, S.free, S.owed]).toEqual([5, 1, false]);
+  });
+  it("is never better than Rare, comes first and leaves the bad luck count alone", () => {
+    for (let k = 0; k < 400; k++) {
+      S.batch = null; S.waiting = 2; S.free = 1; S.dry = LEGENDARY_AFTER;
+      print(); expect([S.waiting, S.free, S.dry]).toEqual([1, 0, LEGENDARY_AFTER]);
+      const rs = S.batch!.labels.map(c => def(c).r); expect(Math.max(...rs)).toBeLessThanOrEqual(FREE_BEST); expect(Math.max(...rs)).toBeGreaterThan(0);
+    }
+    S.batch = null; print(); expect(S.batch!.labels.some(c => def(c).r === 4)).toBe(true);
+  });
+  it("an old book starts at day 1 and counts on", () => {
+    const old = JSON.parse(JSON.stringify(S)); delete old.streak; old.lastDay--; old.start--;
+    loadState(old); expect(S.streak).toBe(2); countStreak(true); expect(S.free).toBe(1);
+  });
 });

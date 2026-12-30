@@ -1,7 +1,7 @@
 // The Test lab, only in the Dev build: choose the labels of a pack, change the odds, and set up a
 // book. It can use a book of its own, so testing leaves the real one alone.
 import "../styles/lab.css";
-import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, PRINTS, RAR, REPRINT_COST, SETS, isSpecial } from "../config/data";
+import { BATCH_SIZE, LABELS, LEGENDARY_AFTER, MAX_WAITING, PRINTS, RAR, REPRINT_COST, SETS, STREAK_DAYS, isSpecial } from "../config/data";
 import { $ } from "../core/util";
 import { type Luck, REAL, S, extraBatch, hooks, labelOf, loadState, newGame, printing, setDailyLuck } from "../game/game";
 import { type Slot, type Tried, almostFinish, anySlot, canPrint, fillBook, giveSpares, putPack, skipDay, tryPacks } from "../game/lab";
@@ -177,6 +177,7 @@ export function labActions(print: () => void, otherBook: (load: () => void) => v
     labCount: b => {
       const by = +b.dataset.by!;
       if (b.dataset.w === "waiting") S.waiting = Math.max(0, Math.min(MAX_WAITING, S.waiting + by));
+      if (b.dataset.w === "waiting") S.free = Math.min(S.free ?? 0, S.waiting);
       // it goes round, so the limit is one tap from zero
       else S.dry = ((S.dry ?? 0) + by + LEGENDARY_AFTER + 1) % (LEGENDARY_AFTER + 1);
       hooks.changed(); draw();
@@ -190,6 +191,6 @@ export function labActions(print: () => void, otherBook: (load: () => void) => v
     labSpares: () => { giveSpares(); draw(); toast("Done. Open the Reprint tab to use them."); },
     labFill: () => { fillBook(); draw(); toast(`All ${LABELS.length} labels are in the test book.`); },
     labEmpty: () => { const n = S.name; otherBook(() => newGame(n)); draw(); toast("The test book is empty again."); },
-    labDay: () => { const full = S.waiting >= MAX_WAITING; skipDay(); clearRun(); draw(); toast(full ? `A day went by. ${MAX_WAITING} batches are the most that can wait.` : "A day went by. You have a new batch."); },
+    labDay: () => { const full = S.waiting >= MAX_WAITING; skipDay(); clearRun(); draw(); toast(full ? `A day went by. ${MAX_WAITING} batches are the most that can wait.` : S.streak === STREAK_DAYS ? `${STREAK_DAYS} days in a row. You have a free batch too.` : "A day went by. You have a new batch."); },
   };
 }
