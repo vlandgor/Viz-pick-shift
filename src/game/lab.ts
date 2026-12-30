@@ -37,7 +37,7 @@ export function skipDay() { S.start--; addWaiting(1); countStreak(true); hooks.c
 export function almostFinish(set: number): number {
   const miss = SETS[set].cover;
   labelsOf(set).forEach(l => { if (l.id !== miss && !held(l.id)) addCopy({ id: l.id, v: 0 }); });
-  delete S.have[miss]; S.finds = S.finds?.filter(f => f.id !== miss);
+  delete S.have[miss]; delete S.days?.[miss]; S.finds = S.finds?.filter(f => f.id !== miss);
   // an open swap could promise the label that is gone now
   S.offer = S.pending = null; S.done[set] = 0; hooks.changed();
   return miss;
