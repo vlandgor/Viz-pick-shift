@@ -106,7 +106,7 @@ export function addCopy(c: Copy, from?: string): boolean {
   const isNew = held(c.id) === 0;
   const h = S.have[c.id] ??= []; h[c.v] = (h[c.v] ?? 0) + 1;
   for (let k = 0; k < h.length; k++) h[k] ??= 0;
-  (S.days ??= {})[c.id] ??= today();
+  if (isNew) (S.days ??= {})[c.id] = today();
   if (isSpecial(c.v)) { (S.finds ??= []).push({ id: c.id, v: c.v, day: today(), ...(from === undefined ? {} : { from }) }); S.freshFind = true; }
   return isNew;
 }
@@ -118,8 +118,10 @@ export function removeCopy(c: Copy) {
 /** your special labels, the newest first */
 export const specials = (): Find[] => [...(S.finds ?? [])].reverse();
 /** the day on a label of yours: when you got this special one, or your first one of an ordinary label.
- *  0 = not known */
-export const dayOf = (c: Copy) => (isSpecial(c.v) ? specials().find(f => f.id === c.id && f.v === c.v)?.day : S.days?.[c.id]) ?? 0;
+ *  one from before days were saved has the first day of the book, and one you only see because of
+ *  "unlock everything" has today */
+export const dayOf = (c: Copy) => (isSpecial(c.v) ? specials().find(f => f.id === c.id && f.v === c.v)?.day : S.days?.[c.id])
+  || (held(c.id) ? S.start : today());
 /** a book from before there was a list of specials: put the ones in it on the list. and one from when
  *  twins were special: take them off it, they are in the book */
 function syncFinds() {

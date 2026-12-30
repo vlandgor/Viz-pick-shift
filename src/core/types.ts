@@ -41,8 +41,7 @@ export interface GameState {
   dry?: number;
   /** label id -> how many copies of each print (index into PRINTS) */
   have: Record<number, number[]>;
-  /** label id -> the day you got it (see today()). labels from before this was saved have none until
-   *  another copy comes */
+  /** label id -> the day you got it (see today()). labels from before this was saved have none */
   days?: Record<number, number>;
   /** your special labels, the oldest first. they are in `have` too */
   finds?: Find[];
