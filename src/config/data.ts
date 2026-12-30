@@ -61,13 +61,13 @@ export const PALETTE: Record<string, string> = {
   t: "#dda15e", n: "#a9672b", e: "#ffe69a", h: "#ced4da", i: "#f8f9fa",
 };
 
-/** the inks of a picture, for Rare, Epic and Legendary (render/label.ts): white on the colour of the
+/** the inks of a picture, for Rare and Epic (render/label.ts; a Legendary has its own colours): white on the colour of the
  *  label, like the squares of a code. four strengths: for the colours of the picture that are darker
  *  than its most used one, the most used one, the lighter ones and the whites */
-export const WHITES = [["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"], ["#cdb0fb", "#ffffff", "#dcc8fc", "#ffffff"], ["#ffd98c", "#ffffff", "#ffedc2", "#ffffff"]];
+export const WHITES = [["#9ccbf7", "#ffffff", "#cfe6fb", "#ffffff"], ["#cdb0fb", "#ffffff", "#dcc8fc", "#ffffff"]];
 /** the same for a picture that is mostly white already, such as the milk carton */
-export const WHITES_PALE = [["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"], ["#4a1790", "#c9a6ff", "#e8dafe", "#ffffff"], ["#8a4b00", "#ffd98c", "#ffedc2", "#ffffff"]];
-/** the same for a negative print: the colour of the label on a white area. a Legendary has its
+export const WHITES_PALE = [["#0f4c8a", "#8ec5f7", "#d8ebfd", "#ffffff"], ["#4a1790", "#c9a6ff", "#e8dafe", "#ffffff"]];
+/** the same for a negative print, also for Legendary: the colour of the label on a white area. a Legendary has its
  *  hologram there, so these only shade it */
 export const COLOURS = [["#0f4c8a", "#1c7ed6", "#7ab8f0", "#cfe6fb"], ["#5a1fa8", "#8e44ec", "#b98af5", "#e3d3fd"], ["#7a400080", "#0000", "#ffffff66", "#ffffff99"]];
 
