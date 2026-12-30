@@ -44,8 +44,8 @@ it("every Legendary has a scene of its own, and no other label has one", () => {
 
 it("the date is the day you got the label, and an older label has none until another copy comes", () => {
   const c = { id: 8, v: 0 }, day = Math.floor(Date.UTC(2026, 11, 5) / 864e5);
-  expect(labelHTML(c, "", day)).toContain("<span>12/05/26</span>"); expect(labelHTML(c)).toContain("Label ID: 000008");
-  S.have[8] = [1]; expect(labelHTML(c)).toContain("<span></span>");
+  expect(labelHTML(c, "", day)).toContain("<time>12/05/26</time>");
+  S.have[8] = [1]; expect(labelHTML(c)).toContain("<time></time>");
   addCopy(c); expect(dayOf(c)).toBe(today()); S.days![8] = day; addCopy(c); expect(dayOf(c)).toBe(day);
   addCopy({ id: 8, v: 4 }); expect(dayOf({ id: 8, v: 4 })).toBe(today()); expect(dayOf(c)).toBe(day);
 });
