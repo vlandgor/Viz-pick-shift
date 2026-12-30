@@ -2,20 +2,21 @@
 import { REPRINT_COST, isSpecial } from "../config/data";
 import type { Copy } from "../core/types";
 import { $, esc } from "../core/util";
-import { type Pack, S, batchChance, count, countOf, def, extraBatch, hooks, justFinished, newGame, print } from "../game/game";
+import { type Pack, S, count, countOf, def, extraBatch, hooks, justFinished, newGame } from "../game/game";
 import { IS_DEV, devOptions, tryCode, versionTap } from "../platform/dev";
 import { cancelPending, closeClosing, confirm, read, sayYes, setOffer } from "../game/swap";
-import { type Filter, JAM, JAM_OUT, batchDone, clearRun, deal, feed, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
+import { type Filter, JAM, JAM_OUT, batchDone, clearRun, deal, render, setDeal, setFilter, setPage, setWanted, wanted } from "./render";
 import { labActions, labInput } from "./lab";
 import { reprintBack, resetReprint, runReprint, setFrom, setPick, trayAdd, trayFill, trayRemove } from "./reprint";
 import { scanMsg, startScan } from "./scan";
 import { type Tab, askCode, askInstall, askName, closeOver, confirmWipe, introDone, nameDone, closeSpecials, openLabel, openSet, openSpecial, openSpecials, plainSpare, reveal, show, showFinished, stick, toShelf, toast } from "./screens";
+import { hurry, printAll, printOne, stopStrip, stripHooks, stripMoves, tearOff } from "./strip";
 import { buzz, buzzOn, setBuzz } from "./buzz";
 import { type Page, menuBack, openMenu, redrawMenu } from "./menu";
 import { setSound, sfx, soundOn } from "./sound";
 
 /** celebrate a finished set, once */
-const checkFinished = () => { const set = justFinished(); if (set === null) return false; showFinished(set); return true; };
+const checkFinished = (then?: () => void) => { const set = justFinished(); if (set === null) return false; showFinished(set, then); return true; };
 
 /** the sounds of an ordinary label once it is out of the printer */
 function landed(isNew: boolean, r: number) {
@@ -34,19 +35,9 @@ function comesOut(c: Copy) {
   $("fresh").style.animationDelay = `${JAM}ms`;
 }
 
-/** the last label was looked at */
-const done = () => { batchDone(); introDone(); };
-
-function printNext() {
-  feed(); $("print").scrollTop = 0;
-  const c = print(); if (!c) return;
-  const b = S.batch!, last = b.out === b.labels.length, isNew = b.isNew[b.out - 1], r = def(c).r, odd = isSpecial(c.v);
-  comesOut(c);
-  // an Epic or a Legendary gets the big dark blue moment, once it is out of the printer
-  if (r >= 3) setTimeout(() => reveal(c, odd ? "This one is special" : last ? "Last label" : "Look at that", isNew,
-    odd ? SAVED : `Only 1 batch in ${Math.round(1 / batchChance(r))} has ${r === 4 ? "a legendary" : "an epic"}.`, () => { done(); checkFinished(); }), odd ? JAM + 100 : 1100);
-  else setTimeout(() => landed(isNew, r), odd ? JAM : 800);
-}
+// the strip on the Print tab
+stripHooks.finished = then => checkFinished(then);
+stripHooks.torn = introDone;
 
 function runReprintNow() {
   const res = runReprint(); render(); if (!res) return;
@@ -75,13 +66,13 @@ function got(c: Copy, from: string, note = isSpecial(c.v) ? `Swap done. ${SAVED}
 
 /** dev options: a pack on top of the daily ones */
 function extraPack(pack: Pack) {
-  if (!devOptions() || Date.now() < quiet) return;
+  if (!devOptions() || stripMoves() || Date.now() < quiet) return;
   const ok = extraBatch(pack); show("print");
   if (ok) ACTIONS.print($("print")); else { sfx.no(); toast("Finish this batch first, then get another pack."); }
 }
 
 /** put another book on screen: nothing of the old one stays */
-function otherBook(load: () => void) { setDeal(null); resetReprint(); setPage(null); load(); clearRun(); batchDone(); }
+function otherBook(load: () => void) { stopStrip(); setDeal(null); resetReprint(); setPage(null); load(); clearRun(); batchDone(); }
 
 /** a switch in the menu moves in place */
 const flip = (b: HTMLElement, on: boolean) => b.setAttribute("aria-checked", String(on));
@@ -95,11 +86,10 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   buzz: b => { setBuzz(!buzzOn()); buzz("label"); flip(b, buzzOn()); },
   wipe: confirmWipe, wipeYes: () => { const n = S.name; closeOver(); otherBook(() => newGame(n, true)); show("home"); },
   printFirst: () => { show("print"); ACTIONS.print($("print")); },
-  print: () => { if (Date.now() < quiet) return; quiet = Date.now() + 1150; printNext(); },
+  print: printOne, printAll, tear: tearOff, hurry,
   version: () => { const t = versionTap(); if (t) { sfx.tap(); if (t === "ask") askCode(); else redrawMenu(); } },
   unlock: b => { S.unlocked = !S.unlocked; hooks.changed(); flip(b, S.unlocked); },
   extra: () => extraPack("regular"), showPack: () => extraPack("show"), specialPack: () => extraPack("special"),
-  batchDone: done,
   openBook: b => openSet(+b.dataset.s!), bookBack: toShelf,
   toReprint: () => { resetReprint(); show("reprint"); },
   reFrom: b => { setFrom(+b.dataset.r!); render(); $("reprint").scrollTop = 0; },
@@ -141,10 +131,10 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   cancelSwap: () => { cancelPending(); toast("Swap cancelled. You kept your label."); },
   closeSwap: closeClosing,
 };
-if (IS_DEV) Object.assign(ACTIONS, labActions(() => ACTIONS.print($("print")), otherBook, () => Date.now() < quiet));
+if (IS_DEV) Object.assign(ACTIONS, labActions(() => ACTIONS.print($("print")), otherBook, () => stripMoves() || Date.now() < quiet));
 
 /** these make their own sound, or none when the tap does nothing. every other button gets the soft tap */
-const OWN_SOUND = new Set(["sound", "print", "printFirst", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick", "labPack", "labOdds"]);
+const OWN_SOUND = new Set(["sound", "print", "printAll", "printFirst", "tear", "hurry", "extra", "showPack", "specialPack", "version", "reAdd", "reOut", "reFill", "reGo", "reDone", "yesDeal", "stick", "labPack", "labOdds"]);
 
 export function initInput() {
   document.addEventListener("click", e => {

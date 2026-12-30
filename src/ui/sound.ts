@@ -4,7 +4,8 @@
 // The menu turns them off; the choice is kept on the device.
 const KEY = "vizpick-sound";
 let ctx: AudioContext | null = null;
-let out: AudioNode;
+let soft: AudioNode;
+let out: GainNode;
 let hiss: AudioBuffer;
 let on = (() => { try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; } })();
 
@@ -13,6 +14,9 @@ export function setSound(v: boolean) {
   on = v;
   try { localStorage.setItem(KEY, v ? "on" : "off"); } catch (e) { /* private mode */ }
 }
+
+/** every sound goes through `out`, so cut() can end the ones that still play */
+function open() { out = ctx!.createGain(); out.connect(soft); }
 
 function ac() {
   if (!on) return null;
@@ -24,7 +28,7 @@ function ac() {
       ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       // everything goes through one soft low-pass, so nothing is ever sharp
       const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass"; lp.frequency.value = 5200; lp.Q.value = 0.5; lp.connect(ctx.destination); out = lp;
+      lp.type = "lowpass"; lp.frequency.value = 5200; lp.Q.value = 0.5; lp.connect(ctx.destination); soft = lp; open();
       hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = hiss.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
     }
@@ -77,6 +81,20 @@ export const sfx = {
     note(150, 0.42, 0.13, 0.07, 0.006); paper(700, 0.42, 0.1, 0.07, 0.006); note(132, 0.6, 0.16, 0.055, 0.006);
     for (let k = 0; k < 5; k++) step(again + k * 0.1);
   },
+  /** a strip moves through the printer for this many seconds, in small steps */
+  feed(s: number) { for (let t = 0; t < s - 0.03; t += 0.085) paper(1500 + Math.random() * 150, t, 0.07, 0.07, 0.018); note(196, 0, s, 0.02, 0.06); },
+  /** a label of the strip has stopped */
+  land() { paper(1300, 0, 0.06, 0.08, 0.004); note(240, 0, 0.08, 0.05, 0.005); },
+  /** the printer stops by itself */
+  bump() { note(150, 0, 0.13, 0.07, 0.006); paper(700, 0, 0.1, 0.07, 0.006); },
+  /** the stamp of a special label */
+  stamp() { note(170, 0, 0.12, 0.1, 0.004); paper(900, 0, 0.07, 0.09, 0.003); },
+  /** a twin: the same note for both sides */
+  pair() { bell(659, 0, 0.05, 0.7); bell(659, 0.26, 0.05, 0.9); },
+  /** the strip is torn off */
+  tear() { paper(3000, 0, 0.13, 0.12, 0.02); paper(1700, 0.05, 0.1, 0.08, 0.01); },
+  /** end what is playing: the player skipped ahead */
+  cut() { if (ctx) { out.gain.setTargetAtTime(0, ctx.currentTime, 0.03); open(); } },
   /** a new label is smoothed into the book */
   book() { paper(1900, 0, 0.16, 0.08, 0.05); note(300, 0.09, 0.1, 0.07, 0.006); },
   /** a Rare (2), Epic (3) or Legendary (4) label: one more note for each */
